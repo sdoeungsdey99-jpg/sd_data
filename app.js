@@ -8281,12 +8281,19 @@ function getDashboardViewHTML() {
           <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5">ចរិយា</span>
         </button>
 
-        <!-- 3. Gemini -->
-        <button onclick="launchNativeOrWeb('gemini://', 'https://gemini.google.com')" 
-                class="flex flex-col items-center gap-1.5 active:scale-95 transition group text-center cursor-pointer">
-          <img src="gemini-ios.png" alt="Gemini" 
-               class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-black/50 group-hover:scale-105 transition border border-white/10">
-          <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5">Gemini</span>
+        <!-- 3. Nova 4.1 (Bostar Ai ជំនួយការឆ្លាតវៃ) -->
+        <button onclick="window.location.href='nova_demo.html?open=1'" 
+                class="flex flex-col items-center gap-1.5 active:scale-95 transition group text-center cursor-pointer relative"
+                title="Bostar Ai ជំនួយការឆ្លាតវៃ (Nova 4.1)">
+          <div class="relative">
+            <img src="nova-icon.png" alt="Nova 4.1" 
+                 class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-purple-500/30 group-hover:scale-105 transition border-2 border-amber-400/60 ring-2 ring-purple-500/40">
+            <span class="absolute -top-1 -right-1 flex h-4 w-4">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-4 w-4 bg-gradient-to-r from-purple-500 to-indigo-500 border border-white/60 items-center justify-center text-[7px] font-black text-white font-mono">4.1</span>
+            </span>
+          </div>
+          <span class="text-xs font-bold text-amber-300 tracking-tight font-mono mt-0.5">Nova 4.1</span>
         </button>
 
         <!-- 4. Google Translate -->
