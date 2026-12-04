@@ -21697,7 +21697,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.64';
+const CURRENT_APP_VERSION = '67.65';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -32839,6 +32839,42 @@ function isPureEmmiOrder(orderData) {
   return otherSales === 0 && otherBonus === 0;
 }
 
+/**
+ * Automatically updates the visible Team Leader field (#order-field-team) in the Order Modal UI
+ * to 'Bech_Nora_Emmi' when the order is pure Emmi, and restores the previous leader otherwise.
+ */
+function syncTeamFieldForEmmi() {
+  const teamInput = document.getElementById('order-field-team');
+  if (!teamInput) return;
+  const pureEmmi = isPureEmmiOrder({
+    qtyEmmi: currentOrderProducts.emmi || 0,
+    qtyYL: currentOrderProducts.yl || 0,
+    qtyYLP: currentOrderProducts.ylp || 0,
+    qtyKN: currentOrderProducts.kn || 0,
+    qtyPDO: currentOrderProducts.pdo || 0,
+    qtySGP: currentOrderProducts.sgp || 0,
+    bonusKN: currentOrderBonusProducts?.kn || 0,
+    bonusPDO: currentOrderBonusProducts?.pdo || 0,
+    bonusYL: currentOrderBonusProducts?.yl || 0,
+    bonusYLP: currentOrderBonusProducts?.ylp || 0,
+    bonusSGP: currentOrderBonusProducts?.sgp || 0
+  });
+  const curVal = (teamInput.value || '').trim();
+  if (pureEmmi) {
+    if (curVal && curVal !== 'Bech_Nora_Emmi') {
+      window.__preEmmiTeamValue = curVal;
+    }
+    teamInput.value = 'Bech_Nora_Emmi';
+  } else if (curVal === 'Bech_Nora_Emmi') {
+    const sellerVal = (document.getElementById('order-field-seller')?.value || '').trim();
+    const fallbackTeam = window.__preEmmiTeamValue ||
+      (currentOrderEntryMode === 'telegram' && typeof getManagerLatinCode === 'function' ? getManagerLatinCode(sellerVal, 'Bech_Nora') : 'Bech_Nora') ||
+      'Bech_Nora';
+    teamInput.value = fallbackTeam;
+    window.__preEmmiTeamValue = null;
+  }
+}
+
 async function submitToCompanyGoogleForm(orderData) {
   try {
     const params = new URLSearchParams();
@@ -33350,6 +33386,7 @@ async function sendOrderViaTelegramBot(text) {
 
 const BOSTAR_TELEGRAM_LEADERS = [
   'Bech_Nora',
+  'Bech_Nora_Emmi',
   'Hou_Yarith',
   'Hem_Chanthy',
   'Bech_Udom',
@@ -33359,7 +33396,8 @@ const BOSTAR_TELEGRAM_LEADERS = [
 ];
 
 const DOCK_ORDER_LEADERS = [
-  'Bech_Nora'
+  'Bech_Nora',
+  'Bech_Nora_Emmi'
 ];
 
 // Retain COMPANY_TEAM_LEADERS for backward compatibility
@@ -35153,6 +35191,7 @@ function selectBonusProductQty(prod, qty) {
 
   updateBonusCardState();
   updateAutoOrderNote();
+  syncTeamFieldForEmmi();
   if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
 }
 
@@ -35278,6 +35317,7 @@ function updateProductQtyDisplay() {
   if (badge) badge.innerText = `សរុប: ${total} ប្រអប់`;
 
   updateBonusCardState();
+  syncTeamFieldForEmmi();
   checkOrderSubmitValidation();
 }
 

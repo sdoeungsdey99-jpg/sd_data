@@ -1,5 +1,5 @@
 {
-  "version": "67.64",
-  "buildTime": "2026-12-04T17:40:00+07:00",
-  "notes": "v67.64: Auto-route pure Emmi orders (including Emmi + Free) to Bech_Nora_Emmi for Company Google Form and Telegram accounting text"
+  "version": "67.65",
+  "buildTime": "2026-12-04T18:25:00+07:00",
+  "notes": "v67.65: Visually auto-update Team Leader input field (#order-field-team) to Bech_Nora_Emmi in real time when pure Emmi is selected"
 }
