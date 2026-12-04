@@ -21697,7 +21697,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.63';
+const CURRENT_APP_VERSION = '67.64';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -32814,6 +32814,31 @@ function initProductSwipeGestures() {
 }
 window.initProductSwipeGestures = initProductSwipeGestures;
 
+/**
+ * Returns true if the order contains Emmi (> 0) and zero other health products
+ * (YL, YLP, KN, PDO, SGP across both sale and bonus quantities).
+ * Free/bonus Emmi boxes are still considered pure Emmi.
+ */
+function isPureEmmiOrder(orderData) {
+  if (!orderData || typeof orderData !== 'object') return false;
+  const emmi = Number(orderData.qtyEmmi || 0);
+  if (emmi <= 0) return false;
+  const otherSales =
+    Number(orderData.qtyYL || 0) +
+    Number(orderData.qtyYLP || 0) +
+    Number(orderData.qtyKN || 0) +
+    Number(orderData.qtyPDO || 0) +
+    Number(orderData.qtySGP || 0);
+  const bonusSource = (typeof currentOrderBonusProducts !== 'undefined' && currentOrderBonusProducts) ? currentOrderBonusProducts : {};
+  const otherBonus =
+    Number(orderData.bonusYL !== undefined ? orderData.bonusYL : (bonusSource.yl || 0)) +
+    Number(orderData.bonusYLP !== undefined ? orderData.bonusYLP : (bonusSource.ylp || 0)) +
+    Number(orderData.bonusKN !== undefined ? orderData.bonusKN : (bonusSource.kn || 0)) +
+    Number(orderData.bonusPDO !== undefined ? orderData.bonusPDO : (bonusSource.pdo || 0)) +
+    Number(orderData.bonusSGP !== undefined ? orderData.bonusSGP : (bonusSource.sgp || 0));
+  return otherSales === 0 && otherBonus === 0;
+}
+
 async function submitToCompanyGoogleForm(orderData) {
   try {
     const params = new URLSearchParams();
@@ -32840,8 +32865,9 @@ async function submitToCompanyGoogleForm(orderData) {
     params.append('entry.1581364351_month', m);
     params.append('entry.1581364351_day', d);
 
-    // 2. Team: Strictly Bech_Nora for Company Form submission (Company settlement is strictly through Bech_Nora)
-    params.append('entry.2053044994', 'Bech_Nora');
+    // 2. Team: Bech_Nora_Emmi when pure Emmi order, otherwise Bech_Nora
+    const companyFormTeam = isPureEmmiOrder(orderData) ? 'Bech_Nora_Emmi' : 'Bech_Nora';
+    params.append('entry.2053044994', companyFormTeam);
 
     // 3. Seller Name (Khmer)
     params.append('entry.193760049', orderData.seller || '');
@@ -33525,8 +33551,19 @@ function generateBilingualTelegramOrderText(recordOrForm = null, leaderOverride 
     isReturn = (currentOrderType === 'return');
   }
 
+  // Bonus Products (Question 6 standard)
+  const bKN = (recordOrForm && recordOrForm.bonusKN !== undefined) ? recordOrForm.bonusKN : (currentOrderBonusProducts?.kn || 0);
+  const bPDO = (recordOrForm && recordOrForm.bonusPDO !== undefined) ? recordOrForm.bonusPDO : (currentOrderBonusProducts?.pdo || 0);
+  const bYL = (recordOrForm && recordOrForm.bonusYL !== undefined) ? recordOrForm.bonusYL : (currentOrderBonusProducts?.yl || 0);
+  const bYLP = (recordOrForm && recordOrForm.bonusYLP !== undefined) ? recordOrForm.bonusYLP : (currentOrderBonusProducts?.ylp || 0);
+  const bSGP = (recordOrForm && recordOrForm.bonusSGP !== undefined) ? recordOrForm.bonusSGP : (currentOrderBonusProducts?.sgp || 0);
+
   const formattedDate = formatTelegramDate(dateRaw);
-  const managerCode = leaderOverride || getManagerLatinCode(seller, team);
+  const isPureEmmi = isPureEmmiOrder({
+    qtyEmmi: emmi, qtyYL: yl, qtyYLP: ylp, qtyKN: kn, qtyPDO: pdo, qtySGP: sgp,
+    bonusKN: bKN, bonusPDO: bPDO, bonusYL: bYL, bonusYLP: bYLP, bonusSGP: bSGP
+  });
+  const managerCode = isPureEmmi ? 'Bech_Nora_Emmi' : (leaderOverride || getManagerLatinCode(seller, team));
   const sellerLatin = (typeof getSellerLatinName === 'function' ? getSellerLatinName(seller) : seller) || seller;
 
   let orderRowText = '';
@@ -33550,13 +33587,6 @@ function generateBilingualTelegramOrderText(recordOrForm = null, leaderOverride 
     else if (isReturn) prodLines.push(`▪️ ផលិតផល(Product) [លក់អីវ៉ាន់ត្រឡប់]: 1`);
     else prodLines.push(`▪️ ផលិតផល(Product): 1`);
   }
-
-  // Bonus Products (Question 6 standard)
-  const bKN = (recordOrForm && recordOrForm.bonusKN !== undefined) ? recordOrForm.bonusKN : (currentOrderBonusProducts?.kn || 0);
-  const bPDO = (recordOrForm && recordOrForm.bonusPDO !== undefined) ? recordOrForm.bonusPDO : (currentOrderBonusProducts?.pdo || 0);
-  const bYL = (recordOrForm && recordOrForm.bonusYL !== undefined) ? recordOrForm.bonusYL : (currentOrderBonusProducts?.yl || 0);
-  const bYLP = (recordOrForm && recordOrForm.bonusYLP !== undefined) ? recordOrForm.bonusYLP : (currentOrderBonusProducts?.ylp || 0);
-  const bSGP = (recordOrForm && recordOrForm.bonusSGP !== undefined) ? recordOrForm.bonusSGP : (currentOrderBonusProducts?.sgp || 0);
 
   if (bKN > 0) prodLines.push(`🎁 ប្រអប់ថែម (Bonus) [Kidney Pro]: ${bKN}`);
   if (bPDO > 0) prodLines.push(`🎁 ប្រអប់ថែម (Bonus) [Pro D.O]: ${bPDO}`);
