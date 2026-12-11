@@ -21693,7 +21693,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.66';
+const CURRENT_APP_VERSION = '67.67';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {

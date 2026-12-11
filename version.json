@@ -1,5 +1,5 @@
 {
-  "version": "67.66",
-  "buildTime": "2026-12-11T23:30:00+07:00",
-  "notes": "v67.66: Ported Nova 4.1 Mobile Light Mode polish (translucent backdrops, pastel text contrast, BostarGift & Quick Tools Light Mode, uncovered dark hexes), iOS 16px no-zoom, w-9 back buttons, Profile Drawer/Attendance dock suppression, BostarGift expired state, dataService CORS/qtySG/Emmi/Bank fallback fixes, unlocked Sales Structure, Manager+ Apps Assistant, and Desktop ERP (/desktop/) — while keeping 2026 payables/cycle calculation 100% intact until year-end."
+  "version": "67.67",
+  "buildTime": "2026-12-12T00:10:00+07:00",
+  "notes": "v67.67: Standardized all Mobile modal header controls to symmetrical w-8 h-8 rounded-xl (32x32 iPhone 17 Pro standard), added automatic PC/Mac redirect on https://sddata.vercel.app to /desktop/ with 1-click Mobile<->Desktop switcher & Vercel /desktop trailing-slash rule, and unified Desktop ERP 16px view-wrap grid rhythm & Lucide SVG icons."
 }
