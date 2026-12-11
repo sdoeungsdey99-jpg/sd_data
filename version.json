@@ -1,5 +1,5 @@
 {
-  "version": "67.65",
-  "buildTime": "2026-12-04T18:25:00+07:00",
-  "notes": "v67.65: Visually auto-update Team Leader input field (#order-field-team) to Bech_Nora_Emmi in real time when pure Emmi is selected"
+  "version": "67.66",
+  "buildTime": "2026-12-11T23:30:00+07:00",
+  "notes": "v67.66: Ported Nova 4.1 Mobile Light Mode polish (translucent backdrops, pastel text contrast, BostarGift & Quick Tools Light Mode, uncovered dark hexes), iOS 16px no-zoom, w-9 back buttons, Profile Drawer/Attendance dock suppression, BostarGift expired state, dataService CORS/qtySG/Emmi/Bank fallback fixes, unlocked Sales Structure, Manager+ Apps Assistant, and Desktop ERP (/desktop/) — while keeping 2026 payables/cycle calculation 100% intact until year-end."
 }

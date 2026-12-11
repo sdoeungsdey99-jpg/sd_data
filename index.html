@@ -1864,7 +1864,16 @@
       color: #065F46 !important;
     }
 
-    /* BostarGift Modal - Light Theme Standard */
+    /* Quick Tools 4-App Icon Row - Light Theme Standard */
+    .light-theme .quick-tool-icon {
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+    }
+    .light-theme .quick-tool-label {
+      color: #0F172A !important;
+    }
+
+    /* BostarGift Modal - Light Theme Standard (Full Override) */
     .light-theme #bostargift-modal,
     .light-theme #bostargift-modal > div,
     .light-theme #bostargift-modal-body {
@@ -1873,30 +1882,50 @@
     }
     .light-theme #bostargift-modal .bg-\[\#0B1528\]\/95,
     .light-theme #bostargift-modal [class*="bg-[#0B1528]"],
-    .light-theme #bostargift-modal [class*="bg-[#070D18]"] {
+    .light-theme #bostargift-modal [class*="bg-[#070D18]"],
+    .light-theme #bostargift-modal [class*="bg-[#0F1B2E]"],
+    .light-theme #bostargift-modal [class*="bg-[#0F172A]"],
+    .light-theme #bostargift-modal [class*="bg-slate-900"] {
       background-color: #FFFFFF !important;
       border-color: #E2E8F0 !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
     }
     .light-theme #bostargift-modal h3,
     .light-theme #bostargift-modal h4 {
       color: #0F172A !important;
     }
-    .light-theme #bostargift-modal .bg-black\/30,
-    .light-theme #bostargift-modal .bg-black\/40 {
-      background-color: #FFFFFF !important;
-      border-color: #E2E8F0 !important;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05) !important;
+    .light-theme #bostargift-modal .bg-clip-text {
+      color: #B45309 !important;
+      -webkit-text-fill-color: #B45309 !important;
     }
-    .light-theme #bostargift-modal .text-slate-400 {
+    .light-theme #bostargift-modal [class*="bg-black/"] {
+      background-color: #F1F5F9 !important;
+      border-color: #E2E8F0 !important;
+      box-shadow: none !important;
+    }
+    .light-theme #bostargift-modal .text-slate-400,
+    .light-theme #bostargift-modal .text-slate-400\/80 {
       color: #64748B !important;
     }
+    .light-theme #bostargift-modal .text-slate-200,
+    .light-theme #bostargift-modal .text-slate-300,
     .light-theme #bostargift-modal .text-white {
       color: #0F172A !important;
     }
-    .light-theme #bostargift-modal .bg-white\/5 {
-      background-color: #F8FAFC !important;
+    .light-theme #bostargift-modal .text-amber-300,
+    .light-theme #bostargift-modal .text-amber-300\/90,
+    .light-theme #bostargift-modal .text-amber-400,
+    .light-theme #bostargift-modal .text-amber-400\/90 {
+      color: #B45309 !important;
+    }
+    .light-theme #bostargift-modal .bg-white\/5,
+    .light-theme #bostargift-modal .bg-white\/10 {
+      background-color: #F1F5F9 !important;
       border-color: #E2E8F0 !important;
       color: #0F172A !important;
+    }
+    .light-theme #bostargift-modal [class*="border-white/"] {
+      border-color: #E2E8F0 !important;
     }
     .light-theme #bostargift-leaderboard-modal {
       background-color: #F8FAFC !important;
@@ -2677,21 +2706,48 @@
       color: #0F172A !important;
     }
 
-    /* 3. All Cards & Modules (Converted from Dark Navy / Black to Clean White) */
+    /* 3. All Cards & Modules (Converted from Dark Navy / Black to Clean White — exclude overlay backdrops) */
     .light-theme [class*="bg-[#0F1B2E]"],
     .light-theme [class*="bg-[#101D33]"],
-    .light-theme .bg-black\/20,
-    .light-theme .bg-black\/25,
-    .light-theme .bg-black\/30,
-    .light-theme .bg-black\/40,
-    .light-theme .bg-black\/50,
-    .light-theme .bg-black\/60,
-    .light-theme .bg-black\/70,
-    .light-theme .bg-black\/80 {
+    .light-theme [class*="bg-[#111C2E]"],
+    .light-theme [class*="bg-[#131F33]"],
+    .light-theme [class*="bg-[#0D1829]"],
+    .light-theme .bg-black\/20:not(.fixed):not(.absolute):not(.modal-context-backdrop),
+    .light-theme .bg-black\/25:not(.fixed):not(.absolute):not(.modal-context-backdrop),
+    .light-theme .bg-black\/30:not(.fixed):not(.absolute):not(.modal-context-backdrop),
+    .light-theme .bg-black\/40:not(.fixed):not(.absolute):not(.modal-context-backdrop),
+    .light-theme .bg-black\/50:not(.fixed):not(.absolute):not(.modal-context-backdrop),
+    .light-theme .bg-black\/60:not(.fixed):not(.absolute):not(.modal-context-backdrop),
+    .light-theme .bg-black\/70:not(.fixed):not(.absolute):not(.modal-context-backdrop),
+    .light-theme .bg-black\/80:not(.fixed):not(.absolute):not(.modal-context-backdrop) {
       background-color: #FFFFFF !important;
       border-color: #E2E8F0 !important;
       color: #0F172A !important;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* 3b. Translucent Dimmed Scrim for Modal/Drawer/Context-Menu Backdrops (Never opaque white!) */
+    .light-theme .modal-context-backdrop,
+    .light-theme #thai-cod-schedule-modal,
+    .light-theme #profile-drawer-modal > div:first-child,
+    .light-theme .fixed.inset-0[class*="bg-black/"],
+    .light-theme .absolute.inset-0[class*="bg-black/"] {
+      background-color: rgba(15, 23, 42, 0.38) !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+
+    /* 3c. Filter Bars, Preview Boxes & Uncovered Dark Surfaces */
+    .light-theme [class*="bg-[#050B14]"],
+    .light-theme [class*="bg-[#091122]"],
+    .light-theme [class*="bg-[#080E1C]"] {
+      background-color: #F1F5F9 !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+    }
+    .light-theme [class*="hover:bg-[#16253D]"]:hover,
+    .light-theme [class*="hover:bg-[#0E1B33]"]:hover {
+      background-color: #F1F5F9 !important;
     }
 
     /* 4. Soft Inner Chips, Inactive Pills, Sub-Containers */
@@ -2731,6 +2787,29 @@
     }
     .light-theme .text-slate-500 {
       color: #64748B !important;
+    }
+    /* 6b. Readable Pastel Text Contrast on Light Surfaces */
+    .light-theme .text-amber-200 { color: #92400E !important; }
+    .light-theme .text-orange-200,
+    .light-theme .text-orange-300 { color: #C2410C !important; }
+    .light-theme .text-yellow-300,
+    .light-theme .text-yellow-400 { color: #A16207 !important; }
+    .light-theme .text-rose-200,
+    .light-theme .text-rose-300 { color: #BE123C !important; }
+    .light-theme .text-emerald-200,
+    .light-theme .text-emerald-300 { color: #047857 !important; }
+    .light-theme .text-sky-200,
+    .light-theme .text-sky-300,
+    .light-theme .text-cyan-200,
+    .light-theme .text-cyan-300 { color: #0369A1 !important; }
+    .light-theme .text-blue-200,
+    .light-theme .text-blue-300 { color: #1D4ED8 !important; }
+    .light-theme .text-indigo-200,
+    .light-theme .text-indigo-300 { color: #4338CA !important; }
+    .light-theme #demo-mode-indicator-bar button {
+      background-color: #FEF3C7 !important;
+      border-color: rgba(217, 119, 6, 0.45) !important;
+      color: #92400E !important;
     }
 
     /* 7. Solid action buttons retain white text */
@@ -4621,11 +4700,15 @@
     body:not(.light-theme) #expenses-modal-list .ios-glass-card {
       background: linear-gradient(135deg, rgba(20, 36, 61, 0.96) 0%, rgba(10, 20, 36, 0.98) 100%);
     }
-    /* Complete Dock & Blur Backdrop Suppression when Daily Report is open */
+    /* Complete Dock & Blur Backdrop Suppression when Daily Report, Profile Drawer, or Attendance Modal is open */
     body.report-modal-open #bottom-dock,
     body.report-modal-open #dock-blur-backdrop,
     body:has(#daily-report-modal:not(.hidden)) #bottom-dock,
-    body:has(#daily-report-modal:not(.hidden)) #dock-blur-backdrop {
+    body:has(#daily-report-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#profile-drawer-modal:not(.hidden)) #bottom-dock,
+    body:has(#profile-drawer-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#attendance-modal:not(.hidden)) #bottom-dock,
+    body:has(#attendance-modal:not(.hidden)) #dock-blur-backdrop {
       display: none !important;
       opacity: 0 !important;
       visibility: hidden !important;
@@ -4646,6 +4729,14 @@
       filter: none !important;
       -webkit-filter: none !important;
       opacity: 1 !important;
+    }
+    /* Prevent iOS Safari / PWA auto-zoom on <input>, <select>, <textarea> focus */
+    @supports (-webkit-touch-callout: none) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
     }
     /* Search Result Highlight */
     mark.search-highlight {
@@ -5511,7 +5602,7 @@
 
       <div onclick="handleHeaderScrollToTop(event, 'sales-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer shadow-md shadow-black/20">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closeSalesModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button onclick="closeSalesModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center border border-orange-500/30 shrink-0">
@@ -5560,7 +5651,7 @@
 
       <div onclick="handleHeaderScrollToTop(event, 'payables-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closePayablesModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button onclick="closePayablesModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
@@ -5610,7 +5701,7 @@
       <!-- Header -->
       <div onclick="handleHeaderScrollToTop(event, 'boost-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closeBoostModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button onclick="closeBoostModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-rose-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
@@ -5705,7 +5796,7 @@
 
       <div onclick="handleHeaderScrollToTop(event, 'expenses-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528] shrink-0 cursor-pointer shadow-md shadow-black/20">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closeExpensesModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button onclick="closeExpensesModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
@@ -5897,7 +5988,7 @@
       <!-- Header matching iOS Standard -->
       <div onclick="handleHeaderScrollToTop(event)" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closeCodModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button onclick="closeCodModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0">
@@ -6060,7 +6151,7 @@
 
       <div onclick="handleHeaderScrollToTop(event, 'bank-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closeBankModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button onclick="closeBankModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/30 shrink-0">
@@ -6193,7 +6284,7 @@
       <!-- Header matching iOS Standard -->
       <div onclick="handleHeaderScrollToTop(event, 'team-sets-modal-table-container')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closeTeamSetsModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button onclick="closeTeamSetsModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/30 shrink-0">
@@ -7912,7 +8003,7 @@
       <!-- Top Modal Header -->
       <div onclick="handleHeaderScrollToTop(event, 'tutorial-modal-body')" class="p-3.5 sm:p-4 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeTutorialModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button type="button" onclick="closeTutorialModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-indigo-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30 shrink-0 shadow-sm">
@@ -7952,7 +8043,7 @@
       <div onclick="handleHeaderScrollToTop(event, 'daily-report-body-content')" 
            class="p-3 sm:p-3.5 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeDailyReportModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button type="button" onclick="closeDailyReportModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-emerald-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0 shadow-sm">
@@ -8000,7 +8091,7 @@
       <!-- Top Modal Header -->
       <div onclick="handleHeaderScrollToTop(event, 'new-order-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeNewOrderModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button type="button" onclick="closeNewOrderModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center border border-orange-500/30 shrink-0 shadow-sm">
@@ -8857,7 +8948,7 @@
       <!-- Top Modal Header -->
       <div onclick="handleHeaderScrollToTop(event, 'new-expense-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeNewExpenseModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button type="button" onclick="closeNewExpenseModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-rose-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0 shadow-sm">
@@ -9114,7 +9205,7 @@
       <!-- Top Modal Header -->
       <div onclick="handleHeaderScrollToTop(event, 'seller-reward-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none shadow-md shadow-black/20" style="padding-top: max(env(safe-area-inset-top, 0px), 12px);">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="event.stopPropagation(); closeSellerRewardModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button type="button" onclick="event.stopPropagation(); closeSellerRewardModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-amber-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500/20 to-orange-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0 shadow-sm">
@@ -9308,7 +9399,7 @@
       <!-- Top Modal Header (Standard Bostar Navigation Bar) -->
       <div onclick="handleHeaderScrollToTop(event, 'bostargift-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeBostarGiftModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button type="button" onclick="closeBostarGiftModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <img src="bostargift-ios.png" alt="BostarGift" class="w-8 h-8 rounded-xl object-cover border border-amber-400/30 shadow-md shrink-0">
@@ -9593,7 +9684,7 @@
     <div onclick="handleHeaderScrollToTop(event, 'bostargift-leaderboard-list')" class="pt-[env(safe-area-inset-top,0px)] bg-[#0B1528] shrink-0 border-b border-white/10 lb-header cursor-pointer select-none">
       <div class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 select-none">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="closeBostarGiftLeaderboardModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+          <button type="button" onclick="closeBostarGiftLeaderboardModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0 shadow-md">
@@ -9637,7 +9728,7 @@
     </div>
   </div>
 
-  <script src="dataService.js?v=67.65"></script>
-  <script src="app.js?v=67.65"></script>
+  <script src="dataService.js?v=67.66"></script>
+  <script src="app.js?v=67.66"></script>
 </body>
 </html>

@@ -1,0 +1,715 @@
+/**
+ * Bostar Desktop ERP v2.0 — Main Application Controller
+ * Handles routing, theme, global date/calendar filters, live Google Sheets sync,
+ * Spotlight (⌘K) search, and modal orchestration.
+ */
+
+const VIEW_TITLES = {
+  dashboard: { km: 'ផ្ទាំងទិន្នន័យថ្នាក់ដឹកនាំ', en: 'Executive Dashboard' },
+  analytics: { km: 'ផ្ទាំងវិភាគទិន្នន័យ', en: 'Performance Analytics' },
+  customers: { km: 'បញ្ជីអតិថិជន & ការលក់', en: 'Customers & Sales' },
+  stock2027: { km: 'គ្រប់គ្រងស្តុក & ទូទាត់', en: 'Stock & Payables' },
+  expenses: { km: 'តារាងចំណាយជាក់ស្តែង', en: 'Master Expenses' },
+  daily_report: { km: 'របាយការណ៍លក់ប្រចាំថ្ងៃ', en: 'Daily Sales Report' },
+  attendance: { km: 'កត់ត្រាវត្តមានក្រុមការងារ', en: 'HR Attendance' },
+  hierarchy: { km: 'រចនាសម្ព័ន្ធក្រុម BostarGroup', en: 'Executive Team Hierarchy' },
+  learning: { km: 'ឯកសារ និងមេរៀន', en: 'Documents & Lessons' },
+  honors: { km: 'កាតកិត្តិយស & ការដឹងគុណ', en: 'Honors & Gratitude' },
+  settings: { km: 'ការកំណត់ & Google Sheet', en: 'Settings & Sheet Sync' }
+};
+
+window.isDesktopManagerOrAbove = function () {
+  try {
+    const customSheet = (typeof localStorage !== 'undefined') ? (localStorage.getItem('sd_custom_sheet_id') || '') : '';
+    const isMasterAdmin = (typeof localStorage !== 'undefined' && localStorage.getItem('sd_master_admin_authenticated') === 'true')
+      || customSheet === '1Qu70irzkvKyYN49eoquTModvm33WT5ZEyTTjUFoEbWU';
+    if (isMasterAdmin) return true;
+
+    const raw = localStorage.getItem('sd_profile_data');
+    const p = raw ? JSON.parse(raw) : {};
+    const name = String((p && p.name) || '').trim();
+    const clean = (s) => String(s || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/្ត/g, '្ដ').replace(/^\d+\s*/g, '').replace(/^(លោកគ្រូ|អ្នកគ្រូ|លោក|កញ្ញា)\s+/g, '').trim().toLowerCase();
+    const myClean = clean(name);
+    if (!myClean || myClean.includes('សមាជិក bost')) {
+      return false;
+    }
+    if (myClean.includes('ស្ដី') || myClean.includes('sdey') || myClean.includes('នោរ៉ា') || myClean.includes('nora')) {
+      return true;
+    }
+    const h = (DataService && DataService.data && DataService.data.teamHierarchy) ? DataService.data.teamHierarchy : {};
+    const pool = [...(h.directors || []), ...(h.managers || [])];
+    return pool.some(e => {
+      const ec = clean(e.km || e.name);
+      return ec && (ec === myClean || ec.includes(myClean) || myClean.includes(ec));
+    });
+  } catch (_) {
+    return false;
+  }
+};
+
+function initLucide() {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    try { window.lucide.createIcons(); } catch (_) {}
+  }
+}
+
+// ============================================================================
+// NAVIGATION & RENDERING
+// ============================================================================
+window.switchView = function (viewName) {
+  if (viewName === 'stock2027' || !window.Views || !window.Views[viewName]) viewName = 'dashboard';
+  AppState.currentView = viewName;
+
+  document.querySelectorAll('#sidebar-nav .nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
+  });
+
+  const titleEl = document.getElementById('top-view-title');
+  if (titleEl) {
+    const lang = AppState.language === 'en' ? 'en' : 'km';
+    if (viewName === 'stock2027' && typeof isDesktopManagerOrAbove === 'function' && !isDesktopManagerOrAbove()) {
+      titleEl.textContent = lang === 'en' ? 'Stock Payables' : 'ថ្លៃដើមត្រូវទូទាត់';
+    } else {
+      titleEl.textContent = (VIEW_TITLES[viewName] && VIEW_TITLES[viewName][lang]) || viewName;
+    }
+  }
+
+  // Show Global Date Filter Bar on data-driven views
+  const filterBar = document.getElementById('global-filter-bar');
+  if (filterBar) {
+    const hideFilter = ['stock2027', 'learning', 'honors', 'settings'].includes(viewName);
+    filterBar.classList.toggle('hidden', hideFilter);
+  }
+
+  renderCurrentView();
+
+  const main = document.getElementById('main-content');
+  if (main) main.scrollTop = 0;
+};
+
+window.renderCurrentView = function () {
+  const container = document.getElementById('main-content');
+  if (!container) return;
+  const renderer = window.Views && window.Views[AppState.currentView];
+  if (typeof renderer === 'function') {
+    container.innerHTML = renderer();
+  }
+  updateFilterBarUI();
+  initLucide();
+};
+
+window.toggleSidebar = function () {
+  const sb = document.getElementById('sidebar');
+  if (sb) sb.classList.toggle('collapsed');
+};
+
+// ============================================================================
+// THEME & LANGUAGE
+// ============================================================================
+function applyTheme() {
+  const isLight = (AppState.theme === 'light') ||
+    (AppState.theme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.classList.toggle('light-mode', isLight);
+  const icon = document.getElementById('theme-icon');
+  if (icon) {
+    icon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+    initLucide();
+  }
+}
+
+if (window.matchMedia) {
+  try {
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+      if (AppState.theme === 'auto') applyTheme();
+    });
+  } catch (_) {}
+}
+
+window.toggleTheme = function () {
+  const order = ['dark', 'light', 'auto'];
+  const idx = order.indexOf(AppState.theme);
+  AppState.theme = order[(idx + 1) % order.length];
+  try { localStorage.setItem('sd_theme', AppState.theme); } catch (_) {}
+  applyTheme();
+  renderCurrentView();
+  const labels = { dark: 'Dark Mode', light: 'Light Mode', auto: 'Auto (តាមប្រព័ន្ធ)' };
+  if (window.ERP && ERP.showToast) ERP.showToast(`Theme: ${labels[AppState.theme]}`, 'info');
+};
+
+window.syncDesktopProfileBadge = function () {
+  let prof = {};
+  try {
+    const raw = localStorage.getItem('sd_profile_data');
+    if (raw) prof = JSON.parse(raw) || {};
+  } catch (_) {}
+  const nameEl = document.getElementById('sidebar-user-name');
+  const roleEl = document.getElementById('sidebar-user-role');
+  const avatarEl = document.getElementById('sidebar-user-avatar');
+  const name = (prof.name && prof.name.trim()) ? prof.name.trim() : 'សមាជិក Bostar';
+  const role = (prof.role || prof.work || '').trim() || 'BostarGroup';
+  if (nameEl) nameEl.textContent = name;
+  if (roleEl) roleEl.textContent = role;
+  if (avatarEl) {
+    if (prof.photo && String(prof.photo).trim()) {
+      avatarEl.src = prof.photo;
+    } else if (name.includes('ស្ដី') || name.includes('ស្តី')) {
+      avatarEl.src = 'assets/leader-sdey-sdoeung.jpg';
+    } else {
+      avatarEl.src = 'assets/profile.png';
+    }
+  }
+};
+
+window.applyDesktopLanguageUI = function () {
+  const isEn = AppState.language === 'en';
+  const isMgrPlus = (typeof isDesktopManagerOrAbove === 'function') ? isDesktopManagerOrAbove() : true;
+  const navMap = {
+    dashboard: isEn ? 'Dashboard' : 'ទំព័រដើម',
+    analytics: isEn ? 'Analytics' : 'វិភាគទិន្នន័យ',
+    customers: isEn ? 'Customers & Sales' : 'អតិថិជន & ការលក់',
+    stock2027: isMgrPlus ? (isEn ? 'Stock & Payables' : 'គ្រប់គ្រងស្តុក & ទូទាត់') : (isEn ? 'Stock Payables' : 'ថ្លៃដើមត្រូវទូទាត់'),
+    expenses: isEn ? 'Expenses' : 'ការចំណាយ',
+    daily_report: isEn ? 'Daily Report' : 'របាយការណ៍ប្រចាំថ្ងៃ',
+    attendance: isEn ? 'Attendance' : 'វត្តមានក្រុម',
+    hierarchy: isEn ? 'Team Structure' : 'រចនាសម្ព័ន្ធក្រុម',
+    learning: isEn ? 'Lessons & Docs' : 'មេរៀន & ឯកសារ',
+    honors: isEn ? 'Honors' : 'កាតកិត្តិយស',
+    settings: isEn ? 'Settings' : 'ការកំណត់'
+  };
+  document.querySelectorAll('#sidebar-nav .nav-item').forEach(btn => {
+    const v = btn.dataset.view;
+    const lbl = btn.querySelector('.nav-label');
+    if (lbl && navMap[v]) lbl.textContent = navMap[v];
+  });
+  const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  setTxt('hdr-btn-order', isEn ? 'Order' : 'កុម្ម៉ង់');
+  setTxt('hdr-btn-expense', isEn ? 'Expense' : 'ចំណាយ');
+  setTxt('hdr-btn-search', isEn ? 'Search...' : 'ស្វែងរក...');
+  setTxt('sidebar-mobile-label', isEn ? 'Mobile Mode' : 'ទម្រង់ទូរស័ព្ទ (Mobile)');
+  const flag = document.getElementById('lang-flag');
+  const code = document.getElementById('lang-code');
+  if (flag) flag.textContent = isEn ? '🇬🇧' : '🇰🇭';
+  if (code) code.textContent = isEn ? 'EN' : 'KH';
+};
+
+window.toggleLanguage = function () {
+  AppState.language = AppState.language === 'km' ? 'en' : 'km';
+  try { localStorage.setItem('sd_lang', AppState.language); } catch (_) {}
+  window.applyDesktopLanguageUI();
+  switchView(AppState.currentView);
+  ERP.showToast(AppState.language === 'en' ? 'Switched to English' : 'បានប្តូរភាសាជា ភាសាខ្មែរ', 'info');
+};
+
+// ============================================================================
+// GLOBAL DATE / PERIOD FILTER & MINI CALENDAR POPOVERS
+// ============================================================================
+function closeAllFilterPopovers() {
+  ['day', 'month', 'year', 'custom'].forEach(k => {
+    const el = document.getElementById(`popover-${k}`);
+    if (el) el.classList.add('hidden');
+  });
+}
+
+window.toggleFilterPopover = function (kind, event) {
+  if (event) event.stopPropagation();
+  const target = document.getElementById(`popover-${kind}`);
+  if (!target) return;
+  const wasHidden = target.classList.contains('hidden');
+  closeAllFilterPopovers();
+  if (wasHidden) {
+    if (kind === 'day') renderDayCalendarPopover(target);
+    else if (kind === 'month') renderMonthPopover(target);
+    else if (kind === 'year') renderYearPopover(target);
+    else if (kind === 'custom') renderCustomRangePopover(target);
+    target.classList.remove('hidden');
+    initLucide();
+  }
+};
+
+function renderDayCalendarPopover(el) {
+  const y = AppState.calendarViewYear;
+  const m = AppState.calendarViewMonth; // 0-11
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  let daysHtml = '';
+  for (let i = 0; i < firstDay; i++) {
+    daysHtml += '<div></div>';
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isSel = AppState.periodFilter === 'day' && AppState.selectedDate === iso;
+    const isToday = iso === todayIso;
+    daysHtml += `<button type="button" class="cal-day ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" onclick="selectPeriodDay('${iso}')">${d}</button>`;
+  }
+
+  el.innerHTML = `
+    <div class="cal-header">
+      <button type="button" class="icon-btn" style="width:28px;height:28px;" onclick="shiftCalendarMonth(-1, event)">‹</button>
+      <span>ខែ${window.KH_MONTHS[m]} ${y}</span>
+      <button type="button" class="icon-btn" style="width:28px;height:28px;" onclick="shiftCalendarMonth(1, event)">›</button>
+    </div>
+    <div class="cal-weekdays">
+      <span>អា</span><span>ច</span><span>អ</span><span>ព</span><span>ព្រ</span><span>សុ</span><span>ស</span>
+    </div>
+    <div class="cal-grid">${daysHtml}</div>
+    <div class="cal-quick-row">
+      <button type="button" class="cal-quick-btn" onclick="selectQuickDay(0)">☀️ ថ្ងៃនេះ</button>
+      <button type="button" class="cal-quick-btn" onclick="selectQuickDay(-1)">🌙 ម្សិលមិញ</button>
+    </div>
+  `;
+}
+
+window.shiftCalendarMonth = function (delta, event) {
+  if (event) event.stopPropagation();
+  AppState.calendarViewMonth += delta;
+  if (AppState.calendarViewMonth < 0) {
+    AppState.calendarViewMonth = 11;
+    AppState.calendarViewYear -= 1;
+  } else if (AppState.calendarViewMonth > 11) {
+    AppState.calendarViewMonth = 0;
+    AppState.calendarViewYear += 1;
+  }
+  const el = document.getElementById('popover-day');
+  if (el) renderDayCalendarPopover(el);
+};
+
+window.selectQuickDay = function (offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  selectPeriodDay(iso);
+};
+
+window.selectPeriodDay = function (iso) {
+  AppState.periodFilter = 'day';
+  AppState.selectedDate = iso;
+  AppState.dailyReportForm.date = ERP.isoToDDMMYYYY(iso);
+  closeAllFilterPopovers();
+  renderCurrentView();
+};
+
+function renderMonthPopover(el) {
+  const yr = AppState.selectedYear || String(new Date().getFullYear());
+  el.innerHTML = `
+    <div style="font-size:12.5px;font-weight:800;margin-bottom:10px;text-align:center;">ជ្រើសរើសខែ (${yr})</div>
+    <div class="month-grid">
+      ${window.KH_MONTHS.map((name, i) => {
+        const key = `${yr}-${String(i + 1).padStart(2, '0')}`;
+        const active = AppState.periodFilter === 'month' && AppState.selectedMonthKey === key;
+        return `<button type="button" class="month-btn ${active ? 'active' : ''}" onclick="selectPeriodMonth('${key}')">${name}</button>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+window.selectPeriodMonth = function (monthKey) {
+  AppState.periodFilter = 'month';
+  AppState.selectedMonthKey = monthKey;
+  AppState.selectedYear = monthKey.split('-')[0];
+  closeAllFilterPopovers();
+  renderCurrentView();
+};
+
+function renderYearPopover(el) {
+  const years = ['2024', '2025', '2026', '2027'];
+  el.innerHTML = `
+    <div style="font-size:12.5px;font-weight:800;margin-bottom:10px;text-align:center;">ជ្រើសរើសឆ្នាំ</div>
+    <div class="grid-2" style="gap:8px;">
+      ${years.map(y => {
+        const active = AppState.periodFilter === 'year' && AppState.selectedYear === y;
+        return `<button type="button" class="month-btn mono ${active ? 'active' : ''}" onclick="selectPeriodYear('${y}')">${y}</button>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+window.selectPeriodYear = function (yr) {
+  AppState.periodFilter = 'year';
+  AppState.selectedYear = yr;
+  closeAllFilterPopovers();
+  renderCurrentView();
+};
+
+function renderCustomRangePopover(el) {
+  el.innerHTML = `
+    <div style="font-size:12.5px;font-weight:800;margin-bottom:10px;">ជ្រើសរើសចន្លោះកាលបរិច្ឆេទ</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div>
+        <label class="form-label">ចាប់ពីថ្ងៃទី</label>
+        <input type="date" id="custom-range-start" class="form-input mono" value="${AppState.customStart}">
+      </div>
+      <div>
+        <label class="form-label">ដល់ថ្ងៃទី</label>
+        <input type="date" id="custom-range-end" class="form-input mono" value="${AppState.customEnd}">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" class="header-btn" style="flex:1;justify-content:center;" onclick="closeAllFilterPopovers()">បោះបង់</button>
+        <button type="button" class="header-btn primary" style="flex:1;justify-content:center;" onclick="applyCustomPeriodRange()">អនុវត្ត</button>
+      </div>
+    </div>
+  `;
+}
+
+window.applyCustomPeriodRange = function () {
+  const s = document.getElementById('custom-range-start')?.value;
+  const e = document.getElementById('custom-range-end')?.value;
+  if (!s || !e) return;
+  AppState.periodFilter = 'custom';
+  AppState.customStart = s <= e ? s : e;
+  AppState.customEnd = s <= e ? e : s;
+  closeAllFilterPopovers();
+  renderCurrentView();
+};
+
+function updateFilterBarUI() {
+  const pf = AppState.periodFilter;
+  ['day', 'month', 'year', 'custom'].forEach(k => {
+    const btn = document.getElementById(`filter-btn-${k}`);
+    if (btn) btn.classList.toggle('active', pf === k);
+  });
+
+  const dayLbl = document.getElementById('filter-day-label');
+  if (dayLbl) {
+    dayLbl.textContent = pf === 'day' ? `ថ្ងៃទី ${ERP.isoToDDMMYYYY(AppState.selectedDate)}` : 'ថ្ងៃទី';
+  }
+
+  const moLbl = document.getElementById('filter-month-label');
+  if (moLbl) {
+    if (pf === 'month') {
+      const [yr, mo] = AppState.selectedMonthKey.split('-');
+      moLbl.textContent = `ខែ${window.KH_MONTHS[parseInt(mo, 10) - 1] || mo} ${yr}`;
+    } else {
+      moLbl.textContent = 'ខែ';
+    }
+  }
+
+  const yrLbl = document.getElementById('filter-year-label');
+  if (yrLbl) yrLbl.textContent = pf === 'year' ? `ឆ្នាំ ${AppState.selectedYear}` : 'ឆ្នាំ';
+
+  const cuLbl = document.getElementById('filter-custom-label');
+  if (cuLbl) {
+    cuLbl.textContent = pf === 'custom'
+      ? `${ERP.isoToDDMMYYYY(AppState.customStart)} ➔ ${ERP.isoToDDMMYYYY(AppState.customEnd)}`
+      : 'ជ្រើសរើស';
+  }
+}
+
+// ============================================================================
+// GOOGLE SHEETS LIVE SYNC STATUS
+// ============================================================================
+function updateSyncIndicator(ds) {
+  const dot = document.getElementById('sync-status-dot');
+  const txt = document.getElementById('sync-status-text');
+  const icon = document.getElementById('sync-icon');
+
+  if (ds.isLoading) {
+    if (dot) dot.className = 'sync-dot loading';
+    if (txt) txt.textContent = 'កំពុងទាញទិន្នន័យពី Google Sheet...';
+    if (icon) icon.classList.add('spin');
+  } else if (ds.error) {
+    if (dot) dot.className = 'sync-dot error';
+    if (txt) txt.textContent = ds.error;
+    if (icon) icon.classList.remove('spin');
+  } else {
+    if (dot) dot.className = 'sync-dot';
+    const count = (ds.data && ds.data.personalSales) ? ds.data.personalSales.length : 0;
+    const tStr = ds.lastFetched ? ds.lastFetched.toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) : 'រួចរាល់';
+    if (txt) txt.textContent = `Sync ជោគជ័យ (${ERP.fmtInt(count)} កុម្ម៉ង់ • ${tStr})`;
+    if (icon) icon.classList.remove('spin');
+  }
+}
+
+window.triggerGlobalSync = async function () {
+  await DataService.fetchData(false, true);
+  if (!DataService.error) {
+    ERP.showToast('បានទាញទិន្នន័យថ្មីពី Google Sheet រួចរាល់ ✓', 'success');
+  } else {
+    ERP.showToast(DataService.error, 'error');
+  }
+};
+
+// ============================================================================
+// UNIVERSAL MODAL & SPOTLIGHT SEARCH (⌘K)
+// ============================================================================
+window.openErpModal = function (titleHtml, bodyHtml) {
+  const modal = document.getElementById('erp-modal');
+  const title = document.getElementById('erp-modal-title');
+  const body = document.getElementById('erp-modal-body');
+  if (!modal || !title || !body) return;
+  title.innerHTML = titleHtml;
+  body.innerHTML = bodyHtml;
+  modal.classList.remove('hidden');
+  initLucide();
+};
+
+window.closeErpModal = function () {
+  const modal = document.getElementById('erp-modal');
+  if (modal) modal.classList.add('hidden');
+};
+
+window.openSpotlightModal = function () {
+  const m = document.getElementById('spotlight-modal');
+  const inp = document.getElementById('spotlight-input');
+  if (!m) return;
+  m.classList.remove('hidden');
+  if (inp) {
+    inp.value = '';
+    setTimeout(() => inp.focus(), 30);
+  }
+  handleSpotlightInput('');
+};
+
+window.closeSpotlightModal = function () {
+  const m = document.getElementById('spotlight-modal');
+  if (m) m.classList.add('hidden');
+};
+
+window.handleSpotlightInput = function (query) {
+  const box = document.getElementById('spotlight-results');
+  if (!box) return;
+  const q = (query || '').trim().toLowerCase();
+  const isMgrPlus = (typeof isDesktopManagerOrAbove === 'function') ? isDesktopManagerOrAbove() : true;
+
+  const quickPages = [
+    { view: 'dashboard', badge: 'ផ្ទាំង', badgeCls: 'blue', title: 'ទំព័រដើម (Executive Dashboard)', sub: 'ទិដ្ឋភាពរួម លក់ ចំណេញ & ស្ថានភាពសាច់ប្រាក់', right: '↵', keys: 'dashboard home ទំព័រដើម' },
+    { view: 'customers', badge: 'លក់', badgeCls: 'emerald', title: 'អតិថិជន & ការលក់', sub: 'បញ្ជីការកុម្ម៉ង់ និងព័ត៌មានអតិថិជន', right: '↵', keys: 'customers sales order អតិថិជន លក់ កុម្ម៉ង់' },
+    { view: 'analytics', badge: 'វិភាគ', badgeCls: 'gold', title: 'វិភាគទិន្នន័យ', sub: 'ក្រាហ្វិក និងស្ថិតិប្រចាំខែ (មករា–ធ្នូ)', right: '↵', keys: 'analytics chart វិភាគ ក្រាហ្វិក' },
+    { view: 'attendance', badge: 'វត្តមាន', badgeCls: 'blue', title: 'វត្តមានក្រុម', sub: 'Check-in / Check-out ប្រចាំថ្ងៃ', right: '↵', keys: 'attendance checkin វត្តមាន' },
+    { view: 'hierarchy', badge: 'ក្រុម', badgeCls: 'emerald', title: 'រចនាសម្ព័ន្ធក្រុម', sub: 'តារាង Manager, Leader & សមាជិក', right: '↵', keys: 'hierarchy team រចនាសម្ព័ន្ធ ក្រុម សមាជិក' },
+    { view: 'expenses', badge: 'ចំណាយ', badgeCls: 'rose', title: 'ការចំណាយ', sub: 'តារាងចំណាយជាក់ស្តែង', right: '↵', keys: 'expenses ចំណាយ' }
+  ];
+
+  if (!q) {
+    window._lastSpotlightResults = quickPages;
+    box.innerHTML = quickPages.map((r, i) => `
+      <div class="spotlight-item" onclick="executeSpotlightResult(${i})">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge ${r.badgeCls}">${r.badge}</span>
+            <strong style="font-size:13px;" class="truncate">${ERP.escapeHtml(r.title)}</strong>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${ERP.escapeHtml(r.sub)}</div>
+        </div>
+        <strong class="mono" style="font-size:12px;color:var(--text-muted);flex-shrink:0;">${ERP.escapeHtml(r.right)}</strong>
+      </div>
+    `).join('');
+    return;
+  }
+
+  const data = DataService.data || {};
+  const results = [];
+
+  // 1. Matching Pages / Views
+  quickPages.forEach(p => {
+    if (p.title.toLowerCase().includes(q) || p.keys.toLowerCase().includes(q)) {
+      results.push(p);
+    }
+  });
+
+  // 2. Matching Team Members / Leaders / Managers
+  const h = data.teamHierarchy || {};
+  const seenMembers = new Set();
+  [...(h.managers || []), ...(h.leaders || []), ...(h.members || [])].forEach(m => {
+    const nm = String(m.km || m.name || '').trim();
+    const en = String(m.en || '').trim();
+    if (!nm || seenMembers.has(nm)) return;
+    if (nm.toLowerCase().includes(q) || en.toLowerCase().includes(q) || String(m.id || '').toLowerCase().includes(q)) {
+      seenMembers.add(nm);
+      results.push({
+        view: 'hierarchy',
+        badge: 'សមាជិក',
+        badgeCls: 'orange',
+        title: nm,
+        sub: `${m.leader ? `ក្រុម: ${m.leader}` : (m.role || 'BostarGroup')}${en ? ` • ${en}` : ''}`,
+        right: 'ក្រុម ↵'
+      });
+    }
+  });
+
+  // 3. Matching Customers & Orders (auto-fills Customers search!)
+  (data.personalSales || []).forEach(s => {
+    if (
+      (s.customer || '').toLowerCase().includes(q) ||
+      (s.phone || '').toLowerCase().includes(q) ||
+      (s.orderId || '').toLowerCase().includes(q) ||
+      (s.location || '').toLowerCase().includes(q)
+    ) {
+      results.push({
+        view: 'customers',
+        searchPrefill: s.orderId || s.customer || '',
+        badge: 'ការលក់',
+        badgeCls: 'emerald',
+        title: `${s.customer || 'អតិថិជន'} ${s.orderId ? `(${s.orderId})` : ''}`,
+        sub: `${s.date || ''} • ${s.phone || '—'} • ${s.location || '—'}`,
+        right: ERP.fmtUSD(s.totalAmount || 0)
+      });
+    }
+  });
+
+  // 4. Matching Expenses
+  (data.expenses || []).forEach(e => {
+    if ((e.description || '').toLowerCase().includes(q) || (e.category || '').toLowerCase().includes(q)) {
+      results.push({
+        view: 'expenses',
+        badge: 'ចំណាយ',
+        badgeCls: 'rose',
+        title: e.description || e.category,
+        sub: `${e.date} • ${e.category}`,
+        right: ERP.fmtUSD(e.amount)
+      });
+    }
+  });
+
+  if (!results.length) {
+    window._lastSpotlightResults = [];
+    box.innerHTML = '<div class="spotlight-empty">រកមិនឃើញទិន្នន័យដែលត្រូវនឹងពាក្យគន្លឹះនេះទេ</div>';
+    return;
+  }
+
+  const sliced = results.slice(0, 25);
+  window._lastSpotlightResults = sliced;
+  box.innerHTML = sliced.map((r, i) => `
+    <div class="spotlight-item" onclick="executeSpotlightResult(${i})">
+      <div style="min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge ${r.badgeCls}">${r.badge}</span>
+          <strong style="font-size:13px;" class="truncate">${ERP.escapeHtml(r.title)}</strong>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${ERP.escapeHtml(r.sub)}</div>
+      </div>
+      <strong class="mono" style="font-size:13px;flex-shrink:0;">${ERP.escapeHtml(r.right)}</strong>
+    </div>
+  `).join('');
+};
+
+window.executeSpotlightResult = function (idx) {
+  const list = window._lastSpotlightResults || [];
+  const item = list[idx];
+  if (!item) return;
+  closeSpotlightModal();
+  if (item.view === 'customers' && item.searchPrefill) {
+    AppState.customersSearch = item.searchPrefill;
+  }
+  switchView(item.view);
+};
+
+document.addEventListener('keydown', (e) => {
+  const m = document.getElementById('spotlight-modal');
+  if (e.key === 'Enter' && m && !m.classList.contains('hidden')) {
+    if (window._lastSpotlightResults && window._lastSpotlightResults.length > 0) {
+      e.preventDefault();
+      executeSpotlightResult(0);
+    }
+  }
+});
+
+// ============================================================================
+// BOOTSTRAP
+// ============================================================================
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.filter-dropdown-wrap')) {
+    closeAllFilterPopovers();
+  }
+  const th = e.target.closest('.erp-table thead th');
+  if (th) {
+    const table = th.closest('table');
+    const tbody = table && table.querySelector('tbody');
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => !r.querySelector('.empty-state') && !r.dataset.noSort);
+    if (rows.length < 2) return;
+    const idx = Array.from(th.parentNode.children).indexOf(th);
+    const asc = th.dataset.sortDir !== 'asc';
+    Array.from(th.parentNode.children).forEach(h => { delete h.dataset.sortDir; h.classList.remove('sort-asc', 'sort-desc'); });
+    th.dataset.sortDir = asc ? 'asc' : 'desc';
+    th.classList.add(asc ? 'sort-asc' : 'sort-desc');
+    const parseVal = (cell) => {
+      const txt = (cell ? cell.textContent : '').trim();
+      const numStr = txt.replace(/[$,៛,\s%]/g, '');
+      if (numStr !== '' && !isNaN(Number(numStr))) return { isNum: true, v: Number(numStr) };
+      return { isNum: false, v: txt.toLowerCase() };
+    };
+    rows.sort((a, b) => {
+      const av = parseVal(a.children[idx]);
+      const bv = parseVal(b.children[idx]);
+      if (av.isNum && bv.isNum) return asc ? av.v - bv.v : bv.v - av.v;
+      return asc ? String(av.v).localeCompare(String(bv.v)) : String(bv.v).localeCompare(String(av.v));
+    });
+    rows.forEach(r => tbody.appendChild(r));
+  }
+});
+
+if (window.ERP) {
+  window.ERP.exportTableCsv = function (fileName, tableSelector = '.erp-table') {
+    const table = document.querySelector(tableSelector);
+    if (!table) {
+      if (typeof ERP.showToast === 'function') ERP.showToast('មិនមានតារាងសម្រាប់ទាញយកទេ', 'error');
+      return;
+    }
+    const esc = (s) => `"${String(s || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""')}"`;
+    const lines = [];
+    const ths = Array.from(table.querySelectorAll('thead th')).map(th => esc(th.textContent));
+    if (ths.length) lines.push(ths.join(','));
+    const trs = Array.from(table.querySelectorAll('tbody tr')).filter(r => !r.querySelector('.empty-state'));
+    if (trs.length === 0) {
+      if (typeof ERP.showToast === 'function') ERP.showToast('មិនមានទិន្នន័យសម្រាប់ Export ទេ', 'error');
+      return;
+    }
+    trs.forEach(tr => {
+      const tds = Array.from(tr.children).map(td => esc(td.textContent));
+      lines.push(tds.join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${String(fileName || 'BOSTAR_EXPORT').replace(/\.csv$/i, '')}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (typeof ERP.showToast === 'function') ERP.showToast(`បានទាញយក ${a.download} (${trs.length} ជួរ) រួចរាល់!`, 'success');
+  };
+}
+
+window.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openSpotlightModal();
+  } else if (e.key === 'Escape') {
+    closeSpotlightModal();
+    closeErpModal();
+    closeAllFilterPopovers();
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme();
+  if (typeof window.syncDesktopProfileBadge === 'function') window.syncDesktopProfileBadge();
+  if (typeof window.applyDesktopLanguageUI === 'function') window.applyDesktopLanguageUI();
+  initLucide();
+
+  let hasAutoJumpedPeriod = false;
+  DataService.subscribe((ds) => {
+    if (!hasAutoJumpedPeriod && ds.data && Array.isArray(ds.data.personalSales) && ds.data.personalSales.length > 0) {
+      hasAutoJumpedPeriod = true;
+      const inCurrent = ds.data.personalSales.filter(s => ERP.matchesPeriod(s.isoDate));
+      if (inCurrent.length === 0) {
+        const latest = ERP.sortZA(ds.data.personalSales)[0];
+        if (latest && latest.isoDate && latest.isoDate.length >= 7) {
+          AppState.periodFilter = 'month';
+          AppState.selectedMonthKey = latest.isoDate.slice(0, 7);
+          AppState.selectedYear = latest.isoDate.slice(0, 4);
+          AppState.selectedDate = latest.isoDate;
+        }
+      }
+    }
+    updateSyncIndicator(ds);
+    renderCurrentView();
+  });
+
+  switchView('dashboard');
+  DataService.fetchData(false, false);
+});

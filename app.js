@@ -5235,13 +5235,8 @@ window.navOpenedFromDrawer = {
 function openExecutiveHierarchyFromDrawer() {
   window.execHierarchyOpenedFromDrawer = true;
   if (window.navOpenedFromDrawer) window.navOpenedFromDrawer.execHierarchy = true;
-  const isUnlocked = (sessionStorage.getItem('sd_exec_unlocked') === 'true');
-  if (isUnlocked) {
-    if (typeof closeProfileDrawer === 'function') closeProfileDrawer();
-    openExecutiveHierarchyModal();
-  } else {
-    openExecutivePasscodeModal('drawer');
-  }
+  if (typeof closeProfileDrawer === 'function') closeProfileDrawer();
+  openExecutiveHierarchyModal();
 }
 
 function openExecutiveHierarchyModal() {
@@ -7695,7 +7690,7 @@ function getDashboardViewHTML() {
   // ==========================================
   // Executive Team Sales & Hierarchy Card Logic (1MBOSTAR)
   // ==========================================
-  const isExecUnlocked = (sessionStorage.getItem('sd_exec_unlocked') === 'true');
+  const isExecUnlocked = true;
   const hierarchy = (d && d.teamHierarchy) ? d.teamHierarchy : null;
 
   let cardTeamSales = '';
@@ -8186,11 +8181,6 @@ function getDashboardViewHTML() {
               <i data-lucide="maximize-2" class="w-3 h-3 text-amber-400"></i>
               <span class="hidden sm:inline">ពេញអេក្រង់</span>
             </button>
-            <button type="button" onclick="event.stopPropagation(); openExecutiveSecurityModal(event)" 
-                    class="w-7 h-7 rounded-full bg-rose-500/10 hover:bg-rose-500/20 active:scale-90 border border-rose-500/30 text-rose-400 flex items-center justify-center transition shrink-0" 
-                    title="សុវត្ថិភាព និងចាក់សោរ">
-              <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-            </button>
           </div>
         </div>
 
@@ -8256,45 +8246,51 @@ function getDashboardViewHTML() {
 
       <!-- Pure iPhone Springboard Icon Grid (64px Icons for iPhone 16/17 Pro Standard) -->
       <div class="flex items-center justify-between sm:justify-around px-1.5 sm:px-3">
-        <!-- 1. BostarGift (Apps in App) -->
+        <!-- 1. BostarGift (Apps in App — pulse dot only while campaign is active) -->
+        ${(() => {
+          const isGiftLive = (typeof checkIsCampaignPeriod === 'function') ? checkIsCampaignPeriod() : false;
+          return `
         <button onclick="openBostarGiftModal()" 
                 class="flex flex-col items-center gap-1.5 active:scale-95 transition group text-center cursor-pointer relative"
-                title="BostarGift យុទ្ធនាការបង្វិលយករង្វាន់">
+                title="${isGiftLive ? 'BostarGift យុទ្ធនាការបង្វិលយករង្វាន់' : 'BostarGift — យុទ្ធនាការបានបញ្ចប់'}">
           <div class="relative">
             <img src="bostargift-ios.png" alt="BostarGift" 
-                 class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-amber-500/20 group-hover:scale-105 transition border border-amber-400/30">
+                 class="w-16 h-16 rounded-[16px] object-cover shadow-xl ${isGiftLive ? 'shadow-amber-500/20 border-amber-400/30' : 'shadow-black/50 border-white/10 opacity-90'} group-hover:scale-105 transition border quick-tool-icon">
+            ${isGiftLive ? `
             <!-- Subtle Live Gift Notification Pulse -->
             <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-gradient-to-r from-amber-500 to-orange-500 border border-white/40"></span>
             </span>
+            ` : ''}
           </div>
-          <span class="text-xs font-semibold text-amber-300 tracking-tight mt-0.5">BostarGift</span>
-        </button>
+          <span class="text-xs font-semibold ${isGiftLive ? 'text-amber-300' : 'text-slate-200'} tracking-tight mt-0.5 quick-tool-label">BostarGift</span>
+        </button>`;
+        })()}
 
         <!-- 2. ចរិយា (Bostar AI Assistant @chakriya_Assistant_bot) -->
         <button onclick="launchNativeOrWeb('tg://resolve?domain=chakriya_Assistant_bot', 'https://t.me/chakriya_Assistant_bot')" 
                 class="flex flex-col items-center gap-1.5 active:scale-95 transition group text-center cursor-pointer"
                 title="ជំនួយការ AI ចរិយា">
           <img src="chakriya-ios.jpg" alt="ចរិយា" 
-               class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-black/50 group-hover:scale-105 transition border border-white/10">
-          <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5">ចរិយា</span>
+               class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-black/50 group-hover:scale-105 transition border border-white/10 quick-tool-icon">
+          <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5 quick-tool-label">ចរិយា</span>
         </button>
 
         <!-- 3. Gemini -->
         <button onclick="launchNativeOrWeb('gemini://', 'https://gemini.google.com')" 
                 class="flex flex-col items-center gap-1.5 active:scale-95 transition group text-center cursor-pointer">
           <img src="gemini-ios.png" alt="Gemini" 
-               class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-black/50 group-hover:scale-105 transition border border-white/10">
-          <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5">Gemini</span>
+               class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-black/50 group-hover:scale-105 transition border border-white/10 quick-tool-icon">
+          <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5 quick-tool-label">Gemini</span>
         </button>
 
         <!-- 4. Google Translate -->
         <button onclick="launchNativeOrWeb('googletranslate://', 'https://translate.google.com/?sl=en&tl=km')" 
                 class="flex flex-col items-center gap-1.5 active:scale-95 transition group text-center cursor-pointer">
           <img src="translate-ios.png" alt="Google Translate" 
-               class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-black/50 group-hover:scale-105 transition border border-white/10">
-          <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5">Translate</span>
+               class="w-16 h-16 rounded-[16px] object-cover shadow-xl shadow-black/50 group-hover:scale-105 transition border border-white/10 quick-tool-icon">
+          <span class="text-xs font-semibold text-slate-200 tracking-tight mt-0.5 quick-tool-label">Translate</span>
         </button>
       </div>
     </div>
@@ -21697,7 +21693,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.65';
+const CURRENT_APP_VERSION = '67.66';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -25967,9 +25963,6 @@ function renderProfileDrawerContent() {
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <span class="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center shadow-inner">
-          <i data-lucide="lock" class="w-3 h-3 text-amber-400"></i>
-        </span>
         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
       </div>
     </div>
@@ -33902,6 +33895,47 @@ function isMasterAdminUser() {
 }
 window.isMasterAdminUser = isMasterAdminUser;
 
+function isManagerOrAboveUser() {
+  if (isMasterAdminUser()) return true;
+  try {
+    const role = (typeof getPagesReportUserRole === 'function') ? getPagesReportUserRole() : null;
+    if (role && (role.role === 'director' || role.role === 'manager')) {
+      return true;
+    }
+    const prof = (typeof getProfileData === 'function') ? getProfileData() : {};
+    const rawName = (role && role.name) ? role.name : (prof && prof.name ? prof.name : '');
+    const norm = String(rawName || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/្ត/g, '្ដ')
+      .replace(/^\d+\s+/g, '')
+      .replace(/^(លោកគ្រូ|អ្នកគ្រូ|លោក|កញ្ញា)\s+/g, '')
+      .trim()
+      .toLowerCase();
+    if (!norm) return false;
+    const h = (window.DataService && window.DataService.data && window.DataService.data.teamHierarchy) ? window.DataService.data.teamHierarchy : {};
+    const mgrPool = [...(h.directors || []), ...(h.managers || [])];
+    return mgrPool.some(e => {
+      const en = String(e.km || e.name || '')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/្ត/g, '្ដ')
+        .replace(/^\d+\s+/g, '')
+        .replace(/^(លោកគ្រូ|អ្នកគ្រូ|លោក|កញ្ញា)\s+/g, '')
+        .trim()
+        .toLowerCase();
+      return en && (en === norm || en.includes(norm) || norm.includes(en));
+    });
+  } catch (_) {
+    return false;
+  }
+}
+window.isManagerOrAboveUser = isManagerOrAboveUser;
+
+// Apps Assistant is restricted strictly to Manager / Director / Admin
+function isScopedLeaderAssistantUser() {
+  return isManagerOrAboveUser();
+}
+window.isScopedLeaderAssistantUser = isScopedLeaderAssistantUser;
+
 function cleanupAssistantOrders() {
   try {
     const raw = localStorage.getItem('sd_local_orders');
@@ -34019,9 +34053,10 @@ function openNewOrderModal(mode = 'dock') {
       }
     } catch (_) {}
 
-    // Show Apps Assistant button ONLY if user is Master Admin ស្ដី ស្ដើង
+    // Show Apps Assistant button for Master Admin OR Manager / Director
+    const canUseAssistant = isMasterAdmin || isScopedLeaderAssistantUser();
     if (btnAppsAssistant) {
-      if (isMasterAdmin) {
+      if (canUseAssistant) {
         btnAppsAssistant.classList.remove('hidden');
         btnAppsAssistant.classList.add('flex');
       } else {
@@ -39557,23 +39592,30 @@ function renderBostarGiftUI() {
   if (campaignOrdersEl) campaignOrdersEl.textContent = rawOrders;
 
   const isCampaign = checkIsCampaignPeriod();
+  const isCampaignEnded = new Date() > new Date('2026-11-30T23:59:59+07:00');
   const statusLine = document.getElementById('bostargift-campaign-status-line');
   if (statusLine) {
     if (isCampaign) {
       statusLine.textContent = '🚀 យុទ្ធនាការផ្លូវការ (២០-៣០ វិច្ឆិកា) — គិតការកុម្ម៉ង់ជាក់ស្តែង';
       statusLine.className = 'text-[10px] text-emerald-300 font-medium truncate';
+    } else if (isCampaignEnded) {
+      statusLine.textContent = 'យុទ្ធនាការបានបញ្ចប់ — រង់ចាំកម្មវិធីថ្មី';
+      statusLine.className = 'text-[10px] text-slate-400 font-medium truncate';
     } else {
       statusLine.textContent = '🎮 បង្វិលលេងសេរី (យុទ្ធនាការផ្លូវការ ២០-៣០ វិច្ឆិកា)';
       statusLine.className = 'text-[10px] text-amber-300 font-medium truncate';
     }
   }
 
-  // Header Badge (Demo / Practice vs Official)
+  // Header Badge (Demo / Practice vs Official vs Ended)
   const headerBadge = document.getElementById('bostargift-header-badge');
   if (headerBadge) {
     if (isCampaign) {
       headerBadge.textContent = '🚀 ផ្លូវការ';
       headerBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300';
+    } else if (isCampaignEnded) {
+      headerBadge.textContent = 'បានបញ្ចប់';
+      headerBadge.className = 'px-2 py-0.5 rounded-full bg-slate-500/20 border border-slate-500/30 text-[10px] font-bold text-slate-300';
     } else {
       headerBadge.textContent = '🎮 Demo';
       headerBadge.className = 'px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-300';
