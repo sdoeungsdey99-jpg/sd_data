@@ -57,7 +57,7 @@ function initLucide() {
 // NAVIGATION & RENDERING
 // ============================================================================
 window.switchView = function (viewName) {
-  if (viewName === 'stock2027' || !window.Views || !window.Views[viewName]) viewName = 'dashboard';
+  if (!window.Views || !window.Views[viewName]) viewName = 'dashboard';
   AppState.currentView = viewName;
 
   document.querySelectorAll('#sidebar-nav .nav-item').forEach(btn => {
@@ -476,6 +476,7 @@ window.handleSpotlightInput = function (query) {
 
   const quickPages = [
     { view: 'dashboard', badge: 'ផ្ទាំង', badgeCls: 'blue', title: 'ទំព័រដើម (Executive Dashboard)', sub: 'ទិដ្ឋភាពរួម លក់ ចំណេញ & ស្ថានភាពសាច់ប្រាក់', right: '↵', keys: 'dashboard home ទំព័រដើម' },
+    { view: 'stock2027', badge: 'ស្តុក', badgeCls: 'orange', title: isMgrPlus ? 'គ្រប់គ្រងស្តុក & ទូទាត់' : 'ថ្លៃដើមត្រូវទូទាត់', sub: 'ថ្លៃដើមតាមវគ្គ ៥ ថ្ងៃ & វិក្កយបត្រ PDF', right: '↵', keys: 'stock 2027 invoice គ្រប់គ្រងស្តុក ថ្លៃដើម វគ្គ វិក្កយបត្រ' },
     { view: 'customers', badge: 'លក់', badgeCls: 'emerald', title: 'អតិថិជន & ការលក់', sub: 'បញ្ជីការកុម្ម៉ង់ និងព័ត៌មានអតិថិជន', right: '↵', keys: 'customers sales order អតិថិជន លក់ កុម្ម៉ង់' },
     { view: 'analytics', badge: 'វិភាគ', badgeCls: 'gold', title: 'វិភាគទិន្នន័យ', sub: 'ក្រាហ្វិក និងស្ថិតិប្រចាំខែ (មករា–ធ្នូ)', right: '↵', keys: 'analytics chart វិភាគ ក្រាហ្វិក' },
     { view: 'attendance', badge: 'វត្តមាន', badgeCls: 'blue', title: 'វត្តមានក្រុម', sub: 'Check-in / Check-out ប្រចាំថ្ងៃ', right: '↵', keys: 'attendance checkin វត្តមាន' },
@@ -520,12 +521,12 @@ window.handleSpotlightInput = function (query) {
     if (nm.toLowerCase().includes(q) || en.toLowerCase().includes(q) || String(m.id || '').toLowerCase().includes(q)) {
       seenMembers.add(nm);
       results.push({
-        view: 'hierarchy',
+        view: 'stock2027',
         badge: 'សមាជិក',
         badgeCls: 'orange',
         title: nm,
         sub: `${m.leader ? `ក្រុម: ${m.leader}` : (m.role || 'BostarGroup')}${en ? ` • ${en}` : ''}`,
-        right: 'ក្រុម ↵'
+        right: 'ស្តុក ↵'
       });
     }
   });

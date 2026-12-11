@@ -68,7 +68,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="bostar-icon-512.png">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="shortcut icon" href="bostar-touch-icon-180.png">
-  <link rel="manifest" href="manifest.json?v=67.65">
+  <link rel="manifest" href="manifest.json?v=67.63">
   <meta name="screen-orientation" content="portrait">
   <meta name="x5-orientation" content="portrait">
 
@@ -1894,6 +1894,52 @@
       color: #0F172A !important;
     }
 
+    /* Payables Cycle Capsule Track (matching Analytics Month Track) - Light Theme */
+    .light-theme #payables-cycle-tabs {
+      background-color: #F1F5F9 !important;
+      border-color: #E2E8F0 !important;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+    }
+    .light-theme #payables-cycle-tabs button:not(.payables-cycle-active) {
+      color: #475569 !important;
+    }
+    .light-theme #payables-cycle-tabs button:not(.payables-cycle-active):hover {
+      color: #0F172A !important;
+    }
+    .light-theme #payables-cycle-tabs button.payables-cycle-soft {
+      background-color: rgba(249, 115, 22, 0.14) !important;
+      color: #C2410C !important;
+    }
+    .light-theme #payables-cycle-label {
+      background-color: #F1F5F9 !important;
+      border-color: #E2E8F0 !important;
+      color: #334155 !important;
+    }
+    .light-theme #payables-cycle-label span {
+      color: #334155 !important;
+    }
+    .light-theme #payables-cycle-label button:not(.payables-cycle-active) {
+      color: #475569 !important;
+    }
+    .light-theme .payables-order-badge,
+    .light-theme .payables-filter-btn {
+      background-color: #F1F5F9 !important;
+      border-color: #E2E8F0 !important;
+      color: #0F172A !important;
+    }
+    .light-theme .payables-popover {
+      background-color: #FFFFFF !important;
+      border-color: #E2E8F0 !important;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14) !important;
+    }
+    .light-theme .payables-popover button:not(.bg-orange-500) {
+      color: #334155 !important;
+    }
+    .light-theme .payables-popover button:not(.bg-orange-500):hover {
+      background-color: #F1F5F9 !important;
+      color: #0F172A !important;
+    }
+
     /* BostarGift Modal - Light Theme Standard (Full Override) */
     .light-theme #bostargift-modal,
     .light-theme #bostargift-modal > div,
@@ -1993,6 +2039,131 @@
       font-weight: 800 !important;
       border: 1px solid #CBD5E1 !important;
     }
+
+    /* Stock 2027 Modal - Smooth Native Scroll & Zero Card Bounce (Dark & Light) */
+    #stock-2027-modal .stock-2027-card,
+    #stock-2027-modal .stock-2027-card.ios-glass-card {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      transition: none !important;
+      transform: none !important;
+    }
+    #stock-2027-modal .stock-2027-card:active,
+    #stock-2027-modal .stock-2027-card.ios-glass-card:active {
+      transform: none !important;
+    }
+
+    /* Stock 2027 Modal - Light Theme Standard */
+    .light-theme #stock-2027-modal,
+    .light-theme #stock-2027-modal [class*="bg-[#070D18]"],
+    .light-theme #stock-2027-modal [class*="bg-[#0B1528]"],
+    .light-theme #stock-2027-invoice-modal,
+    .light-theme #stock-2027-invoice-modal [class*="bg-[#070D18]"],
+    .light-theme #stock-2027-invoice-modal [class*="bg-[#0B1528]"] {
+      background-color: #F8FAFC !important;
+      color: #0F172A !important;
+    }
+    .light-theme #stock-2027-modal .stock-2027-header,
+    .light-theme #stock-2027-invoice-modal .stock-2027-header {
+      background-color: #FFFFFF !important;
+      border-bottom-color: #E2E8F0 !important;
+    }
+    .light-theme #stock-2027-modal .stock-2027-card {
+      background-color: #FFFFFF !important;
+      border-color: #E2E8F0 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    }
+    .light-theme #stock-2027-modal .text-white:not([class*="from-orange-"]),
+    .light-theme #stock-2027-invoice-modal .stock-2027-header .text-white:not([class*="from-orange-"]) {
+      color: #0F172A !important;
+    }
+    .light-theme #stock-2027-modal [class*="from-orange-"],
+    .light-theme #stock-2027-modal [class*="from-orange-"] *,
+    .light-theme #stock-2027-invoice-modal [class*="from-orange-"] {
+      color: #FFFFFF !important;
+    }
+    .light-theme #stock-2027-modal .text-slate-200,
+    .light-theme #stock-2027-modal .text-slate-300,
+    .light-theme #stock-2027-modal .text-slate-400 {
+      color: #334155 !important;
+    }
+    .light-theme #stock-2027-modal .text-amber-300,
+    .light-theme #stock-2027-modal .text-amber-400 {
+      color: #B45309 !important;
+    }
+    .light-theme #stock-2027-modal .text-emerald-300,
+    .light-theme #stock-2027-modal .text-emerald-400 {
+      color: #047857 !important;
+    }
+    .light-theme #stock-2027-modal .text-rose-300,
+    .light-theme #stock-2027-modal .text-rose-400 {
+      color: #BE123C !important;
+    }
+    .light-theme #stock-2027-modal .text-sky-300,
+    .light-theme #stock-2027-modal .text-sky-400 {
+      color: #0369A1 !important;
+    }
+    .light-theme #stock-2027-modal .text-indigo-300 { color: #4338CA !important; }
+    .light-theme #stock-2027-modal .text-orange-300 { color: #C2410C !important; }
+    .light-theme #stock-2027-modal .text-pink-300 { color: #BE185D !important; }
+    .light-theme #stock-2027-modal .text-teal-300 { color: #0F766E !important; }
+    .light-theme #stock-2027-modal .bg-sky-500\/15 { background-color: #E0F2FE !important; }
+    .light-theme #stock-2027-modal .bg-indigo-500\/15 { background-color: #E0E7FF !important; }
+    .light-theme #stock-2027-modal .bg-amber-500\/15 { background-color: #FEF3C7 !important; }
+    .light-theme #stock-2027-modal .bg-orange-500\/15 { background-color: #FFEDD5 !important; }
+    .light-theme #stock-2027-modal .bg-pink-500\/15 { background-color: #FCE7F3 !important; }
+    .light-theme #stock-2027-modal .bg-teal-500\/15 { background-color: #CCFBF1 !important; }
+    .light-theme #stock-2027-modal .bg-emerald-500\/15 { background-color: #D1FAE5 !important; }
+    .light-theme #stock-2027-modal .bg-black\/25,
+    .light-theme #stock-2027-modal .bg-black\/20,
+    .light-theme #stock-2027-modal .bg-white\/5,
+    .light-theme #stock-2027-modal .bg-white\/10 {
+      background-color: #F1F5F9 !important;
+      border-color: #CBD5E1 !important;
+    }
+    .light-theme #stock-2027-modal .border-white\/10 {
+      border-color: #E2E8F0 !important;
+    }
+    .light-theme #stock-2027-modal select,
+    .light-theme #stock-2027-modal input {
+      background-color: #FFFFFF !important;
+      color: #0F172A !important;
+      border-color: #CBD5E1 !important;
+    }
+    /* Stock 2027 Floating Dropdown & More Menu (•••) - Light Theme */
+    .light-theme #stock-2027-floating-menu,
+    .light-theme #stock-2027-more-menu {
+      background-color: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16) !important;
+    }
+    .light-theme #stock-2027-more-menu > * {
+      border-color: #E2E8F0 !important;
+    }
+    .light-theme #stock-2027-floating-menu button:not([class*="from-orange-"]):not(.bg-orange-500),
+    .light-theme #stock-2027-more-menu button {
+      color: #1E293B !important;
+    }
+    .light-theme #stock-2027-floating-menu button:not([class*="from-orange-"]):not(.bg-orange-500):hover,
+    .light-theme #stock-2027-more-menu button:hover {
+      background-color: #F1F5F9 !important;
+      color: #0F172A !important;
+    }
+    /* Stock 2027 Invoice Modal Controls (Chrome Only - NEVER touch #stock-2027-invoice-paper) */
+    .light-theme #stock-2027-invoice-modal .invoice-chrome-btn {
+      background-color: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    }
+    .light-theme #stock-2027-invoice-modal #btn-copy-invoice-remind {
+      background-color: #FFF1F2 !important;
+      border-color: #FECDD3 !important;
+      color: #BE123C !important;
+    }
+    .light-theme #stock-2027-invoice-modal #btn-copy-invoice-remind i {
+      color: #E11D48 !important;
+    }
     .light-theme #bostargift-leaderboard-modal .lb-points-val {
       color: #EA580C !important;
     }
@@ -2043,7 +2214,6 @@
     .light-theme #expenses-modal > div,
     .light-theme #cod-modal > div,
     .light-theme #bank-modal > div,
-    .light-theme #payables-modal > div,
     .light-theme #team-sets-modal > div,
     .light-theme #boost-modal > div,
     .light-theme #quick-boost-modal > div,
@@ -2058,7 +2228,6 @@
     .light-theme #expenses-modal .border-b,
     .light-theme #cod-modal .border-b,
     .light-theme #bank-modal .border-b,
-    .light-theme #payables-modal .border-b,
     .light-theme #team-sets-modal .border-b,
     .light-theme #boost-modal .border-b {
       background-color: #F8FAFC !important;
@@ -2068,7 +2237,6 @@
     .light-theme #expenses-modal-footer,
     .light-theme #cod-modal-footer,
     .light-theme #bank-modal-footer,
-    .light-theme #payables-modal-footer,
     .light-theme #boost-modal-summary,
     .light-theme #team-sets-modal-summary > div {
       background-color: #F8FAFC !important;
@@ -2076,7 +2244,6 @@
     }
     .light-theme #sales-modal .bg-white\/5,
     .light-theme #expenses-modal .bg-white\/5,
-    .light-theme #payables-modal .bg-white\/5,
     .light-theme #bank-modal .bg-white\/5,
     .light-theme #team-sets-modal .bg-white\/5,
     .light-theme #boost-modal .bg-white\/5 {
@@ -2087,7 +2254,6 @@
     .light-theme #expenses-modal .bg-black\/20,
     .light-theme #cod-modal .bg-black\/20,
     .light-theme #bank-modal .bg-black\/20,
-    .light-theme #payables-modal .bg-black\/20,
     .light-theme #team-sets-modal .bg-black\/20,
     .light-theme #boost-modal .bg-black\/30,
     .light-theme #quick-boost-modal .bg-black\/30 {
@@ -2522,7 +2688,8 @@
     .light-theme #exec-month-dropdown-menu,
     .light-theme #exec-year-dropdown-menu,
     .light-theme #order-mini-calendar-popup,
-    .light-theme #expense-mini-calendar-popup {
+    .light-theme #expense-mini-calendar-popup,
+    .light-theme #stock-2027-floating-menu {
       background-color: #FFFFFF !important;
       background: #FFFFFF !important;
       backdrop-filter: none !important;
@@ -2531,6 +2698,14 @@
       box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.18), 0 0 0 1px #E2E8F0 !important;
       color: #0F172A !important;
       z-index: 70 !important;
+    }
+    .light-theme #stock-2027-floating-menu {
+      z-index: 99999 !important;
+    }
+    .light-theme #stock-2027-floating-menu button[class*="bg-orange"] {
+      background: #FFF7ED !important;
+      border-color: #FDBA74 !important;
+      color: #C2410C !important;
     }
     .light-theme #day-dropdown-menu span,
     .light-theme #day-dropdown-menu button:not([class*="bg-orange"]),
@@ -2551,8 +2726,12 @@
     .light-theme #order-mini-calendar-popup span,
     .light-theme #order-mini-calendar-popup button:not([class*="bg-orange"]),
     .light-theme #expense-mini-calendar-popup span,
-    .light-theme #expense-mini-calendar-popup button:not([class*="bg-rose"]) {
+    .light-theme #expense-mini-calendar-popup button:not([class*="bg-rose"]),
+    .light-theme #stock-2027-floating-menu button:not([class*="bg-orange"]) {
       color: #1E293B !important;
+    }
+    .light-theme #stock-2027-floating-menu button:not([class*="bg-orange"]):hover {
+      background: #F1F5F9 !important;
     }
     .light-theme #day-dropdown-menu button:hover,
     .light-theme #month-dropdown-menu button:hover,
@@ -2680,7 +2859,6 @@
     .light-theme #sales-modal,
     .light-theme #expenses-modal,
     .light-theme #bank-modal,
-    .light-theme #payables-modal,
     .light-theme #cod-modal,
     .light-theme #team-sets-modal,
     .light-theme #boost-modal,
@@ -2732,15 +2910,15 @@
     .light-theme [class*="bg-[#101D33]"],
     .light-theme [class*="bg-[#111C2E]"],
     .light-theme [class*="bg-[#131F33]"],
-    .light-theme [class*="bg-[#0D1829]"],
-    .light-theme .bg-black\/20:not(.fixed):not(.absolute):not(.modal-context-backdrop),
-    .light-theme .bg-black\/25:not(.fixed):not(.absolute):not(.modal-context-backdrop),
-    .light-theme .bg-black\/30:not(.fixed):not(.absolute):not(.modal-context-backdrop),
-    .light-theme .bg-black\/40:not(.fixed):not(.absolute):not(.modal-context-backdrop),
-    .light-theme .bg-black\/50:not(.fixed):not(.absolute):not(.modal-context-backdrop),
-    .light-theme .bg-black\/60:not(.fixed):not(.absolute):not(.modal-context-backdrop),
-    .light-theme .bg-black\/70:not(.fixed):not(.absolute):not(.modal-context-backdrop),
-    .light-theme .bg-black\/80:not(.fixed):not(.absolute):not(.modal-context-backdrop) {
+    .light-theme [class*="bg-[#0D1829]"]:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *),
+    .light-theme .bg-black\/20:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop),
+    .light-theme .bg-black\/25:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop),
+    .light-theme .bg-black\/30:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop),
+    .light-theme .bg-black\/40:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop),
+    .light-theme .bg-black\/50:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop),
+    .light-theme .bg-black\/60:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop),
+    .light-theme .bg-black\/70:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop),
+    .light-theme .bg-black\/80:not(.fixed):not(.absolute):not(.modal-context-backdrop):not(#stock-2027-menu-backdrop) {
       background-color: #FFFFFF !important;
       border-color: #E2E8F0 !important;
       color: #0F172A !important;
@@ -2749,6 +2927,7 @@
 
     /* 3b. Translucent Dimmed Scrim for Modal/Drawer/Context-Menu Backdrops (Never opaque white!) */
     .light-theme .modal-context-backdrop,
+    .light-theme #stock-2027-menu-backdrop,
     .light-theme #thai-cod-schedule-modal,
     .light-theme #profile-drawer-modal > div:first-child,
     .light-theme .fixed.inset-0[class*="bg-black/"],
@@ -2809,24 +2988,24 @@
     .light-theme .text-slate-500 {
       color: #64748B !important;
     }
-    /* 6b. Readable Pastel Text Contrast on Light Surfaces */
-    .light-theme .text-amber-200 { color: #92400E !important; }
-    .light-theme .text-orange-200,
-    .light-theme .text-orange-300 { color: #C2410C !important; }
-    .light-theme .text-yellow-300,
-    .light-theme .text-yellow-400 { color: #A16207 !important; }
-    .light-theme .text-rose-200,
-    .light-theme .text-rose-300 { color: #BE123C !important; }
-    .light-theme .text-emerald-200,
-    .light-theme .text-emerald-300 { color: #047857 !important; }
-    .light-theme .text-sky-200,
-    .light-theme .text-sky-300,
-    .light-theme .text-cyan-200,
-    .light-theme .text-cyan-300 { color: #0369A1 !important; }
-    .light-theme .text-blue-200,
-    .light-theme .text-blue-300 { color: #1D4ED8 !important; }
-    .light-theme .text-indigo-200,
-    .light-theme .text-indigo-300 { color: #4338CA !important; }
+    /* 6b. Readable Pastel Text Contrast on Light Surfaces (Zero-specificity :where guard so Solid Buttons & Invoice PDF stay intact) */
+    .light-theme .text-amber-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #92400E !important; }
+    .light-theme .text-orange-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-orange-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #C2410C !important; }
+    .light-theme .text-yellow-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-yellow-400:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #A16207 !important; }
+    .light-theme .text-rose-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-rose-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #BE123C !important; }
+    .light-theme .text-emerald-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-emerald-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #047857 !important; }
+    .light-theme .text-sky-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-sky-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-cyan-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-cyan-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #0369A1 !important; }
+    .light-theme .text-blue-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-blue-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #1D4ED8 !important; }
+    .light-theme .text-indigo-200:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)),
+    .light-theme .text-indigo-300:where(:not(#stock-2027-invoice-paper):not(#stock-2027-invoice-paper *)) { color: #4338CA !important; }
     .light-theme #demo-mode-indicator-bar button {
       background-color: #FEF3C7 !important;
       border-color: rgba(217, 119, 6, 0.45) !important;
@@ -5504,7 +5683,7 @@
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
         </svg>
-        <span>កំពុងទាញទិន្នន័យ...</span>
+        <span class="hidden">កំពុងទាញទិន្នន័យ...</span>
       </span>
     </div>
 
@@ -5666,55 +5845,6 @@
         <!-- Injected dynamically -->
       </div>
       <div class="p-3 pb-28 overflow-y-auto flex-1 no-scrollbar space-y-1.5" id="sales-modal-list" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;">
-        <!-- Rendered dynamically -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Payables Full Drill-down Modal -->
-  <div id="payables-modal" class="fixed inset-0 z-50 bg-[#070D18] hidden flex flex-col overflow-hidden transition-all duration-300">
-    <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden shadow-2xl animate-fade-in relative">
-      <!-- Backdrop Blur Overlay for Context Menu -->
-      <div onclick="closeAllModalContextMenus()" class="modal-context-backdrop hidden absolute inset-0 z-40 bg-black/50 backdrop-blur-sm transition-all duration-200"></div>
-
-      <div onclick="handleHeaderScrollToTop(event, 'payables-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closePayablesModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
-            <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
-          </button>
-          <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
-            <i data-lucide="credit-card" class="w-4 h-4"></i>
-          </div>
-          <div class="min-w-0 truncate">
-            <h3 class="font-bold text-sm text-white leading-tight truncate">បញ្ជីបំណុលត្រូវទូទាត់ពេញលេញ</h3>
-            <p id="payables-modal-subtitle" class="text-[11px] text-slate-400 mt-0.5 truncate">ទិន្នន័យជាក់ស្តែងពី Bank & Cash Balance</p>
-          </div>
-        </div>
-        <div class="relative shrink-0 z-50">
-          <button onclick="toggleModalContextMenu('payables', event)" class="w-8 h-8 rounded-xl text-slate-400 hover:text-white bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition" title="ជម្រើស">
-            <i data-lucide="more-horizontal" class="w-5 h-5"></i>
-          </button>
-          <div id="modal-menu-payables" class="hidden absolute right-0 top-full mt-1.5 w-48 bg-[#0A1222]/85 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] ring-1 ring-white/10 p-1.5 rounded-2xl z-50 divide-y divide-white/10 animate-fade-in font-sans">
-            <button onclick="handleModalMenuAction('payables', 'pdf')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
-              <i data-lucide="file-text" class="w-4 h-4 text-orange-400"></i>
-              <span class="action-label-pdf">រក្សាទុកជា PDF</span>
-            </button>
-            <button onclick="handleModalMenuAction('payables', 'share')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
-              <i data-lucide="share-2" class="w-4 h-4 text-blue-400"></i>
-              <span class="action-label-share">ចែករំលែក</span>
-            </button>
-            <button onclick="handleModalMenuAction('payables', 'copy')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
-              <i data-lucide="copy" class="w-4 h-4 text-emerald-400"></i>
-              <span class="action-label-copy">ចម្លង</span>
-            </button>
-          </div>
-        </div>
-      </div>
-      <!-- Total Summary Row at TOP (លើកមកលើកុំឲបាំង Dock) -->
-      <div id="payables-modal-footer" class="px-3 py-2 border-b border-white/10 bg-black/40 flex items-center justify-between text-xs shrink-0">
-        <!-- Injected dynamically -->
-      </div>
-      <div class="p-3 pb-28 overflow-y-auto flex-1 no-scrollbar space-y-1.5" id="payables-modal-list" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;">
         <!-- Rendered dynamically -->
       </div>
     </div>
@@ -9756,7 +9886,220 @@
     </div>
   </div>
 
-  <script src="dataService.js?v=67.67"></script>
-  <script src="app.js?v=67.67"></script>
+  <!-- ========================================================= -->
+  <!-- MODAL: 📊 គ្រប់គ្រងស្តុក (📊 គ្រប់គ្រងស្តុក ២០២៧)           -->
+  <!-- ========================================================= -->
+  <div id="stock-2027-modal" class="fixed inset-0 z-[95] bg-[#070D18] hidden flex flex-col overflow-hidden font-kantumruy select-none transition-all duration-300">
+    <!-- Backdrop Blur Overlay for Context Menu -->
+    <div id="stock-2027-menu-backdrop" onclick="closeStock2027MoreMenu()" class="hidden absolute inset-0 z-40 bg-black/50 backdrop-blur-sm transition-all duration-200"></div>
+
+    <!-- Sticky Top Header (Tap to Scroll Top) -->
+    <div onclick="scrollStock2027ToTop(event)" class="stock-2027-header relative z-50 shrink-0 bg-[#0B1528]/95 backdrop-blur-xl border-b border-white/10 px-3.5 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)] cursor-pointer">
+      <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="event.stopPropagation(); closeStock2027Modal();" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+            <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
+          </button>
+          <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0 shadow-md">
+            <i data-lucide="layers" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="stock-2027-modal-title" class="font-bold text-sm text-white leading-tight truncate">គ្រប់គ្រងស្តុក & ទូទាត់</h3>
+            <p class="text-[10.5px] text-amber-400 font-semibold truncate mt-0.5">ថ្លៃដើមតាមវគ្គ · BostarApps</p>
+          </div>
+        </div>
+        <div class="relative shrink-0 z-50" onclick="event.stopPropagation();">
+          <button type="button" id="stock-2027-menu-btn" onclick="toggleStock2027MoreMenu(event)" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 transition" title="ជម្រើសបន្ថែម">
+            <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+          </button>
+          <div id="stock-2027-more-menu" class="hidden absolute right-0 top-full mt-1.5 w-44 bg-[#0A1222]/90 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] ring-1 ring-white/10 p-1.5 rounded-2xl z-50 divide-y divide-white/10 animate-fade-in">
+            <button type="button" id="stock-2027-menu-share" onclick="handleStock2027MenuAction('share')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95 whitespace-nowrap">
+              <i data-lucide="share-2" class="w-4 h-4 text-sky-400 shrink-0"></i>
+              <span>ចែករំលែក</span>
+            </button>
+            <button type="button" id="stock-2027-menu-refresh" onclick="handleStock2027MenuAction('refresh')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95 whitespace-nowrap">
+              <span id="stock-2027-refresh-icon" class="inline-flex items-center justify-center shrink-0">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-400"></i>
+              </span>
+              <span>ផ្ទៀងផ្ទាត់ទិន្នន័យ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div id="stock-2027-body" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-28 space-y-3 max-w-2xl w-full mx-auto" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain;">
+      <!-- Pull-to-Refresh Indicator -->
+      <div id="stock-2027-ptr" class="overflow-hidden flex items-center justify-center text-xs font-bold text-slate-400" style="height:0px; opacity:0;">
+        <span id="stock-2027-ptr-text">កំពុងទាញទិន្នន័យ...</span>
+      </div>
+      <!-- Controls Card (Manager + Period Mode + Filters) -->
+      <div class="stock-2027-card ios-glass-card rounded-2xl p-3.5 border border-white/10 flex flex-col gap-3 !mt-0">
+        <!-- Manager Dropdown + Invoice Button Row (Manager+ Only) -->
+        <div id="stock-2027-scope-row" class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <span class="text-[11px] font-bold text-slate-400 shrink-0">ក្រុម:</span>
+            <div class="relative flex-1 min-w-0" data-stock27-dropdown="leader">
+              <button type="button" id="stock-2027-leader-btn" onclick="toggleStock2027Dropdown('leader', event)" class="w-full h-9 pl-2.5 pr-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-between gap-1 text-left">
+                <span id="stock-2027-leader-label" class="truncate">ក្រុម</span>
+                <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <select id="stock-2027-leader-select" onchange="onStock2027FilterChange()" class="hidden"></select>
+            </div>
+          </div>
+          <button type="button" id="stock-2027-invoice-btn" onclick="openStock2027InvoiceModal(null)" class="h-9 px-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-orange-500/25 transition shrink-0">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>វិក្កយបត្រ</span>
+          </button>
+        </div>
+
+        <!-- 3 Period Tabs: ប្រចាំថ្ងៃ | វគ្គ ៥ ថ្ងៃ | ប្រចាំខែ -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/25 border border-white/10">
+          <button type="button" onclick="setStock2027Mode('daily')" id="stock-2027-mode-daily" class="py-2 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំថ្ងៃ</button>
+          <button type="button" onclick="setStock2027Mode('cycle')" id="stock-2027-mode-cycle" class="py-2 rounded-lg text-xs font-bold transition bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow">វគ្គ ៥ ថ្ងៃ</button>
+          <button type="button" onclick="setStock2027Mode('monthly')" id="stock-2027-mode-monthly" class="py-2 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំខែ</button>
+        </div>
+
+        <!-- Period Inputs -->
+        <div id="stock-2027-filter-daily" class="hidden flex items-center gap-2">
+          <label class="text-[11px] font-bold text-slate-400 shrink-0">រើសថ្ងៃ:</label>
+          <input type="date" id="stock-2027-date-input" onchange="renderStock2027Dashboard()" class="flex-1 h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white outline-none">
+        </div>
+
+        <div id="stock-2027-filter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.78fr 0.92fr 1.3fr;">
+          <div class="relative min-w-0" data-stock27-dropdown="year">
+            <button type="button" id="stock-2027-year-btn" onclick="toggleStock2027Dropdown('year', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="stock-2027-year-label">2026</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <select id="stock-2027-year-select" onchange="renderStock2027Dashboard()" class="hidden">
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+          <div class="relative min-w-0" data-stock27-dropdown="month">
+            <button type="button" id="stock-2027-month-btn" onclick="toggleStock2027Dropdown('month', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="stock-2027-month-label">ខែ 12</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <select id="stock-2027-month-select" onchange="onStock2027MonthChange()" class="hidden">
+              <option value="1">ខែ 01</option><option value="2">ខែ 02</option><option value="3">ខែ 03</option>
+              <option value="4">ខែ 04</option><option value="5">ខែ 05</option><option value="6">ខែ 06</option>
+              <option value="7">ខែ 07</option><option value="8">ខែ 08</option><option value="9">ខែ 09</option>
+              <option value="10">ខែ 10</option><option value="11">ខែ 11</option><option value="12" selected>ខែ 12</option>
+            </select>
+          </div>
+          <div class="relative min-w-0" data-stock27-dropdown="cycle" id="stock-2027-cycle-wrap">
+            <button type="button" id="stock-2027-cycle-btn" onclick="toggleStock2027Dropdown('cycle', event)" class="w-full h-9 px-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-0.5 whitespace-nowrap">
+              <span id="stock-2027-cycle-label" class="truncate">វគ្គ 1 (01-05)</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <select id="stock-2027-cycle-select" onchange="renderStock2027Dashboard()" class="hidden">
+              <option value="1">វគ្គ 1 (01-05)</option>
+              <option value="2">វគ្គ 2 (06-10)</option>
+              <option value="3">វគ្គ 3 (11-15)</option>
+              <option value="4">វគ្គ 4 (16-20)</option>
+              <option value="5">វគ្គ 5 (21-25)</option>
+              <option value="6">វគ្គ 6 (26-31)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary KPI Strip (4 Cards) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="stock-2027-kpi-grid">
+        <div class="stock-2027-card ios-glass-card rounded-2xl p-3 border border-white/10" id="stock-2027-kpi-boxes-card">
+          <div class="text-[10.5px] text-slate-400 font-medium">ចេញពីស្តុក</div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span class="text-base font-extrabold font-mono text-white" id="stock-2027-kpi-boxes">0</span>
+            <span class="text-[10px] text-slate-400 font-medium">ប្រអប់</span>
+          </div>
+          <div class="text-[10px] text-slate-400 font-mono" id="stock-2027-kpi-orders">0 កុម្ម៉ង់</div>
+        </div>
+        <div class="stock-2027-card ios-glass-card rounded-2xl p-3 border border-amber-500/25" id="stock-2027-kpi-cost-card">
+          <div class="text-[10.5px] text-amber-300 font-medium">ថ្លៃដើមត្រូវបង់</div>
+          <div class="text-base font-extrabold font-mono text-amber-400 mt-0.5" id="stock-2027-kpi-cost">$0.00</div>
+          <div class="text-[10px] text-slate-400">BostarApps</div>
+        </div>
+        <div class="stock-2027-card ios-glass-card rounded-2xl p-3 border border-emerald-500/25" id="stock-2027-kpi-paid-card">
+          <div class="text-[10.5px] text-emerald-300 font-medium">បានទូទាត់</div>
+          <div class="text-base font-extrabold font-mono text-emerald-400 mt-0.5" id="stock-2027-kpi-paid">$0.00</div>
+          <div class="text-[10px] text-slate-400">Team 27</div>
+        </div>
+        <div class="stock-2027-card ios-glass-card rounded-2xl p-3 border border-rose-500/25" id="stock-2027-kpi-remaining-card">
+          <div class="text-[10.5px] text-rose-300 font-medium" id="stock-2027-kpi-remaining-title">ថ្លៃដើមនៅខ្វះ</div>
+          <div class="text-base font-extrabold font-mono text-rose-400 mt-0.5" id="stock-2027-kpi-remaining">$0.00</div>
+          <div class="text-[10px] text-slate-400">Manager</div>
+        </div>
+      </div>
+
+      <!-- Member List Header -->
+      <div class="flex items-center justify-between gap-2 px-0.5 pt-0.5">
+        <h4 class="text-xs font-bold text-slate-300 flex items-center gap-1.5 min-w-0">
+          <i data-lucide="users" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+          <span id="stock-2027-list-title" class="truncate">សមាជិកក្នុងវគ្គនេះ</span>
+        </h4>
+      </div>
+
+      <!-- Member List Container -->
+      <div id="stock-2027-member-list" class="space-y-2.5">
+        <!-- Rendered dynamically by renderStock2027Dashboard() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: BOSTAR INVOICE SUMMARY & PDF EXPORT                -->
+  <!-- ========================================================= -->
+  <div id="stock-2027-invoice-modal" class="fixed inset-0 z-[99] bg-[#070D18]/95 backdrop-blur-md hidden flex flex-col overflow-hidden font-kantumruy select-none">
+    <!-- Top Action Bar -->
+    <div class="stock-2027-header shrink-0 bg-[#0B1528] border-b border-white/10 px-3.5 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)]">
+      <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" onclick="closeStock2027InvoiceModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0">
+            <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
+          </button>
+          <div class="min-w-0">
+            <h3 class="font-bold text-xs sm:text-sm text-white truncate">BOSTAR INVOICE (សង្ខេប)</h3>
+            <p class="text-[10px] text-amber-400 truncate" id="stock-2027-invoice-subtitle">ទម្រង់សង្ខេប ២០២៧</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="downloadStock2027InvoicePDF()" id="btn-download-invoice-pdf" class="h-8 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 active:scale-95 text-slate-950 text-[11px] font-extrabold flex items-center gap-1 shadow-lg shadow-amber-500/20">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span>ទាញយក PDF</span>
+          </button>
+          <button type="button" onclick="printStock2027Invoice()" class="invoice-chrome-btn h-8 w-8 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 border border-white/15 text-white flex items-center justify-center" title="បោះពុម្ព / Print">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Printable / PDF Invoice Paper -->
+    <div class="flex-1 overflow-y-auto p-3 sm:p-5 pb-20 space-y-2.5" style="-webkit-overflow-scrolling: touch;">
+      <!-- Short Companion Caption Buttons (Stage 1: Check Cycle, Stage 2: Remind Unpaid) -->
+      <div class="max-w-xl mx-auto flex items-center justify-end gap-2">
+        <button type="button" onclick="copyStock2027InvoiceCaption('check')" class="invoice-chrome-btn h-8 px-3 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 border border-white/15 text-slate-200 text-[11px] font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>ចម្លងសារពិនិត្យ</span>
+        </button>
+        <button type="button" id="btn-copy-invoice-remind" onclick="copyStock2027InvoiceCaption('remind')" class="hidden h-8 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 border border-rose-500/35 text-rose-300 text-[11px] font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-rose-400"></i>
+          <span>ចម្លងសាររំលឹក</span>
+        </button>
+      </div>
+      <div id="stock-2027-invoice-paper" class="max-w-xl mx-auto bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-200" style="background:#ffffff; color:#0f172a; padding:20px;">
+        <!-- Rendered dynamically by renderStock2027InvoiceContent() -->
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="shared/bostarCore.js?v=67.68"></script>
+  <script src="dataService.js?v=67.68"></script>
+  <script src="app.js?v=67.68"></script>
 </body>
 </html>

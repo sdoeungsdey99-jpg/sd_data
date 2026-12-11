@@ -1,5 +1,5 @@
 {
-  "version": "67.67",
-  "buildTime": "2026-12-12T00:10:00+07:00",
-  "notes": "v67.67: Standardized all Mobile modal header controls to symmetrical w-8 h-8 rounded-xl (32x32 iPhone 17 Pro standard), added automatic PC/Mac redirect on https://sddata.vercel.app to /desktop/ with 1-click Mobile<->Desktop switcher & Vercel /desktop trailing-slash rule, and unified Desktop ERP 16px view-wrap grid rhythm & Lucide SVG icons."
+  "version": "67.68",
+  "buildTime": "2026-12-12T00:25:00+07:00",
+  "notes": "v67.68: 100% full parity with SD Nova 4.1 v68.57 across Mobile & Desktop ERP (including unified Stock & Payables modal, BOSTAR INVOICE PDF, Team 27 2-tier payments, Light Mode polish, iPhone 17 Pro w-8 header standard, and PC auto-redirect to /desktop/), configured with 5-day cycles (6 cycles/month: 01-05, 06-10, ..., 26-end) until New Year 2027."
 }

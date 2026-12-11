@@ -26,11 +26,11 @@ window.Views.dashboard = function () {
     ? window.BostarCore.getCurrentCycleDefaults()
     : (() => {
         const now = new Date();
-        return { year: now.getFullYear(), month: now.getMonth() + 1, cycle: Math.min(8, Math.floor((now.getDate() - 1) / 4) + 1) };
+        return { year: now.getFullYear(), month: now.getMonth() + 1, cycle: Math.min(6, Math.floor((now.getDate() - 1) / 5) + 1) };
       })();
   const cycleBounds = (window.BostarCore && typeof window.BostarCore.get4DayCycleBoundsMethod1 === 'function')
     ? window.BostarCore.get4DayCycleBoundsMethod1(cycleDef.year, cycleDef.month, cycleDef.cycle)
-    : { startDay: 1, endDay: 4, label: `វគ្គ ${cycleDef.cycle}` };
+    : { startDay: 1, endDay: 5, label: `វគ្គ ${cycleDef.cycle}` };
   const cycleShortLabel = `វគ្គ ${cycleDef.cycle} (${String(cycleBounds.startDay).padStart(2, '0')}-${String(cycleBounds.endDay).padStart(2, '0')}/${String(cycleDef.month).padStart(2, '0')})`;
 
   const isMgrPlus = (typeof isDesktopManagerOrAbove === 'function') ? isDesktopManagerOrAbove() : false;
@@ -156,6 +156,14 @@ window.Views.dashboard = function () {
           <span>សង្ខេបរហ័ស</span>
         </div>
         <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="erp-btn" style="padding:5px 11px; font-size:12px;" onclick="switchView('stock2027')">
+            <i data-lucide="calendar-range" style="width:14px;height:14px;color:var(--orange);"></i>
+            <span>${ERP.escapeHtml(cycleShortLabel)}</span>
+          </button>
+          <button type="button" class="erp-btn" style="padding:5px 11px; font-size:12px;" onclick="switchView('stock2027')">
+            <i data-lucide="layers" style="width:14px;height:14px;color:#d97706;"></i>
+            <span>${isMgrPlus ? 'ថ្លៃដើមស្តុកវគ្គនេះ' : 'ថ្លៃដើមវគ្គនេះ'}: <strong class="mono" style="color:#d97706;">${ERP.fmtUSD(currentCycleStockCost)}</strong></span>
+          </button>
           <button type="button" class="erp-btn" style="padding:5px 11px; font-size:12px;" onclick="switchView('customers')">
             <i data-lucide="truck" style="width:14px;height:14px;color:var(--blue-text);"></i>
             <span>COD រង់ចាំ: <strong class="mono" style="color:var(--blue-text);">${pendingCod.length}</strong> (${ERP.fmtUSD(codTotalAmt)})</span>
@@ -163,10 +171,6 @@ window.Views.dashboard = function () {
           <button type="button" class="erp-btn" style="padding:5px 11px; font-size:12px;" onclick="switchView('attendance')">
             <i data-lucide="clock-check" style="width:14px;height:14px;color:var(--emerald-text);"></i>
             <span>វត្តមានថ្ងៃនេះ: <strong class="mono" style="color:var(--emerald-text);">${todayAttCount}</strong></span>
-          </button>
-          <button type="button" class="erp-btn" style="padding:5px 11px; font-size:12px;" onclick="switchView('hierarchy')">
-            <i data-lucide="git-fork" style="width:14px;height:14px;color:var(--orange);"></i>
-            <span>រចនាសម្ព័ន្ធក្រុម</span>
           </button>
         </div>
       </div>
@@ -268,9 +272,9 @@ window.Views.dashboard = function () {
               <span style="color:var(--text-secondary);">សរុបទ្រព្យសកម្មរាវ</span>
               <strong class="mono">${ERP.fmtUSD(net.totalLiquidAssets || 0)}</strong>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border-subtle);">
-              <span style="color:var(--text-secondary);">សរុបបំណុលត្រូវទូទាត់</span>
-              <strong class="mono" style="color:var(--rose-text);">- ${ERP.fmtUSD(net.totalAccountsPayable || 0)}</strong>
+            <div onclick="switchView('stock2027')" style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:8px 6px;margin:0 -6px;border-radius:8px;border-bottom:1px solid var(--border-subtle);cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='var(--bg-surface-2)'" onmouseout="this.style.background='transparent'" title="ចុចដើម្បីបើកផ្ទាំងគ្រប់គ្រងស្តុក & ទូទាត់">
+              <span style="color:var(--text-secondary);display:flex;align-items:center;gap:6px;">ថ្លៃដើមត្រូវទូទាត់ <span class="badge orange" style="font-size:10px;padding:1px 6px;">${ERP.escapeHtml(cycleShortLabel)}</span></span>
+              <strong class="mono" style="color:var(--rose-text);">- ${ERP.fmtUSD(currentCycleStockCost)}</strong>
             </div>
             <div style="margin-top:6px;padding:14px 16px;border-radius:12px;background:var(--banner-emerald-bg);border:1px solid var(--emerald-border);display:flex;align-items:center;justify-content:space-between;">
               <span style="font-weight:800;font-size:13.5px;">(=) ទឹកប្រាក់សុទ្ធពិតប្រាកដ</span>

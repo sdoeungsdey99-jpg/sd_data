@@ -14,7 +14,7 @@
 
   const def = (window.BostarCore && typeof window.BostarCore.getCurrentCycleDefaults === 'function')
     ? window.BostarCore.getCurrentCycleDefaults()
-    : { year: 2026, month: 12, cycle: Math.min(8, Math.ceil(new Date().getDate() / 4)), dateIso: new Date().toISOString().slice(0, 10) };
+    : { year: 2026, month: 12, cycle: Math.min(6, Math.ceil(new Date().getDate() / 5)), dateIso: new Date().toISOString().slice(0, 10) };
 
   const FALLBACK_LEADERS = [
     { km: 'លោក ស្ដី ស្ដើង', manager: 'លោក ស្ដី ស្ដើង' },
@@ -107,13 +107,14 @@
 
   function getCycleBounds(year, month, cycleIdx) {
     const lastDay = new Date(year, month, 0).getDate();
-    const startDay = cycleIdx <= 7 ? (cycleIdx - 1) * 4 + 1 : 29;
-    const endDay = cycleIdx <= 7 ? Math.min(cycleIdx * 4, lastDay) : lastDay;
+    const safeIdx = Math.max(1, Math.min(6, Number(cycleIdx) || 1));
+    const startDay = safeIdx <= 5 ? (safeIdx - 1) * 5 + 1 : 26;
+    const endDay = safeIdx <= 5 ? Math.min(safeIdx * 5, lastDay) : lastDay;
     const mm = String(month).padStart(2, '0');
     return {
       startDay,
       endDay,
-      label: `${String(startDay).padStart(2, '0')}-${String(endDay).padStart(2, '0')}/${mm}/${year} (វគ្គ ${cycleIdx})`
+      label: `${String(startDay).padStart(2, '0')}-${String(endDay).padStart(2, '0')}/${mm}/${year} (វគ្គ ${safeIdx})`
     };
   }
 
@@ -402,13 +403,13 @@
         </div>`}
         <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
           <button class="erp-btn ${s27.mode === 'daily' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setMode('daily')">ប្រចាំថ្ងៃ</button>
-          <button class="erp-btn ${s27.mode === 'cycle' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setMode('cycle')">វគ្គ ៤ ថ្ងៃ</button>
+          <button class="erp-btn ${s27.mode === 'cycle' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setMode('cycle')">វគ្គ ៥ ថ្ងៃ</button>
           <button class="erp-btn ${s27.mode === 'monthly' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setMode('monthly')">ប្រចាំខែ</button>
           ${s27.mode === 'daily'
             ? `<input type="date" class="erp-input" style="width:140px;" value="${s27.dateIso}" onchange="Stock2027Desktop.setDate(this.value)">`
             : `<select class="erp-input" style="width:84px; text-align:center;" onchange="Stock2027Desktop.setYear(this.value)"><option value="2026" ${s27.year===2026?'selected':''}>2026</option><option value="2027" ${s27.year===2027?'selected':''}>2027</option></select>
                <select class="erp-input" style="width:92px;" onchange="Stock2027Desktop.setMonth(this.value)">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${s27.month===i+1?'selected':''}>ខែ ${String(i+1).padStart(2,'0')}</option>`).join('')}</select>
-               ${s27.mode === 'cycle' ? `<select class="erp-input" style="width:124px;" onchange="Stock2027Desktop.setCycle(this.value)">${[1,2,3,4,5,6,7,8].map(c=>{ const b = window.BostarCore ? window.BostarCore.get4DayCycleBoundsMethod1(s27.year, s27.month, c) : null; const rng = b ? ` (${String(b.startDay).padStart(2,'0')}-${String(b.endDay).padStart(2,'0')})` : ''; return `<option value="${c}" ${s27.cycle===c?'selected':''}>វគ្គ ${c}${rng}</option>`; }).join('')}</select>` : ''}`
+               ${s27.mode === 'cycle' ? `<select class="erp-input" style="width:124px;" onchange="Stock2027Desktop.setCycle(this.value)">${[1,2,3,4,5,6].map(c=>{ const b = window.BostarCore ? window.BostarCore.get4DayCycleBoundsMethod1(s27.year, s27.month, c) : null; const rng = b ? ` (${String(b.startDay).padStart(2,'0')}-${String(b.endDay).padStart(2,'0')})` : ''; return `<option value="${c}" ${s27.cycle===c?'selected':''}>វគ្គ ${c}${rng}</option>`; }).join('')}</select>` : ''}`
           }
         </div>
       </div>
