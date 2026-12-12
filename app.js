@@ -44,7 +44,7 @@ const translations = {
     appTitle: 'SD Data',
     securityPrompt: 'សូមវាយលេខកូដសម្ងាត់ ៤ ខ្ទង់',
     clear: 'សម្អាត',
-    pureCashTitle: 'ទឹកប្រាក់ដែលមាន (Pure Cash)',
+    pureCashTitle: 'សាច់ប្រាក់ដែលមាន',
     pureCashSubtitle: 'ABA + ACLEDA + កាបូប',
     usdOnly: 'ដុល្លារសុទ្ធ (USD)',
     khrOnly: 'រៀលសុទ្ធ (KHR)',
@@ -54,12 +54,12 @@ const translations = {
     custom: 'ជ្រើសរើស',
     totalBoxes: 'ចំនួនលក់សរុប',
     revenue: 'ចំណូលលក់សរុប',
-    grossProfit: 'ចំណេញដុល (Profit)',
+    grossProfit: 'ចំណេញដុល',
     expenses: 'ចំណាយសរុប',
     boxUnit: 'ប្រអប់',
     pendingCodTitle: 'លុយនៅអតិថិជន / COD មិនទាន់ទូទាត់',
     pendingCodHint: 'Outstanding Customer Payment',
-    netCashTitle: 'សង្ខេបស្ថាពរហិរញ្ញវត្ថុ',
+    netCashTitle: 'ស្ថានភាពហិរញ្ញវត្ថុ',
     actualCash: 'សរុបសាច់ប្រាក់ជាក់ស្តែង',
     pendingCod: 'លុយ COD រង់ចាំទូទាត់',
     liquidAssets: 'សរុបទ្រព្យសកម្មរាវ',
@@ -1974,6 +1974,8 @@ function setupSwipeToBack() {
     const isSubModalOpen = isProfileSubModalOpen();
     const honorsEl = document.getElementById('honors-modal');
     const isHonorsOpen = honorsEl && !honorsEl.classList.contains('hidden');
+    const stock2027VerifyEl = document.getElementById('stock-2027-verify-modal');
+    const isStock2027VerifyOpen = stock2027VerifyEl && !stock2027VerifyEl.classList.contains('hidden');
     const stock2027InvEl = document.getElementById('stock-2027-invoice-modal');
     const isStock2027InvOpen = stock2027InvEl && !stock2027InvEl.classList.contains('hidden');
     const stock2027El = document.getElementById('stock-2027-modal');
@@ -2008,6 +2010,9 @@ function setupSwipeToBack() {
       // Edge-swipe Left-to-Right from screen left edge (<= 80px) on Honors Modal
       isPotentialSwipe = true;
       swipeOrigin = 'honors-modal';
+    } else if (isStock2027VerifyOpen && touchStartX <= 80) {
+      isPotentialSwipe = true;
+      swipeOrigin = 'stock-2027-verify-modal';
     } else if (isStock2027InvOpen && touchStartX <= 80) {
       isPotentialSwipe = true;
       swipeOrigin = 'stock-2027-invoice-modal';
@@ -2122,6 +2127,14 @@ function setupSwipeToBack() {
     }
 
     // Case 0-S27: Edge-swipe Left-to-Right on Stock 2027 Modals -> Return
+    if (swipeOrigin === 'stock-2027-verify-modal') {
+      if (deltaX >= 55 && deltaX > Math.abs(deltaY) * 1.2) {
+        if (typeof closeStock2027VerifyModal === 'function') closeStock2027VerifyModal();
+        if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
+        isPotentialSwipe = false;
+        return;
+      }
+    }
     if (swipeOrigin === 'stock-2027-invoice-modal') {
       if (deltaX >= 55 && deltaX > Math.abs(deltaY) * 1.2) {
         if (typeof closeStock2027InvoiceModal === 'function') closeStock2027InvoiceModal();
@@ -2956,7 +2969,8 @@ function closeAllModals() {
     'bostargift-leaderboard-modal',
     'bostargift-voucher-modal',
     'stock-2027-modal',
-    'stock-2027-invoice-modal'
+    'stock-2027-invoice-modal',
+    'stock-2027-verify-modal'
   ];
   modals.forEach(id => {
     const el = document.getElementById(id);
@@ -20023,7 +20037,7 @@ const TUTORIAL_CHAPTERS = [
         `
       },
       {
-        stepTitle: 'សង្ខេបស្ថាពរហិរញ្ញវត្ថុ',
+        stepTitle: 'ស្ថានភាពហិរញ្ញវត្ថុ',
         stepSubtitle: 'តាមដានសាច់ប្រាក់ជាក់ស្តែង, COD និងបំណុល',
         bullets: [
           'កាត Net Cash Position បង្ហាញសន្ទស្សន៍ហិរញ្ញវត្ថុ ៤ ជ្រុងច្បាស់លាស់',
@@ -20035,7 +20049,7 @@ const TUTORIAL_CHAPTERS = [
         renderSim: () => `
           <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left space-y-2">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-white flex items-center gap-1.5"><i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-400"></i> សង្ខេបស្ថាពរហិរញ្ញវត្ថុ</span>
+              <span class="font-bold text-white flex items-center gap-1.5"><i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-400"></i> ស្ថានភាពហិរញ្ញវត្ថុ</span>
               <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">✅ សុវត្ថិភាពខ្ពស់</span>
             </div>
             <div class="grid grid-cols-2 gap-1.5 text-[10px]">
@@ -21889,7 +21903,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.70';
+const CURRENT_APP_VERSION = '67.71';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -22686,17 +22700,7 @@ const DEFAULT_ATTENDANCE_STATE = {
   todayLate: false,
   location: 'ការិយាល័យកណ្តាល (At Office Verified)',
   note: '',
-  records: [
-    { day: 1, date: '01/10/2026', checkIn: '08:02 AM', checkOut: '05:02 PM', status: 'present', duration: '9h 00m' },
-    { day: 2, date: '02/10/2026', checkIn: '08:00 AM', checkOut: '05:00 PM', status: 'present', duration: '9h 00m' },
-    { day: 5, date: '05/10/2026', checkIn: '08:05 AM', checkOut: '05:10 PM', status: 'present', duration: '9h 05m' },
-    { day: 6, date: '06/10/2026', checkIn: '08:03 AM', checkOut: '05:01 PM', status: 'present', duration: '8h 58m' },
-    { day: 7, date: '07/10/2026', checkIn: '08:35 AM', checkOut: '05:15 PM', status: 'late', duration: '8h 40m' },
-    { day: 8, date: '08/10/2026', checkIn: '08:00 AM', checkOut: '05:00 PM', status: 'present', duration: '9h 00m' },
-    { day: 9, date: '09/10/2026', checkIn: '08:04 AM', checkOut: '05:00 PM', status: 'present', duration: '8h 56m' },
-    { day: 12, date: '12/10/2026', checkIn: '08:01 AM', checkOut: '05:05 PM', status: 'present', duration: '9h 04m' },
-    { day: 13, date: '13/10/2026', checkIn: '08:06 AM', checkOut: '05:00 PM', status: 'present', duration: '8h 54m' }
-  ]
+  records: []
 };
 
 function getTodayAttendanceKey() {
@@ -22731,6 +22735,12 @@ function getAttendanceData() {
         try { localStorage.setItem('sd_attendance_data', JSON.stringify(parsed)); } catch (_) {}
       } else if (!parsed.lastActiveDate) {
         parsed.lastActiveDate = todayKey;
+        try { localStorage.setItem('sd_attendance_data', JSON.stringify(parsed)); } catch (_) {}
+      }
+
+      // Strip legacy hardcoded Oct 2026 sample rows if still lingering in localStorage
+      if (Array.isArray(parsed.records) && parsed.records.some(r => r && r.date === '01/10/2026' && r.checkIn === '08:02 AM')) {
+        parsed.records = parsed.records.filter(r => !(r && typeof r.date === 'string' && r.date.endsWith('/10/2026')));
         try { localStorage.setItem('sd_attendance_data', JSON.stringify(parsed)); } catch (_) {}
       }
 
@@ -23025,6 +23035,12 @@ function quickSetAttendanceLocation(locName) {
 }
 
 function openAttendanceEditModal() {
+  if (typeof isManagerOrAboveUser === 'function' && !isManagerOrAboveUser()) {
+    if (typeof showToastNotification === 'function') {
+      showToastNotification('🔒 មុខងារកែម៉ោងវត្តមានអនុញ្ញាតសម្រាប់តែថ្នាក់ដឹកនាំ (Manager/Admin) ប៉ុណ្ណោះ!');
+    }
+    return;
+  }
   const modal = document.getElementById('attendance-edit-modal');
   if (!modal) return;
   renderAttendanceEditForm();
@@ -23367,6 +23383,9 @@ function openAttendanceModal(fromDrawer = false) {
   if (!modal) return;
   renderAttendanceContent();
   modal.classList.remove('hidden');
+  if (typeof syncAttendanceHistoryFromBostarTrack === 'function') {
+    syncAttendanceHistoryFromBostarTrack();
+  }
 
   // Keep dock visible and smoothly hook for auto-hide on scroll (like All Customers)
   setDockVisible(true);
@@ -25001,6 +25020,87 @@ function resetTodayAttendanceConfirmed() {
 const BOSTAR_TRACK_ATTENDANCE_SHEET_ID = '1yTLq_EepGZfxv_lR8cmTeWWVULgP6ADUkB6uZX2eNA4';
 const BOSTAR_TRACK_ATTENDANCE_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzGLHc2-bPoKyfjo2jb2Rv2MymxXG7uqvDtgGiv2fQ6FD5Hqz4AbIAUTHrFwGLFqWT-/exec';
 
+async function syncAttendanceHistoryFromBostarTrack() {
+  if (!navigator.onLine) return;
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${BOSTAR_TRACK_ATTENDANCE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Check in')}&_t=${Date.now()}`;
+    const resp = await fetch(url, { cache: 'no-store' });
+    if (!resp || !resp.ok) return;
+    const csv = await resp.text();
+    if (!csv || !csv.trim()) return;
+    const rows = (typeof parseCSV === 'function') ? parseCSV(csv) : csv.split(/\r?\n/).map(l => l.split(',').map(c => c.replace(/^"|"$/g, '').trim()));
+    if (!Array.isArray(rows) || rows.length < 2) return;
+
+    const prof = (typeof getProfileData === 'function') ? getProfileData() : {};
+    const myName = String(prof.name || '').trim().toLowerCase();
+    const myId = String(prof.memberId || '').replace(/^(ID:\s*)+/i, '').trim().toLowerCase();
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth() + 1;
+    const todayDay = now.getDate();
+
+    const matched = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.length < 5) continue;
+      const dateRaw = String(r[0] || '').trim();
+      const staffId = String(r[1] || '').replace(/^(ID:\s*)+/i, '').trim().toLowerCase();
+      const staffName = String(r[2] || '').trim().toLowerCase();
+      if (!dateRaw) continue;
+      const isMe = (myName && staffName && (staffName === myName || staffName.includes(myName) || myName.includes(staffName)))
+        || (myId && myId !== 'bg-001' && staffId === myId);
+      if (!isMe) continue;
+
+      const iso = (typeof ddmmyyyyToIso === 'function') ? (ddmmyyyyToIso(dateRaw) || dateRaw.slice(0, 10)) : dateRaw.slice(0, 10);
+      const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) continue;
+      const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), dy = parseInt(m[3], 10);
+      if (y !== curYear || mo !== curMonth) continue;
+
+      const checkIn = String(r[4] || '').trim();
+      const checkOut = String(r[5] || '').trim();
+      const statusRaw = String(r[6] || '').trim().toLowerCase();
+      const status = statusRaw.includes('late') || statusRaw.includes('យឺត') ? 'late'
+        : (statusRaw.includes('leave') || statusRaw.includes('ច្បាប់') ? 'leave' : 'present');
+      const dur = (checkIn && checkOut && typeof calculateAttendanceDuration === 'function') ? calculateAttendanceDuration(checkIn, checkOut) : '—';
+      matched.push({
+        day: dy,
+        date: `${String(dy).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${y}`,
+        checkIn: checkIn || '—',
+        checkOut: checkOut || '—',
+        status,
+        duration: dur
+      });
+    }
+
+    if (matched.length > 0) {
+      const data = getAttendanceData();
+      const byDay = new Map((data.records || []).map(rec => [rec.day, rec]));
+      matched.forEach(rec => byDay.set(rec.day, rec));
+      data.records = [...byDay.values()].sort((a, b) => a.day - b.day);
+      const todayRec = byDay.get(todayDay);
+      if (todayRec && todayRec.checkIn && todayRec.checkIn !== '—') {
+        data.checkInTime = todayRec.checkIn;
+        if (todayRec.checkOut && todayRec.checkOut !== '—') {
+          data.checkOutTime = todayRec.checkOut;
+          data.todayStatus = 'checked_out';
+          data.duration = todayRec.duration;
+        } else if (data.todayStatus === 'not_checked') {
+          data.todayStatus = 'checked_in';
+        }
+        data.todayLate = (todayRec.status === 'late');
+      }
+      saveAttendanceData(data);
+      const modal = document.getElementById('attendance-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        renderAttendanceContent();
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+  } catch (_) {}
+}
+window.syncAttendanceHistoryFromBostarTrack = syncAttendanceHistoryFromBostarTrack;
+
 async function syncAttendanceToBostarTrack(actionType = 'in') {
   try {
     const data = getAttendanceData();
@@ -26103,7 +26203,7 @@ function renderProfileDrawerContent() {
             </span>
           </div>
           <div>
-            <h3 class="font-bold text-xs text-white leading-tight">${isEn ? 'Master Expenses' : 'តារាងចំណាយមេ'}</h3>
+            <h3 class="font-bold text-xs text-white leading-tight">${isEn ? 'All Expenses' : 'បញ្ជីចំណាយសរុប'}</h3>
             <p class="text-[9.5px] text-slate-400 mt-0.5 card-subtitle">${isEn ? 'Search & filter all records' : 'ស្វែងរក និងត្រងគ្រប់កាលបរិច្ឆេទ'}</p>
           </div>
         </div>
@@ -26111,61 +26211,43 @@ function renderProfileDrawerContent() {
       </div>
     </div>
 
-    <!-- ZONE 2: ព័ត៌មានផ្ទាល់ខ្លួន (Personal Profile) - Default Bar, tap to expand full -->
-    <div class="ios-glass-card rounded-2xl border border-white/10 overflow-hidden">
-      <!-- Clickable Header Bar (Default Collapsed) -->
-      <div onclick="toggleDrawerMemberInfo()" 
-           class="p-3 flex items-center justify-between cursor-pointer select-none hover:bg-white/[0.03] active:scale-[0.99] transition">
-        <div class="flex items-center gap-2">
-          <div class="w-6 h-6 rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center shrink-0">
-            <i data-lucide="id-card" class="w-3.5 h-3.5"></i>
-          </div>
-          <span class="text-xs font-bold text-white">${isEn ? 'Personal Profile' : 'ព័ត៌មានផ្ទាល់ខ្លួន'}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="drawer-member-edit-btn" 
-                  onclick="event.stopPropagation(); closeProfileDrawer(); openEditProfileModal(true);" 
-                  class="hidden text-[11px] font-bold text-orange-400 hover:underline flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-500/10 border border-orange-500/20 active:scale-95 transition">
-            <i data-lucide="pencil" class="w-3 h-3"></i>
-            <span>${isEn ? 'Edit' : 'កែប្រែ'}</span>
-          </button>
-          <i id="drawer-member-info-chevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-300"></i>
-        </div>
-      </div>
-
-      <!-- Expandable Info Body (Hidden by default) -->
-      <div id="drawer-member-info-body" class="hidden px-3 pb-3 pt-1 space-y-1.5 border-t border-white/5 transition-all">
-        ${infoItems.map(item => `
-          <div class="flex items-center gap-2 text-xs py-1 px-2 rounded-xl bg-black/20 border border-white/5">
-            <i data-lucide="${item.icon}" class="w-3.5 h-3.5 ${item.color} shrink-0"></i>
-            <span class="text-slate-400 text-[10.5px] shrink-0">${item.label}:</span>
-            <span class="text-white font-semibold truncate text-[11px]">${item.val}</span>
-          </div>
-        `).join('') || `<p class="text-xs text-slate-400 text-center py-1">${isEn ? 'No personal info shown' : 'មិនទាន់បង្ហាញព័ត៌មានផ្ទាល់ខ្លួន'}</p>`}
-      </div>
-    </div>
-
-    <!-- ZONE 2.5: របាររចនាសម្ព័ន្ធលក់ (Executive Leadership Bar - Locked) -->
-    <div onclick="openExecutiveHierarchyFromDrawer()" 
-         class="ios-glass-card rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-[#0C1425]/90 to-[#0A0F1D]/90 p-3 flex items-center justify-between cursor-pointer select-none hover:border-amber-400/50 active:scale-[0.99] transition shadow-lg shadow-amber-500/5">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
-          <i data-lucide="crown" class="w-3.5 h-3.5"></i>
-        </div>
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="text-xs font-bold text-white truncate">រចនាសម្ព័ន្ធលក់</span>
-          <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">ថ្នាក់ដឹកនាំ</span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-      </div>
-    </div>
-
-    <!-- ZONE 3: MENU ROWS (Settings, Privacy, Feedback, Support, Logout) -->
+    <!-- ZONE 2 & 3 UNIFIED: MENU ROWS (Personal Profile Row #1 -> Settings -> Privacy -> Sheet -> Support -> Honors -> Logout) -->
     <div class="settings-list-card bg-[#0F1B2E] rounded-2xl border border-white/10 overflow-hidden divide-y divide-white/5 shadow-xl">
       
+      <!-- 0. ព័ត៌មានផ្ទាល់ខ្លួន (Personal Profile - Expandable Row #1) -->
+      <div>
+        <div onclick="toggleDrawerMemberInfo()" 
+             class="settings-row p-3 flex items-center justify-between cursor-pointer hover:bg-white/[0.02] active:scale-[0.99] transition select-none">
+          <div class="settings-row-left flex items-center gap-2.5 min-w-0">
+            <div class="settings-icon-box w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-500/30 flex items-center justify-center shrink-0">
+              <i data-lucide="id-card" class="w-3.5 h-3.5 text-orange-400"></i>
+            </div>
+            <div class="min-w-0">
+              <h4 class="settings-row-title text-xs font-bold text-white truncate leading-tight">${isEn ? 'Personal Profile' : 'ព័ត៌មានផ្ទាល់ខ្លួន'}</h4>
+              <p class="text-[9.5px] text-slate-400 mt-0.5 truncate settings-subtitle">${isEn ? 'Name, role & personal details' : 'ឈ្មោះ តួនាទី និងព័ត៌មានលម្អិត'}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="drawer-member-edit-btn" 
+                    onclick="event.stopPropagation(); closeProfileDrawer(); openEditProfileModal(true);" 
+                    class="hidden text-[11px] font-bold text-orange-400 hover:underline flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-500/10 border border-orange-500/20 active:scale-95 transition">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+              <span>${isEn ? 'Edit' : 'កែប្រែ'}</span>
+            </button>
+            <i id="drawer-member-info-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-300"></i>
+          </div>
+        </div>
+        <div id="drawer-member-info-body" class="hidden px-3 pb-3 pt-1.5 space-y-1.5 border-t border-white/5 transition-all">
+          ${infoItems.map(item => `
+            <div class="flex items-center gap-2 text-xs py-1 px-2 rounded-xl bg-black/20 border border-white/5">
+              <i data-lucide="${item.icon}" class="w-3.5 h-3.5 ${item.color} shrink-0"></i>
+              <span class="text-slate-400 text-[10.5px] shrink-0">${item.label}:</span>
+              <span class="text-white font-semibold truncate text-[11px]">${item.val}</span>
+            </div>
+          `).join('') || `<p class="text-xs text-slate-400 text-center py-1">${isEn ? 'No personal info shown' : 'មិនទាន់បង្ហាញព័ត៌មានផ្ទាល់ខ្លួន'}</p>`}
+        </div>
+      </div>
+
       <!-- 1. ការកំណត់ (Settings) -->
       <div onclick="closeProfileDrawer(); switchView('settings');" 
            class="settings-row p-3 flex items-center justify-between cursor-pointer hover:bg-white/[0.02] active:scale-[0.99] transition select-none">
@@ -33801,11 +33883,8 @@ function generateBilingualTelegramOrderText(recordOrForm = null, leaderOverride 
   const bSGP = (recordOrForm && recordOrForm.bonusSGP !== undefined) ? recordOrForm.bonusSGP : (currentOrderBonusProducts?.sgp || 0);
 
   const formattedDate = formatTelegramDate(dateRaw);
-  const isPureEmmi = isPureEmmiOrder({
-    qtyEmmi: emmi, qtyYL: yl, qtyYLP: ylp, qtyKN: kn, qtyPDO: pdo, qtySGP: sgp,
-    bonusKN: bKN, bonusPDO: bPDO, bonusYL: bYL, bonusYLP: bYLP, bonusSGP: bSGP
-  });
-  const managerCode = isPureEmmi ? 'Bech_Nora_Emmi' : (leaderOverride || getManagerLatinCode(seller, team));
+  // Keep member's Manager name on Telegram Copy for easy settlement (Company Google Form still sends Bech_Nora_Emmi for pure Emmi)
+  const managerCode = leaderOverride || getManagerLatinCode(seller, team);
   const sellerLatin = (typeof getSellerLatinName === 'function' ? getSellerLatinName(seller) : seller) || seller;
 
   let orderRowText = '';
@@ -40958,7 +41037,7 @@ function populateStock2027Controls(forceDefaultOwnLeader = false) {
 }
 
 function syncStock2027DropdownLabels() {
-  ['leader', 'year', 'month', 'cycle'].forEach(key => {
+  ['leader', 'year', 'month', 'cycle', 'vyear', 'vmonth', 'vcycle', 'vmember'].forEach(key => {
     const sel = document.getElementById(`stock-2027-${key}-select`);
     const lbl = document.getElementById(`stock-2027-${key}-label`);
     if (sel && lbl) {
@@ -40995,7 +41074,7 @@ function toggleStock2027Dropdown(key, ev) {
   menu.style.cssText = [
     'position:fixed',
     `top:${Math.min(rect.bottom + 6, window.innerHeight - 240)}px`,
-    key === 'cycle' ? `right:${Math.max(8, window.innerWidth - rect.right)}px` : `left:${Math.max(8, rect.left)}px`,
+    (key === 'cycle' || key === 'vcycle') ? `right:${Math.max(8, window.innerWidth - rect.right)}px` : `left:${Math.max(8, rect.left)}px`,
     `min-width:${Math.max(rect.width, 108)}px`,
     'max-width:240px',
     'max-height:240px',
@@ -41490,11 +41569,15 @@ function formatStock2027CaptionPeriod(periodLabel) {
 }
 
 function copyStock2027InvoiceCaption(stage) {
-  const { periodLabel } = stock2027State.currentSummary || {};
+  const { periodLabel, leaderLabel } = stock2027State.currentSummary || {};
   const periodText = formatStock2027CaptionPeriod(periodLabel);
+  const prof = (typeof getProfileData === 'function') ? getProfileData() : {};
+  const verifierName = (leaderLabel && !String(leaderLabel).includes('ទាំងអស់') && leaderLabel !== 'ក្រុម')
+    ? String(leaderLabel).replace(/^ក្រុម\s*/, '').trim()
+    : ((prof && prof.name && prof.name !== 'សមាជិក Bostar') ? prof.name : 'Manager');
   const text = (stage === 'remind')
-    ? `🔔 សូមរំលឹកបង/ប្អូនដែលនៅខ្វះថ្លៃដើម ${periodText} សូមមេត្តារៀបចំទូទាត់តាមវិក្កយបត្រផងណា។ សូមអរគុណដល់សមាជិកដែលបានទូទាត់រួចរាល់ — BOSTAR GROUP 🙏`
-    : `📋 សូមបង/ប្អូនជួយពិនិត្យផ្ទៀងផ្ទាត់ចំនួនប្រអប់ និងទឹកប្រាក់ក្នុងវិក្កយបត្រ ${periodText} ប្រសិនបើមានចំណុចណាខុសឆ្គងសូមជូនដំណឹងមកវិញផងណា។ សូមអរគុណ 🙏`;
+    ? `🔔 រំលឹកទូទាត់ថ្លៃដើម · ${periodText}\nសូមរំលឹកបង/ប្អូនដែលនៅខ្វះថ្លៃដើម សូមមេត្តារៀបចំទូទាត់តាមវិក្កយបត្រផងណា។ សូមអរគុណដល់សមាជិកដែលបានទូទាត់រួចរាល់ 🙏\nផ្ទៀងផ្ទាត់ដោយ៖ ${verifierName}`
+    : `📄 វិក្កយបត្រថ្លៃដើម · ${periodText}\nសូមបង/ប្អូនជួយពិនិត្យផ្ទៀងផ្ទាត់ចំនួនប្រអប់ និងទឹកប្រាក់ក្នុងវិក្កយបត្រ ប្រសិនបើមានចំណុចណាខុសឆ្គងសូមជូនដំណឹងមកវិញផងណា។ សូមអរគុណ 🙏\nផ្ទៀងផ្ទាត់ដោយ៖ ${verifierName}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
       if (typeof showToast === 'function') showToast(stage === 'remind' ? 'បានចម្លងសាររំលឹក!' : 'បានចម្លងសារពិនិត្យ!');
@@ -41503,6 +41586,380 @@ function copyStock2027InvoiceCaption(stage) {
   if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
 }
 window.copyStock2027InvoiceCaption = copyStock2027InvoiceCaption;
+
+// =========================================================
+// 🔍 BOSTARAPPS ORDER VERIFICATION MODAL (Manager+ Only — 5-Day Cycles)
+// =========================================================
+const stock2027VerifyState = {
+  mode: 'cycle',
+  dateIso: '',
+  year: new Date().getFullYear(),
+  month: new Date().getMonth() + 1,
+  cycle: 1
+};
+
+function syncStock2027VerifyCycle6Option() {
+  const y = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year || 2026);
+  const m = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month || 12);
+  const lastDay = new Date(y, m, 0).getDate();
+  const c6Opt = document.querySelector('#stock-2027-vcycle-select option[value="6"]');
+  if (c6Opt) {
+    c6Opt.classList.remove('hidden');
+    c6Opt.textContent = `វគ្គ 6 (26-${lastDay})`;
+  }
+}
+
+function getStock2027VerifyManagerMembers() {
+  const selectedLeader = stock2027State.selectedLeader || document.getElementById('stock-2027-leader-select')?.value || '';
+  const rawScoped = getStock2027ScopedMembers(selectedLeader, 'manager');
+  const byClean = new Map();
+  rawScoped.forEach(nm => {
+    const clean = cleanKhmerTitlePrefix(nm);
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!byClean.has(key)) byClean.set(key, clean);
+  });
+  const rows = (stock2027State.currentSummary && stock2027State.currentSummary.rows) || [];
+  rows.forEach(r => {
+    if (r && r.member) {
+      const clean = cleanKhmerTitlePrefix(r.member);
+      const key = clean.toLowerCase();
+      if (clean && !byClean.has(key)) byClean.set(key, clean);
+    }
+  });
+  return [...byClean.values()].sort((a, b) => a.localeCompare(b, 'km'));
+}
+
+function openStock2027VerifyModal() {
+  const modal = document.getElementById('stock-2027-verify-modal');
+  if (!modal) return;
+
+  stock2027VerifyState.mode = stock2027State.mode || 'cycle';
+  stock2027VerifyState.dateIso = document.getElementById('stock-2027-date-input')?.value || stock2027State.dateIso || getLocalIsoDate(new Date());
+  stock2027VerifyState.year = Number(document.getElementById('stock-2027-year-select')?.value || stock2027State.year || new Date().getFullYear());
+  stock2027VerifyState.month = Number(document.getElementById('stock-2027-month-select')?.value || stock2027State.month || (new Date().getMonth() + 1));
+  stock2027VerifyState.cycle = Math.min(6, Number(document.getElementById('stock-2027-cycle-select')?.value || stock2027State.cycle || 1));
+
+  const dInp = document.getElementById('stock-2027-vdate-input');
+  if (dInp) dInp.value = stock2027VerifyState.dateIso;
+  const ySel = document.getElementById('stock-2027-vyear-select');
+  if (ySel) ySel.value = String(stock2027VerifyState.year);
+  const mSel = document.getElementById('stock-2027-vmonth-select');
+  if (mSel) mSel.value = String(stock2027VerifyState.month);
+  const cSel = document.getElementById('stock-2027-vcycle-select');
+  if (cSel) cSel.value = String(stock2027VerifyState.cycle);
+  syncStock2027VerifyCycle6Option();
+
+  const searchInp = document.getElementById('stock-2027-verify-search');
+  if (searchInp) searchInp.value = '';
+  const clearBtn = document.getElementById('stock-2027-verify-clear');
+  if (clearBtn) clearBtn.classList.add('hidden');
+
+  const memSel = document.getElementById('stock-2027-vmember-select');
+  if (memSel) {
+    const members = getStock2027VerifyManagerMembers();
+    memSel.innerHTML = `<option value="">សមាជិកទាំងអស់</option>` +
+      members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    memSel.value = '';
+  }
+
+  syncStock2027DropdownLabels();
+  setStock2027VerifyMode(stock2027VerifyState.mode);
+  modal.classList.remove('hidden');
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function closeStock2027VerifyModal() {
+  closeAllStock2027Dropdowns();
+  const modal = document.getElementById('stock-2027-verify-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function clearStock2027VerifySearch() {
+  const inp = document.getElementById('stock-2027-verify-search');
+  if (inp) { inp.value = ''; inp.focus(); }
+  renderStock2027VerifyList();
+}
+
+function setStock2027VerifyMode(mode) {
+  stock2027VerifyState.mode = (mode === 'daily' || mode === 'monthly') ? mode : 'cycle';
+  ['daily', 'cycle', 'monthly'].forEach(m => {
+    const btn = document.getElementById(`stock-2027-vmode-${m}`);
+    if (!btn) return;
+    btn.className = (m === stock2027VerifyState.mode)
+      ? 'py-1.5 rounded-lg text-xs font-bold transition bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow'
+      : 'py-1.5 rounded-lg text-xs font-bold transition text-slate-300';
+  });
+  const dailyBox = document.getElementById('stock-2027-vfilter-daily');
+  const cycleBox = document.getElementById('stock-2027-vfilter-cycle');
+  const cycleWrap = document.getElementById('stock-2027-vcycle-wrap');
+  if (stock2027VerifyState.mode === 'daily') {
+    if (dailyBox) dailyBox.classList.remove('hidden');
+    if (cycleBox) cycleBox.classList.add('hidden');
+  } else {
+    if (dailyBox) dailyBox.classList.add('hidden');
+    if (cycleBox) cycleBox.classList.remove('hidden');
+    if (cycleWrap) {
+      if (stock2027VerifyState.mode === 'monthly') cycleWrap.classList.add('hidden');
+      else cycleWrap.classList.remove('hidden');
+    }
+  }
+  closeAllStock2027Dropdowns();
+  renderStock2027VerifyList();
+}
+
+function onStock2027VerifyMonthChange() {
+  syncStock2027VerifyCycle6Option();
+  onStock2027VerifyPeriodChange();
+}
+
+function onStock2027VerifyPeriodChange() {
+  stock2027VerifyState.dateIso = document.getElementById('stock-2027-vdate-input')?.value || stock2027VerifyState.dateIso;
+  stock2027VerifyState.year = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year);
+  stock2027VerifyState.month = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month);
+  stock2027VerifyState.cycle = Math.min(6, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle));
+  syncStock2027DropdownLabels();
+  renderStock2027VerifyList();
+}
+
+async function refreshStock2027VerifyData() {
+  const icon = document.getElementById('stock-2027-verify-refresh-icon');
+  if (icon) icon.classList.add('animate-spin');
+  try {
+    if (typeof refreshStock2027Data === 'function') {
+      await refreshStock2027Data(true, false);
+    }
+    renderStock2027VerifyList();
+    if (typeof showToast === 'function') showToast('បានផ្ទៀងផ្ទាត់ទិន្នន័យ BostarApps រួចរាល់!');
+  } finally {
+    if (icon) icon.classList.remove('animate-spin');
+  }
+}
+
+function formatVerifyOrderBoxSummary(o) {
+  const parts = [];
+  if (Number(o.qtyKN) > 0) parts.push(`KN:${o.qtyKN}`);
+  if (Number(o.qtyPDO) > 0) parts.push(`PDO:${o.qtyPDO}`);
+  if (Number(o.qtyYL) > 0) parts.push(`YL:${o.qtyYL}`);
+  if (Number(o.qtyYLP) > 0) parts.push(`YL+:${o.qtyYLP}`);
+  if (Number(o.qtyEmmi) > 0) parts.push(`Emmi:${o.qtyEmmi}`);
+  if (Number(o.qtySG) > 0) parts.push(`SG:${o.qtySG}`);
+  if (Number(o.freeQty) > 0) parts.push(`Free:${o.freeQty}`);
+  const boxes = (Number(o.qtyYL) || 0) + (Number(o.qtyYLP) || 0) + (Number(o.qtyKN) || 0) +
+                (Number(o.qtyPDO) || 0) + (Number(o.qtyEmmi) || 0) + (Number(o.qtySG) || 0);
+  const tagStr = parts.join(', ');
+  return boxes > 0 ? `${boxes} ប្រអប់${tagStr ? ` · ${tagStr}` : ''}` : (tagStr || '—');
+}
+
+function highlightMatchedPhoneHtml(rawPhone, qDigits) {
+  const safe = escapeHtml(rawPhone || '—');
+  if (!qDigits || qDigits.length < 3 || !rawPhone) return safe;
+  const str = String(rawPhone);
+  const pattern = qDigits.split('').map(d => d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-\\.]*');
+  try {
+    const re = new RegExp(`(${pattern})`);
+    const m = str.match(re);
+    if (!m) return safe;
+    const idx = m.index;
+    const before = escapeHtml(str.slice(0, idx));
+    const hit = escapeHtml(m[1]);
+    const after = escapeHtml(str.slice(idx + m[1].length));
+    return `${before}<span class="text-emerald-400 font-extrabold underline decoration-emerald-400/70 underline-offset-2">${hit}</span>${after}`;
+  } catch (_) {
+    return safe;
+  }
+}
+
+function renderStock2027VerifyList() {
+  const listEl = document.getElementById('stock-2027-verify-list');
+  const statusEl = document.getElementById('stock-2027-verify-status');
+  const subEl = document.getElementById('stock-2027-verify-subtitle');
+  const searchInp = document.getElementById('stock-2027-verify-search');
+  const clearBtn = document.getElementById('stock-2027-verify-clear');
+  const memberSel = document.getElementById('stock-2027-vmember-select');
+  if (!listEl) return;
+
+  const qRaw = String(searchInp ? searchInp.value : '').trim();
+  const qLower = qRaw.toLowerCase();
+  const qCleanSeller = cleanKhmerTitlePrefix(qRaw).toLowerCase();
+  const qDigits = qRaw.replace(/\D/g, '');
+  if (clearBtn) {
+    if (qRaw) clearBtn.classList.remove('hidden');
+    else clearBtn.classList.add('hidden');
+  }
+
+  const selectedMemberClean = cleanKhmerTitlePrefix(memberSel ? memberSel.value : '').toLowerCase();
+  const selectedLeader = stock2027State.selectedLeader || document.getElementById('stock-2027-leader-select')?.value || '';
+  const leaderDisplay = selectedLeader ? `ក្រុម ${cleanKhmerTitlePrefix(selectedLeader)}` : ((stock2027State.currentSummary && stock2027State.currentSummary.leaderLabel) || 'ក្រុម');
+
+  const rawScoped = getStock2027ScopedMembers(selectedLeader, 'manager');
+  const scopedCleanSet = new Set();
+  rawScoped.forEach(nm => {
+    const c = cleanKhmerTitlePrefix(nm).toLowerCase();
+    if (c) scopedCleanSet.add(c);
+  });
+
+  let startIso = '', endIso = '', periodDesc = '';
+  const mode = stock2027VerifyState.mode || 'cycle';
+  if (mode === 'daily') {
+    const dVal = document.getElementById('stock-2027-vdate-input')?.value || stock2027VerifyState.dateIso || getLocalIsoDate(new Date());
+    startIso = dVal; endIso = dVal;
+    const p = dVal.split('-');
+    periodDesc = p.length === 3 ? `ថ្ងៃ ${p[2]}/${p[1]}/${p[0]}` : dVal;
+  } else if (mode === 'monthly') {
+    const y = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year);
+    const m = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month);
+    const lastD = new Date(y, m, 0).getDate();
+    startIso = `${y}-${String(m).padStart(2, '0')}-01`;
+    endIso = `${y}-${String(m).padStart(2, '0')}-${String(lastD).padStart(2, '0')}`;
+    periodDesc = `ខែ ${String(m).padStart(2, '0')}/${y}`;
+  } else {
+    const y = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year);
+    const m = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month);
+    const c = Math.min(6, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle || 1));
+    const b = get4DayCycleBoundsMethod1(y, m, c);
+    startIso = `${y}-${String(m).padStart(2, '0')}-${String(b.startDay).padStart(2, '0')}`;
+    endIso = `${y}-${String(m).padStart(2, '0')}-${String(b.endDay).padStart(2, '0')}`;
+    periodDesc = formatStock2027CaptionPeriod(b.label);
+  }
+
+  if (subEl) {
+    subEl.textContent = `${leaderDisplay} · ${periodDesc}`;
+  }
+
+  const allSales = (window.DataService && Array.isArray(window.DataService.masterDataSalesCache))
+    ? window.DataService.masterDataSalesCache
+    : ((window.DataService && window.DataService.data && Array.isArray(window.DataService.data.bostarTrackSales))
+        ? window.DataService.data.bostarTrackSales : []);
+
+  const groupPeriodOrders = allSales.filter(o => {
+    if (!o) return false;
+    const iso = String(o.isoDate || '').slice(0, 10);
+    if (!iso || iso < startIso || iso > endIso) return false;
+    const sellerClean = cleanKhmerTitlePrefix(o.seller || '').toLowerCase();
+    if (!sellerClean) return false;
+    if (scopedCleanSet.size > 0 && !scopedCleanSet.has(sellerClean)) return false;
+    return true;
+  });
+
+  const dayPhoneCounts = new Map();
+  groupPeriodOrders.forEach(o => {
+    const digits = String(o.phone || '').replace(/\D/g, '');
+    if (digits.length >= 7) {
+      const k = `${String(o.isoDate || '').slice(0, 10)}|${digits}`;
+      dayPhoneCounts.set(k, (dayPhoneCounts.get(k) || 0) + 1);
+    }
+  });
+
+  const filtered = groupPeriodOrders.filter(o => {
+    const sellerRaw = String(o.seller || '').trim();
+    const sellerClean = cleanKhmerTitlePrefix(sellerRaw).toLowerCase();
+    if (selectedMemberClean && sellerClean !== selectedMemberClean) return false;
+
+    if (qRaw) {
+      const phoneDigits = String(o.phone || '').replace(/\D/g, '');
+      const rowStr = String(o.sheetRow || o.no || '').toLowerCase();
+      const oid = String(o.orderId || '').toLowerCase();
+      const dateStr = String(o.date || o.isoDate || '').toLowerCase();
+      const locStr = String(o.location || '').toLowerCase();
+      const matchPhone = qDigits.length >= 3 && phoneDigits.includes(qDigits);
+      const matchSeller = sellerRaw.toLowerCase().includes(qLower) || (qCleanSeller && sellerClean.includes(qCleanSeller));
+      const matchRowOrId = (`#${rowStr}`).includes(qLower) || rowStr === qLower || oid.includes(qLower);
+      const matchDate = dateStr.includes(qLower);
+      const matchLoc = locStr.includes(qLower);
+      if (!matchPhone && !matchSeller && !matchRowOrId && !matchDate && !matchLoc) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    const cmp = String(b.isoDate || '').localeCompare(String(a.isoDate || ''));
+    if (cmp !== 0) return cmp;
+    return (Number(b.sheetRow || 0) - Number(a.sheetRow || 0));
+  });
+
+  const totalBoxes = filtered.reduce((s, o) => s + (Number(o.qtyYL) || 0) + (Number(o.qtyYLP) || 0) + (Number(o.qtyKN) || 0) + (Number(o.qtyPDO) || 0) + (Number(o.qtyEmmi) || 0) + (Number(o.qtySG) || 0), 0);
+  let dupCount = 0;
+  filtered.forEach(o => {
+    const digits = String(o.phone || '').replace(/\D/g, '');
+    if (digits.length >= 7 && (dayPhoneCounts.get(`${String(o.isoDate || '').slice(0, 10)}|${digits}`) || 0) > 1) dupCount++;
+  });
+
+  if (statusEl) {
+    const dupBadge = dupCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold">⚠️ លេខស្ទួន ${dupCount}</span>` : `<span class="text-slate-400 text-[10px]">BostarApps</span>`;
+    if (qRaw) {
+      if (filtered.length > 0) {
+        statusEl.innerHTML = `<span class="text-emerald-400">✅ រកឃើញ <strong>${filtered.length}</strong> កុម្ម៉ង់ · <strong>${totalBoxes}</strong> ប្រអប់</span>${dupBadge}`;
+      } else {
+        statusEl.innerHTML = `<span class="text-rose-400 truncate">⚠️ មិនទាន់ឃើញ «${escapeHtml(qRaw)}» ក្នុង ${periodDesc} ទេ</span><span class="text-slate-400 text-[10px]">ក្រុមនេះ</span>`;
+      }
+    } else {
+      statusEl.innerHTML = `<span class="text-slate-300">សរុប <strong class="text-white font-mono">${filtered.length}</strong> កុម្ម៉ង់ · <strong class="text-amber-400 font-mono">${totalBoxes}</strong> ប្រអប់</span>${dupBadge}`;
+    }
+  }
+
+  const displayList = filtered.slice(0, 250);
+  if (displayList.length === 0) {
+    const memLabel = memberSel && memberSel.value ? `របស់ «${escapeHtml(memberSel.value)}» ` : '';
+    listEl.innerHTML = `
+      <div class="text-center py-10 px-4 text-slate-400 text-xs space-y-1.5">
+        <div class="text-lg">🔍</div>
+        <p class="font-bold text-white">មិនទាន់មានកុម្ម៉ង់ ${memLabel}ក្នុង BostarApps ទេ</p>
+        <p class="text-[11px] text-slate-400">${qRaw ? 'សូមពិនិត្យលេខកន្ទុយទូរស័ព្ទម្តងទៀត ឬប្តូរទៅ «ប្រចាំខែ» ដើម្បីឆែកថ្ងៃផ្សេង' : `មិនមានកុម្ម៉ង់ក្នុង ${periodDesc} សម្រាប់ក្រុមនេះឡើយ`}</p>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = displayList.map(o => {
+    const rowNum = o.sheetRow || o.no || '';
+    const rowLabel = rowNum ? `#${rowNum}` : '—';
+    const rawOid = String(o.orderId || '').trim();
+    const showOid = rawOid && rawOid !== `#${rowNum}` && rawOid !== String(rowNum) && !/^#\d+$/.test(rawOid);
+    const iso = String(o.isoDate || '').slice(0, 10);
+    const ddmm = iso.length === 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : (String(o.date || '—').slice(0, 5));
+    const sellerDisplay = escapeHtml(cleanKhmerTitlePrefix(o.seller || '') || o.seller || '—');
+    const boxSummary = escapeHtml(formatVerifyOrderBoxSummary(o));
+    const digits = String(o.phone || '').replace(/\D/g, '');
+    const sameDayHits = digits.length >= 7 ? (dayPhoneCounts.get(`${iso}|${digits}`) || 1) : 1;
+    const dupPill = sameDayHits > 1
+      ? `<span class="px-1 py-0.2 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold shrink-0" title="លេខទូរស័ព្ទនេះដាក់ ${sameDayHits} ដងក្នុងថ្ងៃតែមួយ">ស្ទួន ${sameDayHits}x</span>`
+      : '';
+    const phoneHtml = highlightMatchedPhoneHtml(o.phone || '—', qDigits);
+    const locRaw = String(o.location || '').trim();
+    const locHtml = locRaw ? `<div class="text-[9.5px] text-sky-300/90 truncate mt-0.5 text-right" title="${escapeHtml(locRaw)}">📍 ${escapeHtml(locRaw)}</div>` : '';
+
+    return `
+      <div class="grid grid-cols-[44px_42px_1fr_102px] gap-1 px-3 py-2 items-center text-[11px] hover:bg-white/[0.03] transition">
+        <div class="min-w-0">
+          <div class="font-mono font-bold text-amber-400 truncate leading-tight">${escapeHtml(rowLabel)}</div>
+          ${showOid ? `<div class="font-mono text-[9px] text-slate-400 truncate mt-0.5">${escapeHtml(rawOid)}</div>` : ''}
+        </div>
+        <div class="font-mono text-[10.5px] text-slate-300 truncate">${escapeHtml(ddmm)}</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1 min-w-0">
+            <span class="font-bold text-white truncate leading-tight">${sellerDisplay}</span>
+            ${dupPill}
+          </div>
+          <div class="text-[9.5px] text-slate-400 truncate mt-0.5 font-mono">${boxSummary}</div>
+        </div>
+        <div class="min-w-0 text-right">
+          <div class="font-mono text-[10.5px] truncate text-slate-200 font-semibold leading-tight">${phoneHtml}</div>
+          ${locHtml}
+        </div>
+      </div>
+    `;
+  }).join('') + (filtered.length > 250 ? `<div class="text-center py-2 text-[10px] text-slate-400">បង្ហាញ 250 ជួរចុងក្រោយ — វាយកន្ទុយលេខទូរស័ព្ទដើម្បីស្វែងរកជាក់លាក់</div>` : '');
+}
+
+window.openStock2027VerifyModal = openStock2027VerifyModal;
+window.closeStock2027VerifyModal = closeStock2027VerifyModal;
+window.clearStock2027VerifySearch = clearStock2027VerifySearch;
+window.setStock2027VerifyMode = setStock2027VerifyMode;
+window.onStock2027VerifyMonthChange = onStock2027VerifyMonthChange;
+window.onStock2027VerifyPeriodChange = onStock2027VerifyPeriodChange;
+window.refreshStock2027VerifyData = refreshStock2027VerifyData;
+window.renderStock2027VerifyList = renderStock2027VerifyList;
 
 function toggleAllStock2027Daily() {
   stock2027State.showAllDaily = !stock2027State.showAllDaily;

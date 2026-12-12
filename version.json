@@ -1,5 +1,5 @@
 {
-  "version": "67.70",
-  "buildTime": "2026-12-12T02:02:00+07:00",
-  "notes": "v67.70: Synced with SD Nova 4.1 v68.59 — fixed Thai COD Ticked badge counting so it strictly counts active pending Thai COD orders (auto-pruning settled/canceled stale ticks and excluding Cambodia COD orders from Thai COD Ticked)."
+  "version": "67.71",
+  "buildTime": "2026-12-12T15:02:00+07:00",
+  "notes": "v67.71: Synced all 6 improvements from SD Nova 4.1 v68.63 (Manager BostarApps Order Verification modal with 5-day cycles, tighter Row/Date grid & Location sub-row, Telegram invoice captions with Manager verifier signature, unified Personal Profile Row #1 & Drawer cleanup, Attendance 2027 standard 08:00 AM–05:00 PM, Dashboard Khmer title polish, and keeping Manager name on Telegram Copy for pure Emmi orders while Company Google Form retains Bech_Nora_Emmi)."
 }

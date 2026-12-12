@@ -2064,9 +2064,34 @@
       color: #0F172A !important;
     }
     .light-theme #stock-2027-modal .stock-2027-header,
-    .light-theme #stock-2027-invoice-modal .stock-2027-header {
+    .light-theme #stock-2027-invoice-modal .stock-2027-header,
+    .light-theme #stock-2027-verify-modal .stock-2027-header {
       background-color: #FFFFFF !important;
       border-bottom-color: #E2E8F0 !important;
+    }
+    .light-theme #stock-2027-verify-modal {
+      background-color: #F8FAFC !important;
+      color: #0F172A !important;
+    }
+    .light-theme #stock-2027-verify-modal [class*="from-orange-"],
+    .light-theme #stock-2027-verify-modal [class*="from-orange-"] * {
+      color: #FFFFFF !important;
+    }
+    .light-theme #stock-2027-verify-modal .bg-black\/25,
+    .light-theme #stock-2027-verify-modal .bg-white\/5 {
+      background-color: #F1F5F9 !important;
+      border-color: #CBD5E1 !important;
+    }
+    .light-theme #stock-2027-verify-modal .border-white\/10,
+    .light-theme #stock-2027-verify-modal .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #E2E8F0 !important;
+    }
+    .light-theme #stock-2027-verify-modal .text-emerald-300,
+    .light-theme #stock-2027-verify-modal .text-emerald-400 {
+      color: #047857 !important;
+    }
+    .light-theme #stock-2027-verify-modal .text-sky-300\/90 {
+      color: #0369A1 !important;
     }
     .light-theme #stock-2027-modal .stock-2027-card {
       background-color: #FFFFFF !important;
@@ -2972,7 +2997,8 @@
     .light-theme #all-customers-search-input,
     .light-theme #team-members-search-input,
     .light-theme #global-search-input,
-    .light-theme #profile-settings-search-input {
+    .light-theme #profile-settings-search-input,
+    .light-theme #stock-2027-verify-search {
       background-color: transparent !important;
       border-color: transparent !important;
       box-shadow: none !important;
@@ -2981,7 +3007,8 @@
     .light-theme #all-customers-search-bar > div.rounded-full,
     .light-theme #team-members-search-bar > div.rounded-full,
     .light-theme #global-search-modal .rounded-full.bg-white\/10,
-    .light-theme #profile-settings-search-modal .rounded-full.bg-white\/10 {
+    .light-theme #profile-settings-search-modal .rounded-full.bg-white\/10,
+    .light-theme #stock-2027-verify-modal .rounded-full.bg-white\/10 {
       background-color: #FFFFFF !important;
       border-color: #CBD5E1 !important;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
@@ -9980,7 +10007,11 @@
               <select id="stock-2027-leader-select" onchange="onStock2027FilterChange()" class="hidden"></select>
             </div>
           </div>
-          <button type="button" id="stock-2027-invoice-btn" onclick="openStock2027InvoiceModal(null)" class="h-9 px-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-orange-500/25 transition shrink-0">
+          <button type="button" id="stock-2027-verify-btn" onclick="openStock2027VerifyModal()" class="h-9 px-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center gap-1 transition shrink-0" title="ពិនិត្យកុម្ម៉ង់ក្នុង BostarApps">
+            <i data-lucide="search-check" class="w-3.5 h-3.5"></i>
+            <span>ពិនិត្យ</span>
+          </button>
+          <button type="button" id="stock-2027-invoice-btn" onclick="openStock2027InvoiceModal(null)" class="h-9 px-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 active:scale-95 text-white text-xs font-bold flex items-center gap-1 shadow-lg shadow-orange-500/25 transition shrink-0">
             <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
             <span>វិក្កយបត្រ</span>
           </button>
@@ -10094,7 +10125,7 @@
           </button>
           <div class="min-w-0">
             <h3 class="font-bold text-xs sm:text-sm text-white truncate">BOSTAR INVOICE (សង្ខេប)</h3>
-            <p class="text-[10px] text-amber-400 truncate" id="stock-2027-invoice-subtitle">ទម្រង់សង្ខេប ២០២៧</p>
+            <p class="text-[10px] text-amber-400 truncate" id="stock-2027-invoice-subtitle">ទម្រង់ផ្លូវការ · BostarGroup</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -10128,10 +10159,134 @@
     </div>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- MODAL: 🔍 ពិនិត្យកុម្ម៉ង់ BostarApps (Manager Verification)  -->
+  <!-- ========================================================= -->
+  <div id="stock-2027-verify-modal" class="fixed inset-0 z-[97] bg-[#070D18] hidden flex flex-col overflow-hidden font-kantumruy select-none transition-all duration-300">
+    <!-- Sticky Header -->
+    <div class="stock-2027-header shrink-0 bg-[#0B1528]/95 backdrop-blur-xl border-b border-white/10 px-3.5 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)]">
+      <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="closeStock2027VerifyModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+            <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
+          </button>
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 shrink-0 shadow-md">
+            <i data-lucide="search-check" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="font-bold text-sm text-white leading-tight truncate">ពិនិត្យកុម្ម៉ង់ BostarApps</h3>
+            <p id="stock-2027-verify-subtitle" class="text-[10.5px] text-emerald-400 font-semibold truncate mt-0.5">ផ្ទៀងផ្ទាត់ Row · ថ្ងៃទី · អ្នកលក់ · លេខទូរស័ព្ទ</p>
+          </div>
+        </div>
+        <button type="button" onclick="refreshStock2027VerifyData()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-emerald-400 flex items-center justify-center shrink-0 transition" title="ផ្ទៀងផ្ទាត់ទិន្នន័យ">
+          <i id="stock-2027-verify-refresh-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Period Controls + Member Dropdown + Search Bar -->
+    <div class="shrink-0 bg-[#0B1528]/80 border-b border-white/10 px-3.5 py-2.5">
+      <div class="max-w-2xl mx-auto space-y-2">
+        <!-- 3 Period Tabs matching SD Dashboard Stock Modal: ប្រចាំថ្ងៃ | វគ្គ ៥ ថ្ងៃ | ប្រចាំខែ -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/25 border border-white/10">
+          <button type="button" onclick="setStock2027VerifyMode('daily')" id="stock-2027-vmode-daily" class="py-1.5 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំថ្ងៃ</button>
+          <button type="button" onclick="setStock2027VerifyMode('cycle')" id="stock-2027-vmode-cycle" class="py-1.5 rounded-lg text-xs font-bold transition bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow">វគ្គ ៥ ថ្ងៃ</button>
+          <button type="button" onclick="setStock2027VerifyMode('monthly')" id="stock-2027-vmode-monthly" class="py-1.5 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំខែ</button>
+        </div>
+
+        <!-- Daily Date Input -->
+        <div id="stock-2027-vfilter-daily" class="hidden flex items-center gap-2">
+          <label class="text-[11px] font-bold text-slate-400 shrink-0">រើសថ្ងៃ:</label>
+          <input type="date" id="stock-2027-vdate-input" onchange="onStock2027VerifyPeriodChange()" class="flex-1 h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white outline-none">
+        </div>
+
+        <!-- Year · Month · Cycle Custom Glass Dropdowns (5-Day Cycles) -->
+        <div id="stock-2027-vfilter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.78fr 0.92fr 1.3fr;">
+          <div class="relative min-w-0" data-stock27-dropdown="vyear">
+            <button type="button" id="stock-2027-vyear-btn" onclick="toggleStock2027Dropdown('vyear', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="stock-2027-vyear-label">2026</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <select id="stock-2027-vyear-select" onchange="onStock2027VerifyPeriodChange()" class="hidden">
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+          <div class="relative min-w-0" data-stock27-dropdown="vmonth">
+            <button type="button" id="stock-2027-vmonth-btn" onclick="toggleStock2027Dropdown('vmonth', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="stock-2027-vmonth-label">ខែ 12</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <select id="stock-2027-vmonth-select" onchange="onStock2027VerifyMonthChange()" class="hidden">
+              <option value="1">ខែ 01</option><option value="2">ខែ 02</option><option value="3">ខែ 03</option>
+              <option value="4">ខែ 04</option><option value="5">ខែ 05</option><option value="6">ខែ 06</option>
+              <option value="7">ខែ 07</option><option value="8">ខែ 08</option><option value="9">ខែ 09</option>
+              <option value="10">ខែ 10</option><option value="11">ខែ 11</option><option value="12" selected>ខែ 12</option>
+            </select>
+          </div>
+          <div class="relative min-w-0" data-stock27-dropdown="vcycle" id="stock-2027-vcycle-wrap">
+            <button type="button" id="stock-2027-vcycle-btn" onclick="toggleStock2027Dropdown('vcycle', event)" class="w-full h-9 px-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-0.5 whitespace-nowrap">
+              <span id="stock-2027-vcycle-label" class="truncate">វគ្គ 1 (01-05)</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <select id="stock-2027-vcycle-select" onchange="onStock2027VerifyPeriodChange()" class="hidden">
+              <option value="1">វគ្គ 1 (01-05)</option>
+              <option value="2">វគ្គ 2 (06-10)</option>
+              <option value="3">វគ្គ 3 (11-15)</option>
+              <option value="4">វគ្គ 4 (16-20)</option>
+              <option value="5">វគ្គ 5 (21-25)</option>
+              <option value="6">វគ្គ 6 (26-31)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Member Custom Glass Dropdown + Capsule Search Input -->
+        <div class="grid grid-cols-[132px_1fr] gap-2 items-center">
+          <div class="relative min-w-0" data-stock27-dropdown="vmember">
+            <button type="button" id="stock-2027-vmember-btn" onclick="toggleStock2027Dropdown('vmember', event)" class="w-full h-9 px-2.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-between gap-1 text-left">
+              <span id="stock-2027-vmember-label" class="truncate">សមាជិកទាំងអស់</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <select id="stock-2027-vmember-select" onchange="renderStock2027VerifyList()" class="hidden">
+              <option value="">សមាជិកទាំងអស់</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 px-3 h-9 rounded-full bg-white/10 border border-white/15 focus-within:border-emerald-500/60 transition min-w-0">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+            <input type="text" id="stock-2027-verify-search" oninput="renderStock2027VerifyList()"
+                   placeholder="កន្ទុយលេខ, អ្នកលក់, ទីតាំង..."
+                   autocomplete="off" autocorrect="off" spellcheck="false"
+                   class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium">
+            <button type="button" id="stock-2027-verify-clear" onclick="clearStock2027VerifySearch()" class="hidden w-5 h-5 rounded-full bg-white/20 text-slate-200 hover:text-white flex items-center justify-center text-[10px] shrink-0 active:scale-95 transition">✕</button>
+          </div>
+        </div>
+
+        <!-- Live Match Status Banner -->
+        <div id="stock-2027-verify-status" class="text-[11px] font-semibold flex items-center justify-between gap-2 px-0.5"></div>
+      </div>
+    </div>
+
+    <!-- Table Header + Scrollable Order List -->
+    <div class="flex-1 overflow-y-auto no-scrollbar px-3.5 py-3 pb-24 max-w-2xl w-full mx-auto" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain;">
+      <div class="rounded-2xl border border-white/10 bg-[#0B1528]/60 overflow-hidden">
+        <div class="grid grid-cols-[44px_42px_1fr_102px] gap-1 px-3 py-2 bg-white/5 border-b border-white/10 text-[10px] font-bold text-slate-400 tracking-wide">
+          <div>Row</div>
+          <div>ថ្ងៃទី</div>
+          <div>អ្នកលក់</div>
+          <div class="text-right">លេខទូរស័ព្ទ</div>
+        </div>
+        <div id="stock-2027-verify-list" class="divide-y divide-white/5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="shared/bostarCore.js?v=67.68"></script>
-  <script src="dataService.js?v=67.68"></script>
-  <script src="app.js?v=67.70"></script>
+  <script src="dataService.js?v=67.71"></script>
+  <script src="app.js?v=67.71"></script>
 </body>
 </html>
