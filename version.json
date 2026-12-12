@@ -1,5 +1,5 @@
 {
-  "version": "67.71",
-  "buildTime": "2026-12-12T15:02:00+07:00",
-  "notes": "v67.71: Synced all 6 improvements from SD Nova 4.1 v68.63 (Manager BostarApps Order Verification modal with 5-day cycles, tighter Row/Date grid & Location sub-row, Telegram invoice captions with Manager verifier signature, unified Personal Profile Row #1 & Drawer cleanup, Attendance 2027 standard 08:00 AM–05:00 PM, Dashboard Khmer title polish, and keeping Manager name on Telegram Copy for pure Emmi orders while Company Google Form retains Bech_Nora_Emmi)."
+  "version": "67.72",
+  "buildTime": "2026-12-12T17:08:00+07:00",
+  "notes": "v67.72: Synced all BostarApps Order Verification improvements from SD Nova 4.1 v68.68 across Mobile & Desktop (keeping 5-day cycles / 6 cycles per month): unified Dynamic Type typography, box-under-date layout, compact inline colored product text, product code search, iOS search bar ('លេខ, ទីតាំង, Row ID, ...'), tap-to-scroll-top, pull-to-refresh, system back nav, fixed reload spinner, and full Desktop BostarApps Order Verification modal + dataService fields."
 }

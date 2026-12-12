@@ -1545,7 +1545,8 @@ const UNIVERSAL_PULL_REFRESH_TARGETS = [
   'attendance-top10-body',
   'daily-report-body-content',
   'profile-drawer-content',
-  'notif-feed-list'
+  'notif-feed-list',
+  'stock-2027-verify-body'
 ];
 
 async function manualReload(force = false) {
@@ -1678,7 +1679,11 @@ function attachUniversalPullToRefresh(target) {
     if (!indicator) return;
     if (isPulling && parseInt(indicator.style.height || '0', 10) >= 30) {
       indicator.style.height = '36px';
-      manualReload(true);
+      if (el.id === 'stock-2027-verify-body' && typeof refreshStock2027VerifyData === 'function') {
+        refreshStock2027VerifyData();
+      } else {
+        manualReload(true);
+      }
       setTimeout(() => {
         if (indicator) indicator.style.height = '0px';
       }, 1000);
@@ -1728,6 +1733,23 @@ function handleBackNavigation() {
       if (navigator.vibrate) navigator.vibrate(12);
       return true;
     }
+  }
+
+  // 1b-1. Stock 2027 Modals (Verify -> Invoice -> Main Stock Modal)
+  if (!document.getElementById('stock-2027-verify-modal')?.classList?.contains('hidden')) {
+    if (typeof closeStock2027VerifyModal === 'function') closeStock2027VerifyModal();
+    if (navigator.vibrate) navigator.vibrate(15);
+    return true;
+  }
+  if (!document.getElementById('stock-2027-invoice-modal')?.classList?.contains('hidden')) {
+    if (typeof closeStock2027InvoiceModal === 'function') closeStock2027InvoiceModal();
+    if (navigator.vibrate) navigator.vibrate(15);
+    return true;
+  }
+  if (!document.getElementById('stock-2027-modal')?.classList?.contains('hidden')) {
+    if (typeof closeStock2027Modal === 'function') closeStock2027Modal();
+    if (navigator.vibrate) navigator.vibrate(15);
+    return true;
   }
 
   // 1b-2. If inside Team Members Modal -> return to List first, or to Profile Drawer!
@@ -21549,6 +21571,8 @@ function handleHeaderScrollToTop(e, targetId = null) {
 
     if (!target) {
       const modals = [
+        { modalId: 'stock-2027-verify-modal', listId: 'stock-2027-verify-body' },
+        { modalId: 'stock-2027-modal', listId: 'stock-2027-body' },
         { modalId: 'bostargift-leaderboard-modal', listId: 'bostargift-leaderboard-list' },
         { modalId: 'bostargift-modal', listId: 'bostargift-modal-body' },
         { modalId: 'edit-order-modal', listId: 'edit-order-modal-body' },
@@ -21903,7 +21927,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.71';
+const CURRENT_APP_VERSION = '67.72';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -41723,8 +41747,8 @@ function onStock2027VerifyPeriodChange() {
 }
 
 async function refreshStock2027VerifyData() {
-  const icon = document.getElementById('stock-2027-verify-refresh-icon');
-  if (icon) icon.classList.add('animate-spin');
+  const startIcon = document.getElementById('stock-2027-verify-refresh-icon');
+  if (startIcon) startIcon.classList.add('animate-spin');
   try {
     if (typeof refreshStock2027Data === 'function') {
       await refreshStock2027Data(true, false);
@@ -41732,23 +41756,29 @@ async function refreshStock2027VerifyData() {
     renderStock2027VerifyList();
     if (typeof showToast === 'function') showToast('បានផ្ទៀងផ្ទាត់ទិន្នន័យ BostarApps រួចរាល់!');
   } finally {
-    if (icon) icon.classList.remove('animate-spin');
+    const endIcon = document.getElementById('stock-2027-verify-refresh-icon');
+    if (endIcon) {
+      endIcon.classList.remove('animate-spin');
+      endIcon.querySelectorAll('.animate-spin').forEach(el => el.classList.remove('animate-spin'));
+    }
   }
 }
 
-function formatVerifyOrderBoxSummary(o) {
-  const parts = [];
-  if (Number(o.qtyKN) > 0) parts.push(`KN:${o.qtyKN}`);
-  if (Number(o.qtyPDO) > 0) parts.push(`PDO:${o.qtyPDO}`);
-  if (Number(o.qtyYL) > 0) parts.push(`YL:${o.qtyYL}`);
-  if (Number(o.qtyYLP) > 0) parts.push(`YL+:${o.qtyYLP}`);
-  if (Number(o.qtyEmmi) > 0) parts.push(`Emmi:${o.qtyEmmi}`);
-  if (Number(o.qtySG) > 0) parts.push(`SG:${o.qtySG}`);
-  if (Number(o.freeQty) > 0) parts.push(`Free:${o.freeQty}`);
-  const boxes = (Number(o.qtyYL) || 0) + (Number(o.qtyYLP) || 0) + (Number(o.qtyKN) || 0) +
-                (Number(o.qtyPDO) || 0) + (Number(o.qtyEmmi) || 0) + (Number(o.qtySG) || 0);
-  const tagStr = parts.join(', ');
-  return boxes > 0 ? `${boxes} ប្រអប់${tagStr ? ` · ${tagStr}` : ''}` : (tagStr || '—');
+function buildVerifyOrderProductTagsHtml(o) {
+  const tags = [];
+  if (Number(o.qtyKN) > 0) tags.push(`<span class="text-sky-300">KN:${Number(o.qtyKN)}</span>`);
+  if (Number(o.qtyPDO) > 0) tags.push(`<span class="text-indigo-300">PDO:${Number(o.qtyPDO)}</span>`);
+  if (Number(o.qtyYL) > 0) tags.push(`<span class="text-amber-300">YL:${Number(o.qtyYL)}</span>`);
+  if (Number(o.qtyYLP) > 0) tags.push(`<span class="text-orange-300">YL+:${Number(o.qtyYLP)}</span>`);
+  if (Number(o.qtyEmmi) > 0) tags.push(`<span class="text-pink-300">Emmi:${Number(o.qtyEmmi)}</span>`);
+  if (Number(o.qtySG) > 0) tags.push(`<span class="text-teal-300">SG:${Number(o.qtySG)}</span>`);
+  if (Number(o.freeQty) > 0) tags.push(`<span class="text-emerald-300">Free:${Number(o.freeQty)}</span>`);
+  return tags.join('<span class="text-slate-400">, </span>');
+}
+
+function getVerifyOrderTotalBoxes(o) {
+  return (Number(o.qtyYL) || 0) + (Number(o.qtyYLP) || 0) + (Number(o.qtyKN) || 0) +
+         (Number(o.qtyPDO) || 0) + (Number(o.qtyEmmi) || 0) + (Number(o.qtySG) || 0);
 }
 
 function highlightMatchedPhoneHtml(rawPhone, qDigits) {
@@ -41772,6 +41802,8 @@ function highlightMatchedPhoneHtml(rawPhone, qDigits) {
 
 function renderStock2027VerifyList() {
   const listEl = document.getElementById('stock-2027-verify-list');
+  const bodyEl = document.getElementById('stock-2027-verify-body');
+  if (bodyEl) bodyEl.scrollTop = 0;
   const statusEl = document.getElementById('stock-2027-verify-status');
   const subEl = document.getElementById('stock-2027-verify-subtitle');
   const searchInp = document.getElementById('stock-2027-verify-search');
@@ -41867,7 +41899,16 @@ function renderStock2027VerifyList() {
       const matchRowOrId = (`#${rowStr}`).includes(qLower) || rowStr === qLower || oid.includes(qLower);
       const matchDate = dateStr.includes(qLower);
       const matchLoc = locStr.includes(qLower);
-      if (!matchPhone && !matchSeller && !matchRowOrId && !matchDate && !matchLoc) return false;
+      const prodTokens = [];
+      if (Number(o.qtyKN) > 0) prodTokens.push('kn');
+      if (Number(o.qtyPDO) > 0) prodTokens.push('pdo');
+      if (Number(o.qtyYL) > 0) prodTokens.push('yl');
+      if (Number(o.qtyYLP) > 0) prodTokens.push('yl+', 'ylplus');
+      if (Number(o.qtyEmmi) > 0) prodTokens.push('emmi', 'អេមមី');
+      if (Number(o.qtySG) > 0) prodTokens.push('sg', 's.g');
+      if (Number(o.freeQty) > 0) prodTokens.push('free', 'ថែម');
+      const matchProd = prodTokens.some(t => t === qLower || (qLower.length >= 2 && t.includes(qLower)));
+      if (!matchPhone && !matchSeller && !matchRowOrId && !matchDate && !matchLoc && !matchProd) return false;
     }
     return true;
   });
@@ -41919,37 +41960,44 @@ function renderStock2027VerifyList() {
     const iso = String(o.isoDate || '').slice(0, 10);
     const ddmm = iso.length === 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : (String(o.date || '—').slice(0, 5));
     const sellerDisplay = escapeHtml(cleanKhmerTitlePrefix(o.seller || '') || o.seller || '—');
-    const boxSummary = escapeHtml(formatVerifyOrderBoxSummary(o));
+    const totalBoxCount = getVerifyOrderTotalBoxes(o);
+    const boxSubHtml = totalBoxCount > 0
+      ? `<div class="text-[0.625rem] font-bold text-amber-400 whitespace-nowrap mt-0.5 leading-tight"><span class="font-mono">${totalBoxCount}</span> ប្រអប់</div>`
+      : '';
+    const productTagsHtml = buildVerifyOrderProductTagsHtml(o);
     const digits = String(o.phone || '').replace(/\D/g, '');
     const sameDayHits = digits.length >= 7 ? (dayPhoneCounts.get(`${iso}|${digits}`) || 1) : 1;
     const dupPill = sameDayHits > 1
-      ? `<span class="px-1 py-0.2 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold shrink-0" title="លេខទូរស័ព្ទនេះដាក់ ${sameDayHits} ដងក្នុងថ្ងៃតែមួយ">ស្ទួន ${sameDayHits}x</span>`
+      ? `<span class="px-1 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[0.5625rem] font-bold shrink-0 leading-none" title="លេខទូរស័ព្ទនេះដាក់ ${sameDayHits} ដងក្នុងថ្ងៃតែមួយ">ស្ទួន ${sameDayHits}x</span>`
       : '';
     const phoneHtml = highlightMatchedPhoneHtml(o.phone || '—', qDigits);
     const locRaw = String(o.location || '').trim();
-    const locHtml = locRaw ? `<div class="text-[9.5px] text-sky-300/90 truncate mt-0.5 text-right" title="${escapeHtml(locRaw)}">📍 ${escapeHtml(locRaw)}</div>` : '';
+    const locHtml = locRaw ? `<div class="text-[0.625rem] text-sky-300/90 truncate mt-0.5 text-right leading-tight" title="${escapeHtml(locRaw)}">📍 ${escapeHtml(locRaw)}</div>` : '';
 
     return `
-      <div class="grid grid-cols-[44px_42px_1fr_102px] gap-1 px-3 py-2 items-center text-[11px] hover:bg-white/[0.03] transition">
+      <div class="grid grid-cols-[46px_50px_1fr_104px] gap-1 px-3 py-2 items-start hover:bg-white/[0.03] transition">
         <div class="min-w-0">
-          <div class="font-mono font-bold text-amber-400 truncate leading-tight">${escapeHtml(rowLabel)}</div>
-          ${showOid ? `<div class="font-mono text-[9px] text-slate-400 truncate mt-0.5">${escapeHtml(rawOid)}</div>` : ''}
+          <div class="font-mono font-bold text-[0.6875rem] text-amber-400 truncate leading-tight">${escapeHtml(rowLabel)}</div>
+          ${showOid ? `<div class="font-mono text-[0.5625rem] text-slate-400 truncate mt-0.5 leading-tight">${escapeHtml(rawOid)}</div>` : ''}
         </div>
-        <div class="font-mono text-[10.5px] text-slate-300 truncate">${escapeHtml(ddmm)}</div>
+        <div class="min-w-0">
+          <div class="font-mono text-[0.6875rem] text-slate-300 font-semibold truncate leading-tight">${escapeHtml(ddmm)}</div>
+          ${boxSubHtml}
+        </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1 min-w-0">
-            <span class="font-bold text-white truncate leading-tight">${sellerDisplay}</span>
+            <span class="text-xs font-bold text-white truncate leading-tight">${sellerDisplay}</span>
             ${dupPill}
           </div>
-          <div class="text-[9.5px] text-slate-400 truncate mt-0.5 font-mono">${boxSummary}</div>
+          ${productTagsHtml ? `<div class="font-mono text-[0.625rem] font-semibold leading-tight mt-0.5 break-words">${productTagsHtml}</div>` : ''}
         </div>
         <div class="min-w-0 text-right">
-          <div class="font-mono text-[10.5px] truncate text-slate-200 font-semibold leading-tight">${phoneHtml}</div>
+          <div class="font-mono text-[0.6875rem] truncate text-slate-200 font-semibold leading-tight">${phoneHtml}</div>
           ${locHtml}
         </div>
       </div>
     `;
-  }).join('') + (filtered.length > 250 ? `<div class="text-center py-2 text-[10px] text-slate-400">បង្ហាញ 250 ជួរចុងក្រោយ — វាយកន្ទុយលេខទូរស័ព្ទដើម្បីស្វែងរកជាក់លាក់</div>` : '');
+  }).join('') + (filtered.length > 250 ? `<div class="text-center py-2 text-[0.625rem] text-slate-400">បង្ហាញ 250 ជួរចុងក្រោយ — វាយកន្ទុយលេខទូរស័ព្ទដើម្បីស្វែងរកជាក់លាក់</div>` : '');
 }
 
 window.openStock2027VerifyModal = openStock2027VerifyModal;
@@ -41997,7 +42045,11 @@ async function refreshStock2027Data(forceRefresh = false, showSuccessToast = fal
       showToast('បានផ្ទៀងផ្ទាត់ទិន្នន័យរួចរាល់!');
     }
   } finally {
-    if (iconWrap) iconWrap.classList.remove('animate-spin');
+    const endWrap = document.getElementById('stock-2027-refresh-icon');
+    if (endWrap) {
+      endWrap.classList.remove('animate-spin');
+      endWrap.querySelectorAll('.animate-spin').forEach(el => el.classList.remove('animate-spin'));
+    }
   }
 }
 
