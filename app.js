@@ -514,8 +514,6 @@ if (typeof window !== 'undefined') {
   }
   window.ensureExpenseInputAboveKeyboard = ensureExpenseInputAboveKeyboard;
 
-  window.addEventListener('resize', resetViewportDrift);
-  window.addEventListener('scroll', resetViewportDrift, { passive: true });
   document.addEventListener('focusout', (e) => {
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
       setTimeout(() => {
@@ -528,6 +526,9 @@ if (typeof window !== 'undefined') {
       }, 120);
     }
   }, { passive: true });
+
+  window.addEventListener('resize', resetViewportDrift);
+  window.addEventListener('scroll', resetViewportDrift, { passive: true });
 
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
@@ -1288,7 +1289,10 @@ function onDataUpdated(service) {
   }
 
   updateReloadBadge(service);
-  renderCurrentView();
+  // Never interrupt reading in Documents & Study (Learning) view on background data auto-reload
+  if (appState.currentView !== 'learning') {
+    renderCurrentView();
+  }
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('expand_cust') === '1') {
     openAllCustomersModal();
@@ -1808,8 +1812,18 @@ function handleBackNavigation() {
     if (navigator.vibrate) navigator.vibrate(15);
     return true;
   }
+  if (!document.getElementById('global-search-modal')?.classList?.contains('hidden')) {
+    closeSearchBar();
+    if (navigator.vibrate) navigator.vibrate(15);
+    return true;
+  }
   if (!document.getElementById('attendance-modal')?.classList?.contains('hidden')) {
     closeAttendanceModal();
+    if (navigator.vibrate) navigator.vibrate(15);
+    return true;
+  }
+  if (!document.getElementById('learning-modal')?.classList?.contains('hidden')) {
+    closeLearningModal();
     if (navigator.vibrate) navigator.vibrate(15);
     return true;
   }
@@ -1929,6 +1943,13 @@ function handleBackNavigation() {
     return true;
   }
 
+  // 2c-2. If in Learning opened from Profile Drawer -> return straight to Profile Drawer!
+  if (appState.currentView === 'learning' && appState.learningFromDrawer) {
+    returnFromLearningToProfileDrawer();
+    if (navigator.vibrate) navigator.vibrate(15);
+    return true;
+  }
+
   // 2d. If at top level of non-dashboard view (Profile, Analytics, Learning), return to Home (dashboard)
   if (appState.currentView !== 'dashboard') {
     switchView('dashboard');
@@ -1942,7 +1963,7 @@ function isAnyDrilldownModalOpen() {
   const modalIds = [
     'bostargift-modal', 'master-customer-auth-modal', 'edit-order-modal', 'team-members-modal', 'new-order-modal', 'new-expense-modal',
     'global-search-modal', 'sales-modal', 'payables-modal', 'expenses-modal', 'boost-modal', 'quick-boost-modal',
-    'cod-modal', 'thai-cod-schedule-modal', 'bank-modal', 'team-sets-modal', 'notif-modal', 'all-customers-modal', 'attendance-modal',
+    'cod-modal', 'thai-cod-schedule-modal', 'bank-modal', 'team-sets-modal', 'notif-modal', 'all-customers-modal', 'attendance-modal', 'learning-modal',
     'executive-hierarchy-modal', 'member-daily-breakdown-modal', 'daily-report-modal', 'honors-modal', 'tutorial-modal',
     'attendance-leave-modal', 'attendance-manager-modal', 'attendance-top10-modal', 'attendance-certificate-modal', 'attendance-documents-modal',
     'profile-sub-modal', 'edit-profile-modal',
@@ -2053,12 +2074,12 @@ function setupSwipeToBack() {
       // 1. Touching anywhere when a profile submodal is open (Books & Notes, Customers, Attendance, QR...)
       isPotentialSwipe = true;
       swipeOrigin = 'profile-submodal';
-    } else if (touchStartX <= 80) {
-      // 2. Started from screen left edge (<= 80px)
+    } else if (touchStartX <= 80 && appState.currentView !== 'learning' && !(typeof isLearningModalOpen === 'function' && isLearningModalOpen())) {
+      // 2. Started from screen left edge (<= 80px) — disabled inside Learning view so trainer carousel swipes smoothly!
       isPotentialSwipe = true;
       swipeOrigin = 'edge-left';
-    } else if (touchStartX >= screenWidth - 60) {
-      // 3. Started from screen right edge (within 60px from right)
+    } else if (touchStartX >= screenWidth - 60 && appState.currentView !== 'learning' && !(typeof isLearningModalOpen === 'function' && isLearningModalOpen())) {
+      // 3. Started from screen right edge (within 60px from right) — disabled inside Learning view!
       isPotentialSwipe = true;
       swipeOrigin = 'edge-right';
     } else if (isDrawerOpen && e.target && e.target.closest('#profile-drawer-modal')) {
@@ -2366,9 +2387,25 @@ function setupSwipeToBack() {
 }
 
 function isDialogModalOpen() {
+  if (typeof appState !== 'undefined' && appState.currentView === 'learning') {
+    return true;
+  }
   const ids = [
     'bostargift-modal',
     'daily-report-modal',
+    'attendance-modal',
+    'learning-modal',
+    'all-customers-modal',
+    'expenses-modal',
+    'sales-modal',
+    'boost-modal',
+    'cod-modal',
+    'bank-modal',
+    'team-sets-modal',
+    'notif-modal',
+    'stock-2027-modal',
+    'stock-2027-verify-modal',
+    'stock-2027-invoice-modal',
     'honors-modal',
     'executive-hierarchy-modal',
     'team-members-modal',
@@ -2669,27 +2706,78 @@ function launchNativeOrWeb(nativeScheme, webUrl) {
   }
 }
 
+function jumpToLibrarySearchResult(kind, trainerId, num) {
+  closeSearchBar();
+  if (kind === 'quote') {
+    appState.quoteCategory = 'all';
+    setStudyTab('quotes');
+    return;
+  }
+  if (kind === 'vocab') {
+    setStudyTab('english');
+    return;
+  }
+  // Lesson or topic inside សៀវភៅ & មេរៀន
+  appState.activeTrainer = trainerId || 'masya';
+  if (trainerId === 'masya') {
+    appState.healthCategory = 'all';
+    if (!appState.expandedHealthLessons) appState.expandedHealthLessons = {};
+    if (num) appState.expandedHealthLessons[num] = true;
+  } else if (trainerId === 'ceo') {
+    appState.lessonCategory = 'all';
+    if (num) appState.expandedLesson = num;
+  }
+  if ((appState.studyTab || 'sales_reset') !== 'sales_reset') {
+    setStudyTab('sales_reset');
+  } else {
+    switchTrainer(appState.activeTrainer);
+  }
+  if (num) {
+    setTimeout(() => {
+      const targetEl = document.getElementById(`health-lesson-card-${num}`) || document.getElementById(`lesson-card-${num}`);
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+  }
+}
+window.jumpToLibrarySearchResult = jumpToLibrarySearchResult;
+
 function openSearchBar() {
   const modal = document.getElementById('global-search-modal');
   const input = document.getElementById('global-search-input');
+  const clearBtn = document.getElementById('global-search-clear-btn');
   if (modal) modal.classList.remove('hidden');
   setDockVisible(false);
   if (input) {
-    if (appState.currentView === 'learning') {
-      input.placeholder = 'ស្វែងរកពាក្យអង់គ្លេស, អាន, ខ្មែរ (Vocabulary)...';
+    if (appState.currentView === 'learning' || (typeof isLearningModalOpen === 'function' && isLearningModalOpen())) {
+      input.placeholder = 'ស្វែងរកមេរៀន, រោគស្ត្រី, CEO, ស្លោក, អង់គ្លេស...';
     } else {
       input.placeholder = 'ស្វែងរកអតិថិជន, Order, ចំណាយ...';
     }
+    if (clearBtn) clearBtn.classList.toggle('hidden', !input.value.trim());
     input.focus();
     handleGlobalSearch(input.value);
   }
   if (window.lucide) window.lucide.createIcons();
 }
 
+function clearGlobalSearchInput() {
+  const input = document.getElementById('global-search-input');
+  const clearBtn = document.getElementById('global-search-clear-btn');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  if (clearBtn) clearBtn.classList.add('hidden');
+  handleGlobalSearch('');
+}
+window.clearGlobalSearchInput = clearGlobalSearchInput;
+
 function closeSearchBar() {
   const modal = document.getElementById('global-search-modal');
   const input = document.getElementById('global-search-input');
+  const clearBtn = document.getElementById('global-search-clear-btn');
   if (input) input.value = '';
+  if (clearBtn) clearBtn.classList.add('hidden');
   if (modal) modal.classList.add('hidden');
   const container = document.getElementById('search-results-container');
   if (container) container.innerHTML = '';
@@ -2707,17 +2795,19 @@ function highlightSearchText(text, query) {
 
 function handleGlobalSearch(query) {
   const container = document.getElementById('search-results-container');
+  const clearBtn = document.getElementById('global-search-clear-btn');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !(query && query.trim().length > 0));
   if (!container) return;
 
-  const isLearning = (appState.currentView === 'learning');
+  const isLearning = (appState.currentView === 'learning') || (typeof isLearningModalOpen === 'function' && isLearningModalOpen());
   const q = (query || '').trim().toLowerCase();
   if (!q) {
     if (isLearning) {
       container.innerHTML = `
         <div class="py-16 text-center text-slate-400">
           <i data-lucide="book-open" class="w-8 h-8 mx-auto mb-2 opacity-40 text-orange-400"></i>
-          <p class="text-xs">វាយបញ្ចូលពាក្យដើម្បីស្វែងរកក្នុងមេរៀន...</p>
-          <p class="text-[10px] text-slate-500 mt-1">ស្វែងរកពាក្យអង់គ្លេស, ការបញ្ចេញសំឡេង, ប្រែសម្រួលជាភាសាខ្មែរ ឬឧទាហរណ៍</p>
+          <p class="text-xs font-semibold text-slate-200">ស្វែងរកគ្រប់អត្ថបទក្នុងបណ្ណាល័យ...</p>
+          <p class="text-[10.5px] text-slate-400 mt-1">ឧ. ធ្លាក់ស, គីស, រដូវ, តម, L.U.C.A, បិទការលក់, ឬពាក្យអង់គ្លេស</p>
         </div>
       `;
     } else {
@@ -2733,32 +2823,51 @@ function handleGlobalSearch(query) {
     return;
   }
 
-  // Option: Search in Vocabulary strictly when in Dock សិក្សា (Learning)
+  // Unified Library Search across ALL lessons, Gynecology book, CEO Sales Reset, Leaders, Quotes & English Vocabulary
   if (isLearning) {
-    const learnedCount = appState.studyWordCount || 5;
-    const matchedWords = DAILY_ENGLISH_WORDS.map((w, idx) => ({
-      ...w,
-      wordIndex: idx + 1,
-      isLearned: idx < learnedCount
-    })).filter(w => {
-      return (w.en && w.en.toLowerCase().includes(q)) ||
-             (w.km && w.km.toLowerCase().includes(q)) ||
-             (w.pron && w.pron.toLowerCase().includes(q)) ||
-             (w.pos && w.pos.toLowerCase().includes(q)) ||
-             (w.ex && w.ex.toLowerCase().includes(q));
+    const matchedHealth = (SOT_MASYA_HEALTH_TOPICS || []).filter(t => {
+      const hay = [t.title, t.tag, t.summary, t.copyText || '', ...(t.sections || []).flatMap(s => [s.heading, ...(s.items || [])])].join(' ').toLowerCase();
+      return hay.includes(q);
     });
-
-    matchedWords.sort((a, b) => {
-      if (a.isLearned === b.isLearned) return a.wordIndex - b.wordIndex;
-      return a.isLearned ? -1 : 1;
+    const matchedCeo = (typeof CEO_SALES_RESET_LESSONS !== 'undefined' ? CEO_SALES_RESET_LESSONS : []).filter(l => {
+      const hay = [l.title, l.tag, l.summary, l.motto, l.dangerCycle, l.quoteBox, l.funnelDesc, JSON.stringify(l.rules || ''), JSON.stringify(l.steps || ''), JSON.stringify(l.checklist || ''), JSON.stringify(l.mantraList || '')].join(' ').toLowerCase();
+      return hay.includes(q);
     });
+    const leaderBuckets = [
+      { id: 'founder', label: 'លោក ប៊ិច នោរ៉ា', list: typeof BECH_NORA_FOUNDER_TOPICS !== 'undefined' ? BECH_NORA_FOUNDER_TOPICS : [] },
+      { id: 'yaith', label: 'លោក ហ៊ួរ យ៉ារិទ្ធ', list: typeof HOUR_YAITH_CLOSING_TOPICS !== 'undefined' ? HOUR_YAITH_CLOSING_TOPICS : [] },
+      { id: 'chanthy', label: 'លោក ហែម ចន្ធី', list: typeof HEM_CHANTHY_TOPICS !== 'undefined' ? HEM_CHANTHY_TOPICS : [] },
+      { id: 'udom', label: 'លោក ប៊ិច ឧត្តម', list: typeof BECH_UDOM_TOPICS !== 'undefined' ? BECH_UDOM_TOPICS : [] },
+      { id: 'leanghak', label: 'លោក ស្រឿន លាងហាក់', list: typeof SROEUN_LEANGHAK_TOPICS !== 'undefined' ? SROEUN_LEANGHAK_TOPICS : [] },
+      { id: 'sdoeung', label: 'លោក ស្ដី ស្ដើង', list: typeof SDEY_SDOEUNG_TOPICS !== 'undefined' ? SDEY_SDOEUNG_TOPICS : [] }
+    ];
+    const matchedLeaders = [];
+    leaderBuckets.forEach(b => {
+      b.list.forEach(item => {
+        const hay = `${item.title || ''} ${item.tag || ''} ${item.summary || ''} ${item.motto || ''} ${b.label}`.toLowerCase();
+        if (hay.includes(q)) matchedLeaders.push({ ...item, trainerId: b.id, trainerLabel: b.label });
+      });
+    });
+    const matchedQuotes = (typeof SALES_QUOTES_LIBRARY !== 'undefined' ? SALES_QUOTES_LIBRARY : []).filter(qt => {
+      const hay = `${qt.quoteKm || ''} ${qt.quoteEn || ''} ${qt.author || ''} ${qt.tip || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+    const matchedWords = (typeof DAILY_ENGLISH_WORDS !== 'undefined' ? DAILY_ENGLISH_WORDS : []).map((w, idx) => ({
+      ...w, wordIndex: idx + 1
+    })).filter(w =>
+      (w.en && w.en.toLowerCase().includes(q)) ||
+      (w.km && w.km.toLowerCase().includes(q)) ||
+      (w.pron && w.pron.toLowerCase().includes(q)) ||
+      (w.ex && w.ex.toLowerCase().includes(q))
+    );
 
-    if (matchedWords.length === 0) {
+    const totalHits = matchedHealth.length + matchedCeo.length + matchedLeaders.length + matchedQuotes.length + matchedWords.length;
+    if (totalHits === 0) {
       container.innerHTML = `
         <div class="py-16 text-center text-slate-400">
           <i data-lucide="alert-circle" class="w-8 h-8 mx-auto mb-2 opacity-40 text-rose-400"></i>
-          <p class="text-xs">រកមិនឃើញពាក្យដែលត្រូវនឹង “${query}” ទេ</p>
-          <p class="text-[10px] text-slate-500 mt-1">សូមសាកល្បងវាយពាក្យអង់គ្លេស ឬអត្ថន័យខ្មែរផ្សេងទៀត</p>
+          <p class="text-xs font-semibold text-white">រកមិនឃើញអត្ថបទត្រូវនឹង «${escapeHtml(query)}» ទេ</p>
+          <p class="text-[10.5px] text-slate-400 mt-1">សូមសាកល្បងពាក្យ៖ ធ្លាក់ស, គីស, រដូវ, តម, L.U.C.A ឬពាក្យអង់គ្លេស</p>
         </div>
       `;
       if (window.lucide) window.lucide.createIcons();
@@ -2767,41 +2876,75 @@ function handleGlobalSearch(query) {
 
     let html = `
       <div class="text-[11px] text-slate-400 pb-2 border-b border-white/10 flex items-center justify-between">
-        <span>លទ្ធផលស្វែងរក: <strong class="text-white">${matchedWords.length}</strong> ពាក្យ</span>
-        <span class="text-[10px] text-orange-400 font-medium">📚 មេរៀនភាសាអង់គ្លេស</span>
+        <span>រកឃើញសរុប <strong class="text-white font-mono">${totalHits}</strong> លទ្ធផល</span>
+        <span class="text-[10px] text-amber-400 font-semibold">បណ្ណាល័យមេរៀន</span>
       </div>
-      <div class="pt-2 space-y-2.5">
-        ${matchedWords.map(w => `
-          <div class="ios-glass-card rounded-2xl p-3.5 border border-white/10 flex items-start gap-3 transition">
-            <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 font-bold text-sm flex items-center justify-center shrink-0">
-              ${w.wordIndex}
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <div class="flex items-baseline gap-2 flex-wrap">
-                  <h4 class="font-bold text-base text-white tracking-wide">${highlightSearchText(w.en, q)}</h4>
-                  <span class="text-xs text-orange-400 font-medium">(${highlightSearchText(w.pron, q)})</span>
-                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400">${w.pos}</span>
-                </div>
-                ${w.isLearned ? `
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold shrink-0">
-                    ✓ បានរៀន
-                  </span>
-                ` : `
-                  <span class="px-2 py-0.5 rounded-full bg-white/10 border border-white/10 text-slate-400 text-[10px] font-medium shrink-0">
-                    ពាក្យបន្ទាប់
-                  </span>
-                `}
-              </div>
-              <p class="text-xs text-emerald-300 font-semibold mb-1">👉 ${highlightSearchText(w.km, q)}</p>
-              <div class="p-2 rounded-xl bg-black/30 border border-white/5">
-                <p class="text-[11px] text-slate-300 italic font-sans">“${highlightSearchText(w.ex, q)}”</p>
-              </div>
-            </div>
-          </div>
-        `).join('')}
-      </div>
+      <div class="pt-2 space-y-2.5 pb-12">
     `;
+
+    if (matchedHealth.length > 0) {
+      html += `<div class="text-[10.5px] font-bold text-pink-300 px-1 pt-1">🌸 សៀវភៅ រោគស្ត្រី (${matchedHealth.length})</div>`;
+      html += matchedHealth.map(t => `
+        <div onclick="jumpToLibrarySearchResult('lesson', 'masya', ${t.num})" class="ios-glass-card rounded-2xl p-3 border border-pink-500/25 cursor-pointer active:scale-[0.99] transition space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white leading-snug">${highlightSearchText(escapeHtml(t.title), q)}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 text-[9.5px] font-bold shrink-0">${escapeHtml(t.tag)}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${highlightSearchText(escapeHtml(t.summary), q)}</p>
+        </div>
+      `).join('');
+    }
+
+    if (matchedCeo.length > 0) {
+      html += `<div class="text-[10.5px] font-bold text-amber-300 px-1 pt-1">🎓 មេរៀនអគ្គនាយក វណ្ណ ស៊ីថា (${matchedCeo.length})</div>`;
+      html += matchedCeo.map(l => `
+        <div onclick="jumpToLibrarySearchResult('lesson', 'ceo', ${l.num})" class="ios-glass-card rounded-2xl p-3 border border-amber-500/25 cursor-pointer active:scale-[0.99] transition space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white leading-snug">${l.num}. ${highlightSearchText(escapeHtml(l.title), q)}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[9.5px] font-bold shrink-0">${escapeHtml(l.tag || '')}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${highlightSearchText(escapeHtml(l.summary || ''), q)}</p>
+        </div>
+      `).join('');
+    }
+
+    if (matchedLeaders.length > 0) {
+      html += `<div class="text-[10.5px] font-bold text-sky-300 px-1 pt-1">👥 មេរៀនថ្នាក់ដឹកនាំ (${matchedLeaders.length})</div>`;
+      html += matchedLeaders.map(item => `
+        <div onclick="jumpToLibrarySearchResult('lesson', '${item.trainerId}', ${item.num || 0})" class="ios-glass-card rounded-2xl p-3 border border-white/10 cursor-pointer active:scale-[0.99] transition space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white leading-snug">${highlightSearchText(escapeHtml(item.title), q)}</span>
+            <span class="text-[9.5px] text-sky-300 font-semibold shrink-0">${escapeHtml(item.trainerLabel)}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${highlightSearchText(escapeHtml(item.summary || ''), q)}</p>
+        </div>
+      `).join('');
+    }
+
+    if (matchedQuotes.length > 0) {
+      html += `<div class="text-[10.5px] font-bold text-orange-300 px-1 pt-1">✨ ពាក្យស្លោកលក់ (${matchedQuotes.length})</div>`;
+      html += matchedQuotes.slice(0, 12).map(qt => `
+        <div onclick="jumpToLibrarySearchResult('quote')" class="ios-glass-card rounded-2xl p-3 border border-white/10 cursor-pointer active:scale-[0.99] transition space-y-1">
+          <p class="text-xs font-bold text-white leading-relaxed">«${highlightSearchText(escapeHtml(qt.quoteKm), q)}»</p>
+          <p class="text-[10.5px] text-amber-300">${escapeHtml(qt.author || '')}</p>
+        </div>
+      `).join('');
+    }
+
+    if (matchedWords.length > 0) {
+      html += `<div class="text-[10.5px] font-bold text-emerald-300 px-1 pt-1">🔤 វាក្យសព្ទអង់គ្លេស (${matchedWords.length})</div>`;
+      html += matchedWords.slice(0, 15).map(w => `
+        <div onclick="jumpToLibrarySearchResult('vocab')" class="ios-glass-card rounded-2xl p-3 border border-white/10 cursor-pointer active:scale-[0.99] transition">
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <span class="font-bold text-xs text-white">${highlightSearchText(escapeHtml(w.en), q)}</span>
+            <span class="text-[11px] text-orange-400">(${highlightSearchText(escapeHtml(w.pron || ''), q)})</span>
+          </div>
+          <p class="text-[11px] text-emerald-300 font-semibold mt-0.5">➔ ${highlightSearchText(escapeHtml(w.km || ''), q)}</p>
+        </div>
+      `).join('');
+    }
+
+    html += `</div>`;
     container.innerHTML = html;
     if (window.lucide) window.lucide.createIcons();
     return;
@@ -2979,6 +3122,7 @@ function closeAllModals() {
     'tutorial-modal',
     'birthday-celebration-modal',
     'attendance-modal',
+    'learning-modal',
     'attendance-leave-modal',
     'attendance-manager-modal',
     'attendance-top10-modal',
@@ -3017,12 +3161,21 @@ function closeAllModals() {
 }
 
 function switchView(viewName, shouldReload = false) {
+  if (viewName === 'learning') {
+    const fromDrawer = !!appState.learningFromDrawer;
+    closeAllModals();
+    openLearningModal(fromDrawer);
+    return;
+  }
   closeAllModals();
   if (viewName === 'profile') {
     openProfileDrawer();
     return;
   }
   const prevView = appState.currentView;
+  if (viewName !== 'learning') {
+    appState.learningFromDrawer = false;
+  }
   const isAlreadyDashboard = (appState.currentView === 'dashboard' && viewName === 'dashboard');
   if (appState.currentView !== viewName) {
     appState.previousView = appState.currentView;
@@ -3097,17 +3250,40 @@ function switchView(viewName, shouldReload = false) {
     }
   }
 
-  // Profile block & Back button in Header
+  // Profile block, Learning header & Back button in Header
   const headerProfile = document.getElementById('header-profile-block');
+  const headerLearningBar = document.getElementById('header-learning-bar');
+  const headerRightActions = document.getElementById('header-right-actions');
   const headerProfileBack = document.getElementById('header-profile-back');
+  const headerDailyReportBtn = document.getElementById('header-daily-report-btn');
   const headerNotifWrapper = document.getElementById('header-notif-wrapper');
   const btnReload = document.getElementById('btn-reload');
+  const isLearningView = (viewName === 'learning');
+
+  if (topHeader) {
+    topHeader.classList.toggle('learning-header-standard', isLearningView);
+  }
+
+  if (headerLearningBar) {
+    if (isLearningView) {
+      headerLearningBar.classList.remove('hidden');
+      headerLearningBar.classList.add('flex');
+    } else {
+      headerLearningBar.classList.add('hidden');
+      headerLearningBar.classList.remove('flex');
+    }
+  }
+
+  if (headerRightActions) {
+    if (isLearningView) headerRightActions.classList.add('hidden');
+    else headerRightActions.classList.remove('hidden');
+  }
 
   if (headerProfile) {
     if (viewName === 'settings') {
       headerProfile.classList.remove('hidden');
       headerProfile.classList.add('invisible', 'pointer-events-none');
-    } else if (viewName === 'profile') {
+    } else if (viewName === 'profile' || isLearningView) {
       headerProfile.classList.add('hidden');
     } else {
       headerProfile.classList.remove('hidden', 'invisible', 'pointer-events-none');
@@ -3116,6 +3292,7 @@ function switchView(viewName, shouldReload = false) {
 
   if (headerProfileBack) {
     if (viewName === 'profile') {
+      headerProfileBack.setAttribute('onclick', "switchView('dashboard')");
       headerProfileBack.classList.remove('hidden');
       headerProfileBack.classList.add('flex');
     } else {
@@ -3124,9 +3301,13 @@ function switchView(viewName, shouldReload = false) {
     }
   }
 
-  // Remove Notification Button ONLY when inside Profile View (ទុកតែ Button Search ប៉ុណ្ណោះ)
+  // In Learning & Profile views, hide extra right buttons so ONLY Search button remains!
+  if (headerDailyReportBtn) {
+    if (isLearningView) headerDailyReportBtn.classList.add('hidden');
+    else headerDailyReportBtn.classList.remove('hidden');
+  }
   if (headerNotifWrapper) {
-    if (viewName === 'profile') {
+    if (viewName === 'profile' || isLearningView) {
       headerNotifWrapper.classList.add('hidden');
     } else {
       headerNotifWrapper.classList.remove('hidden');
@@ -3134,7 +3315,7 @@ function switchView(viewName, shouldReload = false) {
   }
 
   if (btnReload) {
-    if (viewName === 'profile') {
+    if (viewName === 'profile' || isLearningView) {
       btnReload.classList.add('hidden');
     } else {
       btnReload.classList.remove('hidden');
@@ -3169,7 +3350,7 @@ let calendarViewMonth = (new Date()).getMonth() + 1; // 1-12
 function updateFilterBackdrop() {
   const backdrop = document.getElementById('filter-dropdown-backdrop');
   if (!backdrop) return;
-  const anyOpen = ['day-dropdown-menu', 'month-dropdown-menu', 'year-dropdown-menu'].some(id => {
+  const anyOpen = ['day-dropdown-menu', 'month-dropdown-menu', 'year-dropdown-menu', 'custom-dropdown-menu'].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
@@ -3190,6 +3371,195 @@ function toggleDayDropdown(event) {
     menu.classList.toggle('hidden');
   }
   updateFilterBackdrop();
+}
+
+// ==========================================================
+// v68.86 UNIFIED PICKER STANDARD: Select-style popover + Khmer date popover
+// (replaces native <select> and <input type="date"> on iPhone forms)
+// ==========================================================
+const UNIFIED_SELECT_IDS = ['edit-order-delivery', 'edit-order-cod-status', 'att-leave-leader-select', 'seller-reward-member-select', 'pages-report-member-select'];
+const UNIFIED_DATE_IDS = ['att-leave-start-date', 'att-leave-end-date', 'stock-2027-date-input', 'stock-2027-vdate-input'];
+let _unifiedOpenKey = null;
+
+function closeUnifiedPickerMenu() {
+  _unifiedOpenKey = null;
+  const m = document.getElementById('sd-unified-floating-menu');
+  if (m) m.remove();
+  document.querySelectorAll('.sd-unified-trigger svg, .sd-unified-trigger i[data-lucide="chevron-down"]').forEach(el => { el.style.transform = ''; });
+}
+window.closeUnifiedPickerMenu = closeUnifiedPickerMenu;
+
+function syncUnifiedSelectLabel(selectId) {
+  const sel = document.getElementById(selectId);
+  const lbl = document.getElementById(selectId + '-label');
+  if (!sel || !lbl) return;
+  const opt = sel.options[sel.selectedIndex];
+  if (opt) lbl.textContent = opt.textContent.trim();
+  const btn = document.getElementById(selectId.replace(/-select$/, '') + '-btn') || document.getElementById(selectId + '-btn');
+  if (selectId === 'seller-reward-member-select') {
+    const b = document.getElementById('seller-reward-member-btn');
+    if (b) {
+      const hidden = sel.classList.contains('hidden') && sel.options.length === 0;
+      b.classList.toggle('hidden', sel.options.length === 0);
+      b.style.display = sel.options.length === 0 ? 'none' : 'flex';
+    }
+  }
+}
+window.syncUnifiedSelectLabel = syncUnifiedSelectLabel;
+
+function syncUnifiedDateLabel(inputId) {
+  const inp = document.getElementById(inputId);
+  const lbl = document.getElementById(inputId + '-label');
+  if (!inp || !lbl) return;
+  lbl.textContent = inp.value ? formatShortDDMMYYYY(inp.value) : '—';
+}
+window.syncUnifiedDateLabel = syncUnifiedDateLabel;
+
+function _positionUnifiedMenu(menu, btn, preferWidth) {
+  const rect = btn.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const w = Math.min(preferWidth || Math.max(rect.width, 180), vw - 16);
+  let left = rect.left;
+  if (left + w > vw - 8) left = vw - 8 - w;
+  if (left < 8) left = 8;
+  menu.style.width = w + 'px';
+  menu.style.left = left + 'px';
+  let top = rect.bottom + 6;
+  document.body.appendChild(menu);
+  const h = menu.offsetHeight;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, rect.top - 6 - h);
+  menu.style.top = top + 'px';
+  const chev = btn.querySelector('svg, i[data-lucide="chevron-down"]');
+  if (chev) chev.style.transform = 'rotate(180deg)';
+}
+
+function toggleUnifiedSelectDropdown(selectId, btnId, ev) {
+  if (ev) ev.stopPropagation();
+  const sel = document.getElementById(selectId);
+  const btn = document.getElementById(btnId);
+  if (!sel || !btn) return;
+  const key = 'sel:' + selectId;
+  if (_unifiedOpenKey === key) { closeUnifiedPickerMenu(); return; }
+  closeUnifiedPickerMenu();
+  _unifiedOpenKey = key;
+  const menu = document.createElement('div');
+  menu.id = 'sd-unified-floating-menu';
+  menu.className = 'sd-unified-menu bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 flex flex-col gap-0.5 font-sans animate-fade-in';
+  menu.style.cssText = 'position:fixed;z-index:99999;max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch;';
+  menu.addEventListener('click', e => e.stopPropagation());
+  menu.innerHTML = Array.from(sel.options).map((o, i) => {
+    const isSel = i === sel.selectedIndex;
+    const cls = isSel
+      ? 'text-white bg-orange-500/20 border border-orange-500/45 font-bold'
+      : 'text-slate-300 border border-transparent hover:bg-white/10 font-semibold';
+    return `<button type="button" data-idx="${i}" class="w-full px-2.5 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition active:scale-[0.98] ${cls}"><span class="truncate">${o.textContent.trim()}</span>${isSel ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>' : ''}</button>`;
+  }).join('');
+  menu.querySelectorAll('button[data-idx]').forEach(b => {
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      sel.selectedIndex = parseInt(b.getAttribute('data-idx'), 10);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      syncUnifiedSelectLabel(selectId);
+      closeUnifiedPickerMenu();
+    });
+  });
+  _positionUnifiedMenu(menu, btn, Math.max(btn.getBoundingClientRect().width, 190));
+  if (window.lucide) window.lucide.createIcons();
+}
+window.toggleUnifiedSelectDropdown = toggleUnifiedSelectDropdown;
+
+let _unifiedDateState = { inputId: null, btnId: null, y: 2026, m: 12 };
+
+function renderUnifiedDateMenu() {
+  const menu = document.getElementById('sd-unified-floating-menu');
+  const inp = document.getElementById(_unifiedDateState.inputId);
+  if (!menu || !inp) return;
+  const khmerMonths = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+  const y = _unifiedDateState.y, m = _unifiedDateState.m;
+  const todayIso = getLocalIsoDate(new Date());
+  const selIso = inp.value || '';
+  const first = new Date(y, m - 1, 1).getDay();
+  const dim = new Date(y, m, 0).getDate();
+  let days = '';
+  for (let i = 0; i < first; i++) days += '<div class="h-8"></div>';
+  for (let d = 1; d <= dim; d++) {
+    const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    let cls = 'h-8 rounded-full flex items-center justify-center text-xs font-semibold cursor-pointer active:scale-95 transition ';
+    if (iso === selIso) cls += 'bg-orange-500 text-white font-bold shadow-md shadow-orange-500/30';
+    else if (iso === todayIso) cls += 'border border-orange-500/60 text-orange-400 hover:bg-orange-500/20';
+    else cls += 'text-slate-200 hover:bg-white/10';
+    days += `<button type="button" data-iso="${iso}" class="${cls}" ${iso === selIso ? 'style="color:#FFFFFF !important;"' : ''}>${d}</button>`;
+  }
+  menu.innerHTML = `
+    <div class="flex items-center justify-between pb-2 border-b border-white/10">
+      <button type="button" data-nav="-1" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition active:scale-90"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+      <span class="text-xs font-bold text-white tracking-wide font-sans">${khmerMonths[m - 1]} ${y}</span>
+      <button type="button" data-nav="1" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition active:scale-90"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+    </div>
+    <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-semibold pt-2"><span>អា</span><span>ច</span><span>អ</span><span>ព</span><span>ព្រ</span><span>សុ</span><span>ស</span></div>
+    <div class="grid grid-cols-7 gap-1 text-center pt-1">${days}</div>`;
+  menu.querySelectorAll('button[data-nav]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    _unifiedDateState.m += parseInt(b.getAttribute('data-nav'), 10);
+    if (_unifiedDateState.m < 1) { _unifiedDateState.m = 12; _unifiedDateState.y--; }
+    if (_unifiedDateState.m > 12) { _unifiedDateState.m = 1; _unifiedDateState.y++; }
+    renderUnifiedDateMenu();
+  }));
+  menu.querySelectorAll('button[data-iso]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    inp.value = b.getAttribute('data-iso');
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+    syncUnifiedDateLabel(_unifiedDateState.inputId);
+    closeUnifiedPickerMenu();
+  }));
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function toggleUnifiedDateDropdown(inputId, btnId, ev) {
+  if (ev) ev.stopPropagation();
+  const inp = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  if (!inp || !btn) return;
+  const key = 'date:' + inputId;
+  if (_unifiedOpenKey === key) { closeUnifiedPickerMenu(); return; }
+  closeUnifiedPickerMenu();
+  _unifiedOpenKey = key;
+  const base = (inp.value && inp.value.includes('-')) ? inp.value : getLocalIsoDate(new Date());
+  const p = base.split('-');
+  _unifiedDateState = { inputId, btnId, y: parseInt(p[0], 10), m: parseInt(p[1], 10) };
+  const menu = document.createElement('div');
+  menu.id = 'sd-unified-floating-menu';
+  menu.className = 'sd-unified-menu bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 flex flex-col gap-1 font-sans animate-fade-in';
+  menu.style.cssText = 'position:fixed;z-index:99999;';
+  menu.addEventListener('click', e => e.stopPropagation());
+  document.body.appendChild(menu);
+  renderUnifiedDateMenu();
+  _positionUnifiedMenu(menu, btn, 288);
+}
+window.toggleUnifiedDateDropdown = toggleUnifiedDateDropdown;
+
+document.addEventListener('click', () => closeUnifiedPickerMenu());
+
+setInterval(() => {
+  UNIFIED_SELECT_IDS.forEach(syncUnifiedSelectLabel);
+  UNIFIED_DATE_IDS.forEach(syncUnifiedDateLabel);
+}, 400);
+
+function buildCalendarQuickShortcutsHTML({ isTodayActive, isYesterdayActive, onTodayClick, onYesterdayClick, activeCls = 'bg-orange-500 text-white font-bold', inactiveCls = 'bg-white/5 text-slate-300 hover:bg-white/10', wrapCls = 'pb-2 border-b border-white/10' }) {
+  return `
+    <div class="grid grid-cols-2 gap-1.5 ${wrapCls}">
+      <button type="button" onclick="${onTodayClick}"
+              class="py-1.5 px-2 rounded-xl text-[11px] font-semibold transition active:scale-95 flex items-center justify-center gap-1.5 ${isTodayActive ? activeCls : inactiveCls}">
+        <i data-lucide="sun" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>ថ្ងៃនេះ</span>
+      </button>
+      <button type="button" onclick="${onYesterdayClick}"
+              class="py-1.5 px-2 rounded-xl text-[11px] font-semibold transition active:scale-95 flex items-center justify-center gap-1.5 ${isYesterdayActive ? activeCls : inactiveCls}">
+        <i data-lucide="moon" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>ម្សិលមិញ</span>
+      </button>
+    </div>
+  `;
 }
 
 function renderMiniCalendar() {
@@ -3230,7 +3600,8 @@ function renderMiniCalendar() {
     const monthStr = String(calendarViewMonth).padStart(2, '0');
     const thisDateIso = `${calendarViewYear}-${monthStr}-${dayStr}`;
 
-    const isSelected = thisDateIso === selectedIso;
+    const isTodayMode = (appState.periodFilter || 'today') === 'today';
+    const isSelected = isTodayMode && thisDateIso === selectedIso;
     const isToday = thisDateIso === realTodayIso;
 
     let cellClasses = 'h-8 rounded-full flex items-center justify-center text-xs font-semibold cursor-pointer active:scale-95 transition ';
@@ -3250,6 +3621,7 @@ function renderMiniCalendar() {
     `;
   }
 
+  const isTodayModeActive = (appState.periodFilter || 'today') === 'today';
   menu.innerHTML = `
     <!-- iPhone Header: Month Year + Prev/Next Arrow Buttons -->
     <div class="flex items-center justify-between pb-2 border-b border-white/10">
@@ -3269,18 +3641,12 @@ function renderMiniCalendar() {
     </div>
 
     <!-- Quick Pick Shortcuts (Today / Yesterday) -->
-    <div class="grid grid-cols-2 gap-1.5 pb-2 border-b border-white/10">
-      <button onclick="selectDayFilter('today', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${appState.daySubFilter !== 'yesterday' && appState.daySubFilter !== 'specific' ? 'bg-orange-500 text-white font-bold' : 'bg-white/5 text-slate-300 hover:bg-white/10'}"
-              ${appState.daySubFilter !== 'yesterday' && appState.daySubFilter !== 'specific' ? 'style="color: #FFFFFF !important;"' : ''}>
-        ☀️ ថ្ងៃនេះ
-      </button>
-      <button onclick="selectDayFilter('yesterday', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${appState.daySubFilter === 'yesterday' ? 'bg-orange-500 text-white font-bold' : 'bg-white/5 text-slate-300 hover:bg-white/10'}"
-              ${appState.daySubFilter === 'yesterday' ? 'style="color: #FFFFFF !important;"' : ''}>
-        🌙 ម្សិលមិញ
-      </button>
-    </div>
+    ${buildCalendarQuickShortcutsHTML({
+      isTodayActive: isTodayModeActive && appState.daySubFilter !== 'yesterday' && appState.daySubFilter !== 'specific',
+      isYesterdayActive: isTodayModeActive && appState.daySubFilter === 'yesterday',
+      onTodayClick: "selectDayFilter('today', event)",
+      onYesterdayClick: "selectDayFilter('yesterday', event)"
+    })}
 
     <!-- Weekday Headers (Su, Mo, Tu, We, Th, Fr, Sa) -->
     <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
@@ -3360,11 +3726,8 @@ function selectDayFilter(subMode, event) {
     if (yearLabelEl) yearLabelEl.textContent = 'ឆ្នាំ';
   } else {
     // Update Day Pill Label for yesterday
-    const now = new Date();
-    now.setDate(now.getDate() - 1);
-    const yDay = String(now.getDate()).padStart(2, '0');
     const labelEl = document.getElementById('day-pill-label');
-    if (labelEl) labelEl.textContent = `ថ្ងៃទី ${yDay}`;
+    if (labelEl) labelEl.textContent = appState.language === 'en' ? 'Yesterday' : 'ម្សិលមិញ';
   }
 
   setPeriodFilter('today');
@@ -3389,54 +3752,100 @@ function navigateMonthPickerYear(delta, event) {
   renderMonthDropdownMenu();
 }
 
-function renderMonthDropdownMenu() {
-  const menu = document.getElementById('month-dropdown-menu');
-  if (!menu) return;
-
-  const isKm = appState.language === 'km';
+function buildStandardMonthGridHTML({ calYear, onPrevYear, onNextYear, onSelectMonth, isMonthSelected }) {
   const monthsList = [
-    { num: 1, name: 'មករា', en: 'Jan' },
-    { num: 2, name: 'កុម្ភៈ', en: 'Feb' },
-    { num: 3, name: 'មីនា', en: 'Mar' },
-    { num: 4, name: 'មេសា', en: 'Apr' },
-    { num: 5, name: 'ឧសភា', en: 'May' },
-    { num: 6, name: 'មិថុនា', en: 'Jun' },
-    { num: 7, name: 'កក្កដា', en: 'Jul' },
-    { num: 8, name: 'សីហា', en: 'Aug' },
-    { num: 9, name: 'កញ្ញា', en: 'Sep' },
-    { num: 10, name: 'តុលា', en: 'Oct' },
-    { num: 11, name: 'វិច្ឆិកា', en: 'Nov' },
-    { num: 12, name: 'ធ្នូ', en: 'Dec' }
+    { num: 1, name: 'មករា' },
+    { num: 2, name: 'កុម្ភៈ' },
+    { num: 3, name: 'មីនា' },
+    { num: 4, name: 'មេសា' },
+    { num: 5, name: 'ឧសភា' },
+    { num: 6, name: 'មិថុនា' },
+    { num: 7, name: 'កក្កដា' },
+    { num: 8, name: 'សីហា' },
+    { num: 9, name: 'កញ្ញា' },
+    { num: 10, name: 'តុលា' },
+    { num: 11, name: 'វិច្ឆិកា' },
+    { num: 12, name: 'ធ្នូ' }
   ];
-
   const now = new Date();
-  const currentMonthNum = now.getMonth() + 1;
-  const activeMonthNum = appState.selectedMonthKey 
-    ? parseInt(appState.selectedMonthKey.split('-')[1], 10) 
-    : currentMonthNum;
+  const realCurYear = now.getFullYear();
+  const realCurMonth = now.getMonth() + 1;
+
+  const activeCls = 'text-white bg-orange-500/20 border border-orange-500/45 font-bold shadow-sm';
+  const currentOutlineCls = 'border border-orange-500/55 text-orange-400 hover:bg-orange-500/15 font-bold';
+  const inactiveCls = 'text-slate-300 border border-transparent hover:bg-white/10 font-semibold';
 
   const yearHeader = `
-    <div class="flex items-center justify-between pb-2 mb-1.5 border-b border-white/10 px-1">
-      <button type="button" onclick="navigateMonthPickerYear(-1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំមុន">
+    <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10 px-1">
+      <button type="button" onclick="${onPrevYear}"
+              class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white active:scale-90 transition" title="ឆ្នាំមុន">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>
       </button>
-      <span class="text-xs font-bold font-mono text-white">ឆ្នាំ ${monthPickerYear}</span>
-      <button type="button" onclick="navigateMonthPickerYear(1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំបន្ទាប់">
+      <span class="text-xs font-bold font-mono text-white tracking-wide">ឆ្នាំ ${calYear}</span>
+      <button type="button" onclick="${onNextYear}"
+              class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white active:scale-90 transition" title="ឆ្នាំបន្ទាប់">
         <i data-lucide="chevron-right" class="w-4 h-4"></i>
       </button>
     </div>
   `;
 
-  menu.innerHTML = yearHeader + monthsList.map(m => {
-    const isSelected = m.num === activeMonthNum && String(monthPickerYear) === (appState.selectedMonthKey ? appState.selectedMonthKey.split('-')[0] : String(now.getFullYear()));
+  const gridHtml = monthsList.map(m => {
+    const selected = isMonthSelected(m.num);
+    const isCurrentReal = !selected && Number(calYear) === realCurYear && m.num === realCurMonth;
+    const numStr = String(m.num).padStart(2, '0');
+    const stateCls = selected ? activeCls : (isCurrentReal ? currentOutlineCls : inactiveCls);
     return `
-      <button onclick="selectMonthFilter(${m.num}, '${m.name}', event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-orange-500/20 border border-orange-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>${String(m.num).padStart(2, '0')} ${m.name} (${m.en})</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400"></i>' : ''}
+      <button type="button" onclick="${onSelectMonth(m.num, m.name)}"
+              class="py-2 px-1 rounded-xl text-center text-[11.5px] leading-tight transition active:scale-95 flex flex-col items-center justify-center gap-0.5 ${stateCls}">
+        <span class="font-mono text-[10.5px] leading-tight opacity-75">${numStr}</span>
+        <span class="truncate max-w-full leading-tight">${m.name}</span>
       </button>
     `;
   }).join('');
+
+  return `${yearHeader}<div class="grid grid-cols-3 gap-1">${gridHtml}</div>`;
+}
+
+function buildStandardYearListHTML({ isYearSelected, onSelectYear }) {
+  const realCurYear = (new Date()).getFullYear();
+  const years = [2027, 2026, 2025];
+  return years.map(y => {
+    const selected = isYearSelected(y);
+    const isCurrentReal = !selected && y === realCurYear;
+    const cls = selected
+      ? 'text-white bg-orange-500/20 border border-orange-500/45 font-bold'
+      : (isCurrentReal
+          ? 'border border-orange-500/55 text-orange-400 hover:bg-orange-500/15 font-bold'
+          : 'text-slate-300 border border-transparent hover:bg-white/10 font-semibold');
+    return `
+      <button type="button" onclick="${onSelectYear(y)}"
+              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between transition ${cls}">
+        <span>ឆ្នាំ ${y}</span>
+        ${selected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>' : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+function renderMonthDropdownMenu() {
+  const menu = document.getElementById('month-dropdown-menu');
+  if (!menu) return;
+
+  const now = new Date();
+  const currentMonthNum = now.getMonth() + 1;
+  const activeMonthNum = appState.selectedMonthKey
+    ? parseInt(appState.selectedMonthKey.split('-')[1], 10)
+    : currentMonthNum;
+  const activeYearStr = appState.selectedMonthKey ? appState.selectedMonthKey.split('-')[0] : String(now.getFullYear());
+
+  menu.innerHTML = buildStandardMonthGridHTML({
+    calYear: monthPickerYear,
+    onPrevYear: 'navigateMonthPickerYear(-1, event)',
+    onNextYear: 'navigateMonthPickerYear(1, event)',
+    onSelectMonth: (num, name) => `selectMonthFilter(${num}, '${name}', event)`,
+    isMonthSelected: (num) => appState.periodFilter === 'month' && num === activeMonthNum && String(monthPickerYear) === activeYearStr,
+    accent: 'orange'
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -3452,7 +3861,7 @@ function selectMonthFilter(mNum, mKhmer, event) {
   
   const labelEl = document.getElementById('month-pill-label');
   if (labelEl) {
-    labelEl.textContent = `(${paddedMonth}/${yr})`;
+    labelEl.textContent = `ខែ ${paddedMonth}`;
   }
 
   setPeriodFilter('month');
@@ -3474,20 +3883,12 @@ function renderYearDropdownMenu() {
   if (!menu) return;
 
   const currentYear = (new Date()).getFullYear();
-  // Include 2027, 2026, 2025 as requested
-  const years = [2027, 2026, 2025];
   const activeYear = appState.selectedYear || currentYear;
 
-  menu.innerHTML = years.map(y => {
-    const isSelected = y === activeYear;
-    return `
-      <button onclick="selectYearFilter(${y}, event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-orange-500/20 border border-orange-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>ឆ្នាំ ${y}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
+  menu.innerHTML = buildStandardYearListHTML({
+    isYearSelected: (y) => appState.periodFilter === 'year' && y === Number(activeYear),
+    onSelectYear: (y) => `selectYearFilter(${y}, event)`
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -3500,10 +3901,208 @@ function selectYearFilter(y, event) {
   
   const labelEl = document.getElementById('year-pill-label');
   if (labelEl) {
-    labelEl.textContent = `${y}`;
+    labelEl.textContent = `ឆ្នាំ ${y}`;
   }
 
   setPeriodFilter('year');
+}
+
+let customRangeCalState = {
+  calYear: (new Date()).getFullYear(),
+  calMonth: (new Date()).getMonth() + 1,
+  draftStart: '',
+  draftEnd: '',
+  step: 'start'
+};
+
+function formatShortDDMMYYYY(iso) {
+  if (!iso || !iso.includes('-')) return '—';
+  const p = iso.split('-');
+  return `${p[2]}/${p[1]}/${p[0]}`;
+}
+
+function toggleCustomDateDropdown(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('custom-dropdown-menu');
+  if (!menu) return;
+  const wasHidden = menu.classList.contains('hidden');
+  closeAllFilterDropdowns('custom');
+  if (wasHidden) {
+    const nowIso = getLocalIsoDate(new Date());
+    customRangeCalState.draftStart = appState.customStartDate || nowIso;
+    customRangeCalState.draftEnd = appState.customEndDate || customRangeCalState.draftStart;
+    const anchor = customRangeCalState.draftEnd || customRangeCalState.draftStart || nowIso;
+    const parts = anchor.split('-');
+    customRangeCalState.calYear = parseInt(parts[0], 10);
+    customRangeCalState.calMonth = parseInt(parts[1], 10);
+    customRangeCalState.step = 'start';
+    renderCustomRangeCalendar();
+    menu.classList.remove('hidden');
+  } else {
+    menu.classList.add('hidden');
+  }
+  updateFilterBackdrop();
+}
+window.toggleCustomDateDropdown = toggleCustomDateDropdown;
+
+function setCustomRangeStep(step, event) {
+  if (event) event.stopPropagation();
+  customRangeCalState.step = step;
+  if (step === 'start' && customRangeCalState.draftStart) {
+    const p = customRangeCalState.draftStart.split('-');
+    customRangeCalState.calYear = parseInt(p[0], 10);
+    customRangeCalState.calMonth = parseInt(p[1], 10);
+  } else if (step === 'end' && customRangeCalState.draftEnd) {
+    const p = customRangeCalState.draftEnd.split('-');
+    customRangeCalState.calYear = parseInt(p[0], 10);
+    customRangeCalState.calMonth = parseInt(p[1], 10);
+  }
+  renderCustomRangeCalendar();
+}
+window.setCustomRangeStep = setCustomRangeStep;
+
+function navigateCustomCalendarMonth(delta, event) {
+  if (event) event.stopPropagation();
+  customRangeCalState.calMonth += delta;
+  if (customRangeCalState.calMonth < 1) {
+    customRangeCalState.calMonth = 12;
+    customRangeCalState.calYear--;
+  } else if (customRangeCalState.calMonth > 12) {
+    customRangeCalState.calMonth = 1;
+    customRangeCalState.calYear++;
+  }
+  renderCustomRangeCalendar();
+}
+window.navigateCustomCalendarMonth = navigateCustomCalendarMonth;
+
+function selectCustomRangeDay(isoDate, event) {
+  if (event) event.stopPropagation();
+  if (customRangeCalState.step === 'start' || !customRangeCalState.draftStart) {
+    customRangeCalState.draftStart = isoDate;
+    customRangeCalState.draftEnd = '';
+    customRangeCalState.step = 'end';
+  } else {
+    if (isoDate < customRangeCalState.draftStart) {
+      customRangeCalState.draftEnd = customRangeCalState.draftStart;
+      customRangeCalState.draftStart = isoDate;
+    } else {
+      customRangeCalState.draftEnd = isoDate;
+    }
+    customRangeCalState.step = 'start';
+  }
+  renderCustomRangeCalendar();
+}
+window.selectCustomRangeDay = selectCustomRangeDay;
+
+function renderCustomRangeCalendar() {
+  const menu = document.getElementById('custom-dropdown-menu');
+  if (!menu) return;
+
+  const isEn = appState.language === 'en';
+  const isCustomActive = appState.periodFilter === 'custom';
+  const khmerMonths = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+  const y = customRangeCalState.calYear;
+  const m = customRangeCalState.calMonth;
+  const monthTitle = `${khmerMonths[m - 1]} ${y}`;
+
+  const realTodayIso = getLocalIsoDate(new Date());
+  const sIso = customRangeCalState.draftStart;
+  const eIso = customRangeCalState.draftEnd;
+  const step = customRangeCalState.step;
+
+  const firstDayOfWeek = new Date(y, m - 1, 1).getDay();
+  const daysInMonth = new Date(y, m, 0).getDate();
+
+  let daysGridHtml = '';
+  for (let i = 0; i < firstDayOfWeek; i++) {
+    daysGridHtml += `<div class="h-8"></div>`;
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dayStr = String(day).padStart(2, '0');
+    const monthStr = String(m).padStart(2, '0');
+    const thisIso = `${y}-${monthStr}-${dayStr}`;
+
+    const isStart = sIso && thisIso === sIso;
+    const isEnd = eIso && thisIso === eIso;
+    const isInRange = sIso && eIso && thisIso > sIso && thisIso < eIso;
+    const isToday = thisIso === realTodayIso;
+
+    let cellClasses = 'h-8 flex items-center justify-center text-xs font-semibold cursor-pointer active:scale-95 transition ';
+    if (isStart || isEnd) {
+      cellClasses += 'rounded-full bg-orange-500 text-white font-bold shadow-md shadow-orange-500/30';
+    } else if (isInRange) {
+      cellClasses += 'rounded-lg bg-orange-500/20 text-orange-300 font-bold custom-range-mid';
+    } else if (isToday) {
+      cellClasses += 'rounded-full border border-orange-500/60 text-orange-400 hover:bg-orange-500/20';
+    } else {
+      cellClasses += 'rounded-full text-slate-200 hover:bg-white/10';
+    }
+
+    daysGridHtml += `
+      <button type="button" onclick="selectCustomRangeDay('${thisIso}', event)"
+              class="${cellClasses}" ${(isStart || isEnd) ? 'style="color: #FFFFFF !important;"' : ''}>
+        ${day}
+      </button>
+    `;
+  }
+
+  const startDisp = sIso ? formatShortDDMMYYYY(sIso) : (isEn ? 'Select...' : 'រើសថ្ងៃ...');
+  const endDisp = eIso ? formatShortDDMMYYYY(eIso) : (isEn ? 'Pick end...' : 'រើសថ្ងៃបញ្ចប់...');
+
+  menu.innerHTML = `
+    <!-- Range Endpoint Chips (Tap either box to adjust Start or End) -->
+    <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 pb-2 border-b border-white/10">
+      <button type="button" onclick="setCustomRangeStep('start', event)"
+              class="custom-range-chip px-2 py-1.5 rounded-xl text-left transition border ${step === 'start' ? 'custom-range-chip-active bg-orange-500/15 border-orange-500/60' : 'bg-white/5 border-white/10'}">
+        <span class="block text-[9.5px] font-semibold leading-tight ${step === 'start' ? 'text-orange-400' : 'text-slate-400'}">${isEn ? 'From' : 'ចាប់ពីថ្ងៃទី'}</span>
+        <span class="block text-[11px] font-bold font-mono text-white leading-tight mt-0.5 truncate">${startDisp}</span>
+      </button>
+      <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+      <button type="button" onclick="setCustomRangeStep('end', event)"
+              class="custom-range-chip px-2 py-1.5 rounded-xl text-left transition border ${step === 'end' ? 'custom-range-chip-active bg-orange-500/15 border-orange-500/60' : 'bg-white/5 border-white/10'}">
+        <span class="block text-[9.5px] font-semibold leading-tight ${step === 'end' ? 'text-orange-400' : 'text-slate-400'}">${isEn ? 'To' : 'ដល់ថ្ងៃទី'}</span>
+        <span class="block text-[11px] font-bold font-mono ${eIso ? 'text-white' : 'text-orange-300'} leading-tight mt-0.5 truncate">${endDisp}</span>
+      </button>
+    </div>
+
+    <!-- Month Navigation Header (Matches Day Calendar 100%) -->
+    <div class="flex items-center justify-between pb-2 border-b border-white/10">
+      <button type="button" onclick="navigateCustomCalendarMonth(-1, event)"
+              class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition active:scale-90">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+      <span class="text-xs font-bold text-white tracking-wide font-sans">${monthTitle}</span>
+      <button type="button" onclick="navigateCustomCalendarMonth(1, event)"
+              class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition active:scale-90">
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Weekday Headers -->
+    <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+      <span>អា</span><span>ច</span><span>អ</span><span>ព</span><span>ព្រ</span><span>សុ</span><span>ស</span>
+    </div>
+
+    <!-- Calendar Days Grid -->
+    <div class="grid grid-cols-7 gap-1 text-center">
+      ${daysGridHtml}
+    </div>
+
+    <!-- Bottom Action Buttons -->
+    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+      <button id="custom-date-cancel-btn" type="button" onclick="cancelCustomDateFilter(event)"
+              class="h-8 rounded-xl bg-white/5 hover:bg-white/15 active:scale-95 text-slate-300 hover:text-white text-xs font-bold transition">
+        ${isCustomActive ? (isEn ? 'Reset' : 'កំណត់ដើម') : (isEn ? 'Cancel' : 'បោះបង់')}
+      </button>
+      <button id="custom-date-submit-btn" type="button" onclick="applyCustomRangeFilter(event)"
+              class="h-8 rounded-xl accent-solid-btn text-white font-bold text-xs transition active:scale-95 shadow-md">
+        ${isEn ? 'Apply' : 'យល់ព្រម'}
+      </button>
+    </div>
+  `;
+
+  if (window.lucide) window.lucide.createIcons();
 }
 
 function closeAllFilterDropdowns(except = '') {
@@ -3519,6 +4118,10 @@ function closeAllFilterDropdowns(except = '') {
     const yearMenu = document.getElementById('year-dropdown-menu');
     if (yearMenu) yearMenu.classList.add('hidden');
   }
+  if (except !== 'custom') {
+    const customMenu = document.getElementById('custom-dropdown-menu');
+    if (customMenu) customMenu.classList.add('hidden');
+  }
   updateFilterBackdrop();
 }
 
@@ -3530,13 +4133,17 @@ document.addEventListener('click', (e) => {
   const monthBtn = document.getElementById('filter-btn-month');
   const yearMenu = document.getElementById('year-dropdown-menu');
   const yearBtn = document.getElementById('filter-btn-year');
+  const customMenu = document.getElementById('custom-dropdown-menu');
+  const customBtn = document.getElementById('filter-btn-custom');
 
   const clickedInside = (dayMenu && dayMenu.contains(e.target)) ||
                         (dayBtn && dayBtn.contains(e.target)) ||
                         (monthMenu && monthMenu.contains(e.target)) ||
                         (monthBtn && monthBtn.contains(e.target)) ||
                         (yearMenu && yearMenu.contains(e.target)) ||
-                        (yearBtn && yearBtn.contains(e.target));
+                        (yearBtn && yearBtn.contains(e.target)) ||
+                        (customMenu && customMenu.contains(e.target)) ||
+                        (customBtn && customBtn.contains(e.target));
 
   if (!clickedInside) {
     closeAllFilterDropdowns();
@@ -3577,58 +4184,24 @@ function setPeriodFilter(mode) {
   const customBtn = document.getElementById('filter-btn-custom');
   if (customBtn) {
     if (mode === 'custom') {
-      customBtn.className = 'flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn accent-solid-btn shadow-md';
+      customBtn.className = 'w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn accent-solid-btn shadow-md flex items-center justify-center gap-1';
     } else {
-      customBtn.className = 'flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white';
-    }
-  }
-
-  const pillsBar = document.getElementById('filter-pills-bar');
-  const customContainer = document.getElementById('custom-date-container');
-  if (pillsBar && customContainer) {
-    if (mode === 'custom') {
-      pillsBar.classList.add('hidden');
-      customContainer.classList.remove('hidden');
-      handleCustomDateInputChange();
-    } else {
-      pillsBar.classList.remove('hidden');
-      customContainer.classList.add('hidden');
-    }
-  } else if (customContainer) {
-    if (mode === 'custom') {
-      customContainer.classList.remove('hidden');
-      handleCustomDateInputChange();
-    } else {
-      customContainer.classList.add('hidden');
+      customBtn.className = 'w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1';
     }
   }
 
   renderCurrentView();
 }
 
-function handleCustomDateInputChange() {
-  const startEl = document.getElementById('custom-start-date');
-  const endEl = document.getElementById('custom-end-date');
-  const submitBtn = document.getElementById('custom-date-submit-btn');
-  if (!submitBtn) return;
-  const start = startEl ? startEl.value : '';
-  const end = endEl ? endEl.value : '';
-  if (start && end) {
-    submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
-    submitBtn.classList.add('opacity-100', 'cursor-pointer');
-  } else {
-    submitBtn.classList.remove('opacity-100', 'cursor-pointer');
-    submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
-  }
-}
+function handleCustomDateInputChange() {}
 window.handleCustomDateInputChange = handleCustomDateInputChange;
 
 function cancelCustomDateFilter(event) {
   if (event) event.stopPropagation();
-  const startEl = document.getElementById('custom-start-date');
-  const endEl = document.getElementById('custom-end-date');
-  if (startEl) startEl.value = '';
-  if (endEl) endEl.value = '';
+  closeAllFilterDropdowns();
+  if (appState.periodFilter !== 'custom') return;
+  customRangeCalState.draftStart = '';
+  customRangeCalState.draftEnd = '';
   appState.customStartDate = null;
   appState.customEndDate = null;
   setPeriodFilter('today');
@@ -3642,15 +4215,13 @@ window.handleCustomDateAction = handleCustomDateAction;
 
 function applyCustomRangeFilter(event) {
   if (event) event.stopPropagation();
-  const start = document.getElementById('custom-start-date')?.value;
-  const end = document.getElementById('custom-end-date')?.value;
-  if (!start || !end) {
-    handleCustomDateInputChange();
-    return;
-  }
-  appState.customStartDate = start;
-  appState.customEndDate = end;
-  renderCurrentView();
+  const start = customRangeCalState.draftStart;
+  const end = customRangeCalState.draftEnd || start;
+  if (!start) return;
+  appState.customStartDate = start <= end ? start : end;
+  appState.customEndDate = start <= end ? end : start;
+  closeAllFilterDropdowns();
+  setPeriodFilter('custom');
 }
 
 function renderCurrentView() {
@@ -4834,17 +5405,17 @@ function renderExecMiniCalendar() {
 
     let cellClasses = 'relative h-8 rounded-full flex flex-col items-center justify-center text-xs font-semibold cursor-pointer active:scale-95 transition ';
     if (isSelected) {
-      cellClasses += 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/30';
+      cellClasses += 'bg-orange-500 text-white font-bold shadow-md shadow-orange-500/30';
     } else if (isToday) {
-      cellClasses += 'border border-amber-500/60 text-amber-400 hover:bg-amber-500/20';
+      cellClasses += 'border border-orange-500/60 text-orange-400 hover:bg-orange-500/20';
     } else {
       cellClasses += 'text-slate-200 hover:bg-white/10';
     }
 
     daysGridHtml += `
-      <button onclick="selectExecCalendarDay('${thisDateIso}', event)" class="${cellClasses}">
+      <button onclick="selectExecCalendarDay('${thisDateIso}', event)" class="${cellClasses}" ${isSelected ? 'style="color: #FFFFFF !important;"' : ''}>
         <span>${day}</span>
-        ${hasSales ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-black' : 'bg-amber-400'} absolute bottom-0.5"></span>` : ''}
+        ${hasSales ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-white' : 'bg-amber-400'} absolute bottom-0.5"></span>` : ''}
       </button>
     `;
   }
@@ -4868,16 +5439,12 @@ function renderExecMiniCalendar() {
     </div>
 
     <!-- Quick Pick Shortcuts (Today / Yesterday) -->
-    <div class="grid grid-cols-2 gap-1.5 pb-2 border-b border-white/10">
-      <button onclick="selectExecQuickDay('today', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${execHierarchyFilterState.mode === 'day' && execHierarchyFilterState.selectedDate === realTodayIso ? 'bg-amber-500 text-black font-bold' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        ☀️ ថ្ងៃនេះ
-      </button>
-      <button onclick="selectExecQuickDay('yesterday', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${execHierarchyFilterState.mode === 'day' && execHierarchyFilterState.selectedDate === getYesterdayIso() ? 'bg-amber-500 text-black font-bold' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        🌙 ម្សិលមិញ
-      </button>
-    </div>
+    ${buildCalendarQuickShortcutsHTML({
+      isTodayActive: execHierarchyFilterState.mode === 'day' && execHierarchyFilterState.selectedDate === realTodayIso,
+      isYesterdayActive: execHierarchyFilterState.mode === 'day' && execHierarchyFilterState.selectedDate === getYesterdayIso(),
+      onTodayClick: "selectExecQuickDay('today', event)",
+      onYesterdayClick: "selectExecQuickDay('yesterday', event)"
+    })}
 
     <!-- Weekday Headers -->
     <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
@@ -4959,49 +5526,20 @@ function renderExecMonthDropdown() {
   const menu = document.getElementById('exec-month-dropdown-menu');
   if (!menu) return;
 
-  const monthsList = [
-    { num: 1, name: 'មករា', en: 'Jan' },
-    { num: 2, name: 'កុម្ភៈ', en: 'Feb' },
-    { num: 3, name: 'មីនា', en: 'Mar' },
-    { num: 4, name: 'មេសា', en: 'Apr' },
-    { num: 5, name: 'ឧសភា', en: 'May' },
-    { num: 6, name: 'មិថុនា', en: 'Jun' },
-    { num: 7, name: 'កក្កដា', en: 'Jul' },
-    { num: 8, name: 'សីហា', en: 'Aug' },
-    { num: 9, name: 'កញ្ញា', en: 'Sep' },
-    { num: 10, name: 'តុលា', en: 'Oct' },
-    { num: 11, name: 'វិច្ឆិកា', en: 'Nov' },
-    { num: 12, name: 'ធ្នូ', en: 'Dec' }
-  ];
-
   const now = new Date();
   const currentMonthNum = now.getMonth() + 1;
   const activeMonthKey = execHierarchyFilterState.selectedMonth || `${execHierarchyFilterState.calYear}-${String(currentMonthNum).padStart(2, '0')}`;
   const activeYearStr = activeMonthKey.split('-')[0];
   const activeMonthNum = parseInt(activeMonthKey.split('-')[1], 10);
 
-  const yearHeader = `
-    <div class="flex items-center justify-between pb-2 mb-1.5 border-b border-white/10 px-1">
-      <button type="button" onclick="navigateExecMonthYear(-1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំមុន">
-        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-      </button>
-      <span class="text-xs font-bold font-mono text-white">ឆ្នាំ ${execHierarchyFilterState.calYear}</span>
-      <button type="button" onclick="navigateExecMonthYear(1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំបន្ទាប់">
-        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-      </button>
-    </div>
-  `;
-
-  menu.innerHTML = yearHeader + monthsList.map(m => {
-    const isSelected = execHierarchyFilterState.mode === 'month' && m.num === activeMonthNum && String(execHierarchyFilterState.calYear) === activeYearStr;
-    return `
-      <button onclick="selectExecMonth(${m.num}, event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-amber-500/20 border border-amber-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>${String(m.num).padStart(2, '0')} ${m.name}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-amber-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
+  menu.innerHTML = buildStandardMonthGridHTML({
+    calYear: execHierarchyFilterState.calYear,
+    onPrevYear: 'navigateExecMonthYear(-1, event)',
+    onNextYear: 'navigateExecMonthYear(1, event)',
+    onSelectMonth: (num) => `selectExecMonth(${num}, event)`,
+    isMonthSelected: (num) => execHierarchyFilterState.mode === 'month' && num === activeMonthNum && String(execHierarchyFilterState.calYear) === activeYearStr,
+    accent: 'amber'
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -5046,19 +5584,12 @@ function renderExecYearDropdown() {
   if (!menu) return;
 
   const currentYear = (new Date()).getFullYear();
-  const years = [2027, 2026, 2025];
   const activeYear = execHierarchyFilterState.selectedYear ? parseInt(execHierarchyFilterState.selectedYear, 10) : currentYear;
 
-  menu.innerHTML = years.map(y => {
-    const isSelected = execHierarchyFilterState.mode === 'year' && y === activeYear;
-    return `
-      <button type="button" onclick="selectExecYear(${y}, event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-amber-500/20 border border-amber-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>ឆ្នាំ ${y}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-amber-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
+  menu.innerHTML = buildStandardYearListHTML({
+    isYearSelected: (y) => execHierarchyFilterState.mode === 'year' && y === activeYear,
+    onSelectYear: (y) => `selectExecYear(${y}, event)`
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -5440,9 +5971,7 @@ function renderExecutiveHierarchyDateFilterBar() {
   let dayLabel = 'ថ្ងៃទី';
   if (mode === 'day') {
     const selectedDay = execHierarchyFilterState.selectedDate || currentIsoDay;
-    if (selectedDay === currentIsoDay) {
-      dayLabel = 'ថ្ងៃនេះ';
-    } else if (selectedDay === getYesterdayIso()) {
+    if (selectedDay === getYesterdayIso()) {
       dayLabel = 'ម្សិលមិញ';
     } else {
       const parts = selectedDay.split('-');
@@ -5450,13 +5979,11 @@ function renderExecutiveHierarchyDateFilterBar() {
     }
   }
 
-  const khmerMonths = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
   let monthLabel = 'ខែ';
   if (mode === 'month') {
     const mKey = execHierarchyFilterState.selectedMonth || currentIsoMonth;
     const parts = mKey.split('-');
-    const mIndex = parseInt(parts[1], 10) - 1;
-    monthLabel = `ខែ ${khmerMonths[mIndex] || parts[1]}`;
+    monthLabel = `ខែ ${parts[1]}`;
   }
 
   let yearLabel = 'ឆ្នាំ';
@@ -5469,51 +5996,51 @@ function renderExecutiveHierarchyDateFilterBar() {
   const inactiveBtnClasses = 'text-slate-400 hover:text-white';
 
   container.innerHTML = `
-    <div class="flex items-center gap-1 bg-black/40 p-1 rounded-2xl border border-white/5 w-full relative">
+    <div class="date-filter-pills-track flex items-center gap-1 bg-[#050B14] p-1 rounded-2xl border border-white/5 w-full relative">
       <!-- 1. Day Pill -->
       <div class="relative flex-1">
         <button onclick="toggleExecDayDropdown(event)" id="exec-filter-btn-day" 
-                class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 ${mode === 'day' ? activeBtnClasses : inactiveBtnClasses}">
-          <span id="exec-day-pill-label">${dayLabel}</span>
-          <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 whitespace-nowrap ${mode === 'day' ? activeBtnClasses : inactiveBtnClasses}">
+          <span id="exec-day-pill-label" class="truncate">${dayLabel}</span>
+          <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
         </button>
 
         <div id="exec-day-dropdown-menu" 
-             class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans ring-1 ring-white/10 animate-fade-in">
+             class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
         </div>
       </div>
 
       <!-- 2. Month Pill -->
       <div class="relative flex-1">
         <button onclick="toggleExecMonthDropdown(event)" id="exec-filter-btn-month" 
-                class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 ${mode === 'month' ? activeBtnClasses : inactiveBtnClasses}">
-          <span id="exec-month-pill-label">${monthLabel}</span>
-          <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 whitespace-nowrap ${mode === 'month' ? activeBtnClasses : inactiveBtnClasses}">
+          <span id="exec-month-pill-label" class="truncate">${monthLabel}</span>
+          <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
         </button>
 
         <div id="exec-month-dropdown-menu" 
-             class="hidden absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-2 w-48 bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans ring-1 ring-white/10 animate-fade-in">
+             class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3 z-50 font-sans animate-fade-in">
         </div>
       </div>
 
       <!-- 3. Year Pill -->
       <div class="relative flex-1">
         <button onclick="toggleExecYearDropdown(event)" id="exec-filter-btn-year" 
-                class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 ${mode === 'year' ? activeBtnClasses : inactiveBtnClasses}">
-          <span id="exec-year-pill-label">${yearLabel}</span>
-          <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 whitespace-nowrap ${mode === 'year' ? activeBtnClasses : inactiveBtnClasses}">
+          <span id="exec-year-pill-label" class="truncate">${yearLabel}</span>
+          <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
         </button>
 
         <div id="exec-year-dropdown-menu" 
-             class="hidden absolute top-full right-0 mt-2 w-36 bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans ring-1 ring-white/10 animate-fade-in">
+             class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-36 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans animate-fade-in">
         </div>
       </div>
 
       <!-- 4. All Period Pill -->
       <button onclick="setExecPeriodFilter('all', null, event)" id="exec-filter-btn-all" 
-              class="flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-0.5 ${mode === 'all' ? activeBtnClasses : inactiveBtnClasses}">
-        <span>ទាំងអស់</span>
-        <i data-lucide="layers" class="w-3 h-3 opacity-80"></i>
+              class="flex-1 py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 whitespace-nowrap ${mode === 'all' ? activeBtnClasses : inactiveBtnClasses}">
+        <span class="truncate">ទាំងអស់</span>
+        <i data-lucide="layers" class="w-3 h-3 opacity-80 shrink-0"></i>
       </button>
     </div>
   `;
@@ -7276,112 +7803,117 @@ function getStickyFilterBarHTML() {
   const isEn = appState.language === 'en';
   const period = appState.periodFilter || 'today';
 
-  // Calculate current label values
-  const now = new Date();
-  const curDay = String(now.getDate()).padStart(2, '0');
-  let dayLabel = appState.daySubFilter === 'yesterday'
-    ? (isEn ? 'Yesterday' : 'ម្សិលមិញ')
-    : (appState.specificDate
-        ? `ថ្ងៃទី ${appState.specificDate.split('-')[2]}`
-        : `ថ្ងៃទី ${curDay}`);
-
-  let monthLabel = appState.selectedMonthKey
-    ? `ខែ ${appState.selectedMonthKey.split('-')[1]}`
-    : (isEn ? 'Month' : 'ខែ');
-
-  let yearLabel = appState.selectedYear
-    ? String(appState.selectedYear)
-    : (isEn ? 'Year' : 'ឆ្នាំ');
-
   const isTodayActive = period === 'today';
   const isMonthActive = period === 'month';
   const isYearActive = period === 'year';
   const isCustomActive = period === 'custom';
 
-  return `
-    <div id="sticky-filter-bar" class="w-full relative z-20 flex flex-col gap-1.5 select-none pt-0">
-      <!-- iOS Subtle Backdrop Blur for Filter Popovers -->
-      <div id="filter-dropdown-backdrop" onclick="closeAllFilterDropdowns()" class="hidden fixed inset-0 z-30 bg-black/25 backdrop-blur-sm transition-opacity duration-200"></div>
+  // Calculate unified pill labels (active shows selected value; inactive shows category label)
+  const now = new Date();
+  const curDay = String(now.getDate()).padStart(2, '0');
+  const curMonth = String(now.getMonth() + 1).padStart(2, '0');
+  const curYear = String(now.getFullYear());
 
-      <!-- 1. Normal Filter Pills Bar -->
-      <div id="filter-pills-bar" class="${isCustomActive ? 'hidden' : 'flex'} items-center gap-1 bg-[#050B14] p-1 rounded-2xl border border-white/5 w-full relative z-40">
+  let dayLabel = isEn ? 'Day' : 'ថ្ងៃទី';
+  if (isTodayActive) {
+    dayLabel = appState.daySubFilter === 'yesterday'
+      ? (isEn ? 'Yesterday' : 'ម្សិលមិញ')
+      : (appState.specificDate
+          ? `ថ្ងៃទី ${appState.specificDate.split('-')[2]}`
+          : `ថ្ងៃទី ${curDay}`);
+  }
+
+  let monthLabel = isEn ? 'Month' : 'ខែ';
+  if (isMonthActive) {
+    const mm = appState.selectedMonthKey ? appState.selectedMonthKey.split('-')[1] : curMonth;
+    monthLabel = isEn ? `M${mm}` : `ខែ ${mm}`;
+  }
+
+  let yearLabel = isEn ? 'Year' : 'ឆ្នាំ';
+  if (isYearActive) {
+    const yr = appState.selectedYear ? String(appState.selectedYear) : curYear;
+    yearLabel = isEn ? yr : `ឆ្នាំ ${yr}`;
+  }
+
+  let customLabel = isEn ? 'Custom' : 'ជ្រើសរើស';
+  if (isCustomActive && appState.customStartDate) {
+    const s = appState.customStartDate.split('-');
+    const e = (appState.customEndDate || appState.customStartDate).split('-');
+    if (appState.customStartDate === (appState.customEndDate || appState.customStartDate)) {
+      customLabel = `${s[2]}/${s[1]}`;
+    } else if (s[0] === e[0] && s[1] === e[1]) {
+      customLabel = `${s[2]}–${e[2]}/${s[1]}`;
+    } else {
+      customLabel = `${s[2]}/${s[1]}–${e[2]}/${e[1]}`;
+    }
+  }
+
+  return `
+    <div id="sticky-filter-bar" class="w-full relative z-30 flex flex-col gap-1.5 select-none pt-0">
+      <!-- iOS Subtle Backdrop Blur for Filter Popovers -->
+      <div id="filter-dropdown-backdrop" onclick="closeAllFilterDropdowns()" class="hidden fixed inset-0 z-30 bg-black/30 backdrop-blur-[3px] transition-opacity duration-200"></div>
+
+      <!-- 1. Normal Filter Pills Bar (Unified Standard across all screens) -->
+      <div id="filter-pills-bar" class="date-filter-pills-track flex items-center gap-1 bg-[#050B14] p-1 rounded-2xl border border-white/5 w-full relative z-40">
         
-        <!-- 1. Day Popover Pill (ថ្ងៃ ⌄) -> iPhone UI Mini Calendar Popover -->
-        <div class="relative flex-1">
+        <!-- 1. Day Popover Pill (ថ្ងៃទី ⌄) -->
+        <div class="relative flex-1 min-w-0">
           <button onclick="toggleDayDropdown(event)" id="filter-btn-today" 
-                  class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn ${isTodayActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1">
-            <span id="day-pill-label">${dayLabel}</span>
-            <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                  class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn ${isTodayActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1 whitespace-nowrap">
+            <span id="day-pill-label" class="truncate">${dayLabel}</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
           </button>
 
           <!-- iPhone UI Mini Calendar Popover Container -->
           <div id="day-dropdown-menu" 
-               class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-[#0C1425]/95 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5">
+               class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
             <!-- Rendered dynamically by renderMiniCalendar() in app.js -->
           </div>
         </div>
 
-        <!-- 2. Month Popover Pill (ខែ ⌄) with Ticks -->
-        <div class="relative flex-1">
+        <!-- 2. Month Popover Pill (ខែ ⌄) -> 3x4 Grid Popover -->
+        <div class="relative flex-1 min-w-0">
           <button onclick="toggleMonthDropdown(event)" id="filter-btn-month" 
-                  class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn ${isMonthActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1">
-            <span id="month-pill-label">${monthLabel}</span>
-            <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                  class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn ${isMonthActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1 whitespace-nowrap">
+            <span id="month-pill-label" class="truncate">${monthLabel}</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
           </button>
 
-          <!-- Month Selector Submenu (iOS List Style showing all 12 months without scroll) -->
+          <!-- Month Selector Submenu (3x4 Grid Popover) -->
           <div id="month-dropdown-menu" 
-               class="hidden absolute top-full left-0 mt-1.5 w-40 bg-[#0B1528]/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+               class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3 z-50 font-sans animate-fade-in">
             <!-- Rendered dynamically by renderMonthDropdownMenu() -->
           </div>
         </div>
 
-        <!-- 3. Year Popover Pill (ឆ្នាំ ⌄) with Ticks -->
-        <div class="relative flex-1">
+        <!-- 3. Year Popover Pill (ឆ្នាំ ⌄) -->
+        <div class="relative flex-1 min-w-0">
           <button onclick="toggleYearDropdown(event)" id="filter-btn-year" 
-                  class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn ${isYearActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1">
-            <span id="year-pill-label">${yearLabel}</span>
-            <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                  class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn ${isYearActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1 whitespace-nowrap">
+            <span id="year-pill-label" class="truncate">${yearLabel}</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
           </button>
 
-          <!-- Year Selector Submenu with Ticks -->
+          <!-- Year Selector Submenu -->
           <div id="year-dropdown-menu" 
-               class="hidden absolute top-full left-0 mt-1.5 w-32 bg-[#0B1528]/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+               class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-36 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans animate-fade-in">
             <!-- Rendered dynamically by renderYearDropdownMenu() -->
           </div>
         </div>
 
-        <!-- 4. Custom Filter Button (ជ្រើសរើស) -->
-        <button onclick="setPeriodFilter('custom')" id="filter-btn-custom" 
-                class="flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn ${isCustomActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-0.5">
-          <span>${isEn ? 'Custom' : 'ជ្រើសរើស'}</span>
-          <i data-lucide="calendar" class="w-3 h-3 opacity-80"></i>
-        </button>
-      </div>
+        <!-- 4. Custom Range Popover Pill (ជ្រើសរើស ⌄) -> Khmer Interactive Range Calendar -->
+        <div class="relative ${isCustomActive ? 'flex-[1.2]' : 'flex-1'} min-w-0">
+          <button onclick="toggleCustomDateDropdown(event)" id="filter-btn-custom" 
+                  class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn ${isCustomActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1 whitespace-nowrap">
+            <span id="custom-pill-label" class="truncate ${isCustomActive ? 'font-mono text-[11px] tracking-tight' : ''}">${customLabel}</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
+          </button>
 
-      <!-- 2. Custom Date Picker In-Place Bar (Replaces filter pills in-place when active) -->
-      <div id="custom-date-container" class="${isCustomActive ? 'flex' : 'hidden'} items-center justify-between gap-1.5 bg-[#050B14] p-1 rounded-2xl border border-white/5 w-full relative z-40 text-xs">
-        <div class="flex items-center gap-1 flex-1 pl-1.5 min-w-0">
-          <span class="text-slate-400 text-[11px] font-medium shrink-0">ពី:</span>
-          <input type="date" id="custom-start-date" value="${appState.customStartDate || ''}" onchange="handleCustomDateInputChange()" 
-                 class="bg-white/10 rounded-xl px-2 py-1 text-white text-[11px] w-full focus:outline-none focus:ring-1 focus:ring-orange-500/50">
-        </div>
-        <div class="flex items-center gap-1 flex-1 min-w-0">
-          <span class="text-slate-400 text-[11px] font-medium shrink-0">ដល់:</span>
-          <input type="date" id="custom-end-date" value="${appState.customEndDate || ''}" onchange="handleCustomDateInputChange()" 
-                 class="bg-white/10 rounded-xl px-2 py-1 text-white text-[11px] w-full focus:outline-none focus:ring-1 focus:ring-orange-500/50">
-        </div>
-        <!-- Action Buttons: [✕ Cancel] + [យល់ព្រម Apply] -->
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="custom-date-cancel-btn" type="button" onclick="cancelCustomDateFilter(event)" 
-                  class="w-7 h-7 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold transition shadow-sm"
-                  title="បោះបង់">
-            ✕
-          </button>
-          <button id="custom-date-submit-btn" type="button" onclick="applyCustomRangeFilter(event)" 
-                  class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold text-[11px] shrink-0 transition-all duration-150 active:scale-95 shadow-md shadow-orange-500/30">
-            យល់ព្រម
-          </button>
+          <!-- Interactive Khmer Range Calendar Popover -->
+          <div id="custom-dropdown-menu" 
+               class="hidden absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
+            <!-- Rendered dynamically by renderCustomRangeCalendar() -->
+          </div>
         </div>
       </div>
     </div>
@@ -10465,20 +10997,18 @@ function getCustomerViewHTML() {
         <!-- Header Bar: Title & Controls -->
         <div id="customer-view-header-bar" class="w-full flex items-center justify-between gap-2">
           
-          <!-- Normal Header Content (Profile Avatar + Title + Scope + Count + Action Buttons) -->
+          <!-- Normal Header Content (44px Framed Icon + Title + Scope + Count + Action Buttons — 100% aligned with Home #header-profile-block) -->
           <div id="customer-view-normal-nav" class="flex items-center justify-between gap-2 flex-1 min-w-0 transition-all duration-200">
-            <!-- Customer Directory Representation Icon & Title Block (Stationary, Frameless full icon, does not open drawer) -->
-            <div id="customer-header-title-block" class="flex items-center gap-2 min-w-0 select-none">
-              <!-- Full Frameless Customer Icon (No border box/frame, fills space cleanly) -->
-              <div class="shrink-0 w-8 h-8 flex items-center justify-start text-blue-400">
-                <i data-lucide="users" class="w-7 h-7 text-blue-400"></i>
+            <div id="customer-header-title-block" class="flex items-center gap-2.5 min-w-0 select-none">
+              <div class="customer-header-icon-box shrink-0 w-11 h-11 rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                <i data-lucide="users" class="w-5 h-5 text-blue-400"></i>
               </div>
               <div id="customer-view-title-heading" class="min-w-0 flex-1 truncate">
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
                   <h1 class="font-bold text-[15.5px] text-white leading-tight brand-title truncate">បញ្ជីអតិថិជន</h1>
-                  <span id="customer-view-scope-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-[10px] font-medium leading-none border border-blue-500/30">Sheet ផ្ទាល់ខ្លួន</span>
+                  <span id="customer-view-scope-badge" class="cust-plain-scope text-[11.5px] font-semibold text-blue-400 leading-tight shrink-0">(Sheet ផ្ទាល់ខ្លួន)</span>
                 </div>
-                <p class="text-[11.5px] text-amber-400 font-semibold leading-tight truncate mt-0.5">
+                <p class="text-[11.5px] text-amber-400 font-semibold leading-tight truncate">
                   ចំនួនសរុប: <span id="customer-view-count-text" class="font-mono text-blue-300">0 នាក់</span>
                 </p>
               </div>
@@ -10511,7 +11041,7 @@ function getCustomerViewHTML() {
                 
                 <!-- Dropdown Menu (Newest -> Oldest [Default], Top Buyer, Name + Scope Master Data) -->
                 <div id="customer-view-sort-dropdown" 
-                     class="hidden absolute right-0 top-full mt-1.5 w-52 bg-[#0D1829] backdrop-blur-2xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-[100] divide-y divide-white/10 animate-fade-in select-none">
+                     class="hidden absolute right-0 top-full mt-1.5 w-52 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-[100] divide-y divide-white/10 animate-fade-in select-none">
                   <div class="space-y-0.5 pb-1">
                     <button onclick="setCustomerViewSort('latest'); toggleCustomerViewSortMenu();" 
                             class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
@@ -10519,7 +11049,7 @@ function getCustomerViewHTML() {
                         <i data-lucide="clock" class="w-3.5 h-3.5 text-orange-400"></i>
                         <span>ថ្មីបំផុត (31 ➔ 01)</span>
                       </span>
-                      <span id="cust-view-check-latest" class="text-orange-400 text-xs font-bold">✓</span>
+                      <span id="cust-view-check-latest" class="text-orange-400 shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                     <button onclick="setCustomerViewSort('top'); toggleCustomerViewSortMenu();" 
                             class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
@@ -10527,7 +11057,7 @@ function getCustomerViewHTML() {
                         <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-400"></i>
                         <span>ទិញច្រើនបំផុត</span>
                       </span>
-                      <span id="cust-view-check-top" class="text-emerald-400 text-xs font-bold hidden">✓</span>
+                      <span id="cust-view-check-top" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                     <button onclick="setCustomerViewSort('name'); toggleCustomerViewSortMenu();" 
                             class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
@@ -10535,7 +11065,7 @@ function getCustomerViewHTML() {
                         <i data-lucide="arrow-down-a-z" class="w-3.5 h-3.5 text-sky-400"></i>
                         <span>ឈ្មោះ (ក ➔ អ)</span>
                       </span>
-                      <span id="cust-view-check-name" class="text-sky-400 text-xs font-bold hidden">✓</span>
+                      <span id="cust-view-check-name" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                   </div>
 
@@ -10553,7 +11083,7 @@ function getCustomerViewHTML() {
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-400 group-hover:scale-110 transition"></i>
                         <span class="font-medium text-slate-200">Sheet ផ្ទាល់ខ្លួន</span>
                       </span>
-                      <span id="cust-view-check-scope-personal" class="text-blue-400 text-xs font-bold">✓</span>
+                      <span id="cust-view-check-scope-personal" class="text-orange-400 shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
 
                     <!-- Master Data Option (Auto-verified without code prompt) -->
@@ -10563,7 +11093,7 @@ function getCustomerViewHTML() {
                         <i data-lucide="database" class="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition"></i>
                         <span class="font-bold text-amber-300">អតិថិជនទាំងអស់</span>
                       </span>
-                      <span id="cust-view-check-scope-all" class="text-amber-400 text-xs font-bold hidden">✓</span>
+                      <span id="cust-view-check-scope-all" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                   </div>
                 </div>
@@ -10571,28 +11101,30 @@ function getCustomerViewHTML() {
             </div>
           </div>
 
-          <!-- Floating iOS Capsule Search Bar matching Profile Settings Search in Profile Drawer -->
-          <div id="customer-view-search-bar" class="hidden w-full flex items-center gap-3 min-w-0 animate-fade-in py-0.5">
-            <div class="flex-1 min-w-0 flex items-center gap-2.5 px-4 h-10 rounded-full bg-white/10 border border-white/15 text-white shadow-xl focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
+          <!-- Unified In-Header Capsule Search Bar (Zero height jump, matching 36px w-9 h-9 Dock buttons) -->
+          <div id="customer-view-search-bar" class="hidden w-full flex items-center gap-2.5 min-w-0 animate-fade-in">
+            <div class="flex-1 min-w-0 flex items-center gap-2.5 px-3.5 h-9 rounded-full bg-white/10 border border-white/15 text-white focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
               <svg class="w-4 h-4 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="8"></circle>
                 <path d="m21 21-4.3-4.3"></path>
               </svg>
-              <input type="text" id="customer-view-search-input" 
+              <input type="search" id="customer-view-search-input" 
                      oninput="onCustomerViewSearchInput()"
+                     onkeydown="if(event.key==='Enter'){this.blur();}"
+                     enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
                      placeholder="ស្វែងរកឈ្មោះ, ទូរសព្ទ..." 
-                     class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium">
+                     class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium [&::-webkit-search-cancel-button]:hidden">
               <button type="button" id="customer-view-clear-btn" onclick="clearCustomerViewSearchInput()" 
                       title="សម្អាត"
-                      class="hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-xs shrink-0 active:scale-95 transition">
+                      class="ios-search-clear-btn hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] shrink-0 active:scale-95 transition">
                 ✕
               </button>
             </div>
-            <!-- Independent Circular ✕ Button matching Profile Settings Search (w-10 h-10) -->
+            <!-- Unified Circular ✕ Button (w-9 h-9 matching Dock header buttons) -->
             <button type="button" onclick="clearAndHideCustomerViewSearch()" 
-                    class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 shadow-xl transition-all"
+                    class="ios-search-close-btn w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 transition-all"
                     title="បិទ (Close)">
-              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 6 6 18"></path>
                 <path d="m6 6 12 12"></path>
               </svg>
@@ -10700,7 +11232,7 @@ function updateCustomerViewScopeUI() {
   const isAll = (customerViewScopeMode === 'all');
   if (checkPersonal) checkPersonal.classList.toggle('hidden', isAll);
   if (checkAll) checkAll.classList.toggle('hidden', !isAll);
-  if (scopeBadge) scopeBadge.textContent = isAll ? 'ទិន្នន័យរួម' : 'Sheet ផ្ទាល់ខ្លួន';
+  if (scopeBadge) scopeBadge.textContent = isAll ? '(ទិន្នន័យរួម)' : '(Sheet ផ្ទាល់ខ្លួន)';
 }
 
 async function setCustomerViewScope(mode) {
@@ -11004,31 +11536,31 @@ function renderCustomerViewList(preserveCount = false) {
   if (heading) {
     if (customerViewHeartbeatFilterActive) {
       heading.innerHTML = `
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
           <h1 class="font-bold text-[15.5px] text-white leading-tight brand-title truncate">តាមដានសុខភាព</h1>
-          <span class="followup-days-pill inline-flex items-center px-1.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-medium leading-none border border-rose-500/30">៣-៧-១៥ ថ្ងៃ</span>
+          <span class="followup-days-pill text-[11.5px] font-semibold text-rose-400 leading-tight shrink-0">(៣-៧-១៥ ថ្ងៃ)</span>
         </div>
-        <p class="followup-subtitle text-[11.5px] text-sky-300 font-semibold leading-tight truncate mt-0.5">
+        <p class="followup-subtitle text-[11.5px] text-sky-300 font-semibold leading-tight truncate">
           អតិថិជនត្រូវតាមដាន និង សួរសុខទុក្ខ: <span class="font-mono text-white font-bold">${customers.length} នាក់</span>
         </p>
       `;
     } else if (customerViewScopeMode === 'all') {
       heading.innerHTML = `
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
           <h1 class="font-bold text-[15.5px] text-white leading-tight brand-title truncate">${isEn ? 'All Customers' : 'អតិថិជនទាំងអស់'}</h1>
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-medium leading-none border border-amber-500/30">Master</span>
+          <span class="cust-plain-scope-master text-[11.5px] font-semibold text-amber-400 leading-tight shrink-0">(Master)</span>
         </div>
-        <p class="text-[11.5px] text-amber-400 font-semibold leading-tight truncate mt-0.5">
+        <p class="text-[11.5px] text-amber-400 font-semibold leading-tight truncate">
           ${isEn ? 'Total:' : 'ចំនួនសរុប:'} <span id="customer-view-count-text" class="font-mono text-amber-300">${countDisplay}</span>
         </p>
       `;
     } else {
       heading.innerHTML = `
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
           <h1 class="font-bold text-[15.5px] text-white leading-tight brand-title truncate">${isEn ? 'Customer List' : 'បញ្ជីអតិថិជន'}</h1>
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-[10px] font-medium leading-none border border-blue-500/30">Sheet ផ្ទាល់ខ្លួន</span>
+          <span class="cust-plain-scope text-[11.5px] font-semibold text-blue-400 leading-tight shrink-0">(Sheet ផ្ទាល់ខ្លួន)</span>
         </div>
-        <p class="text-[11.5px] text-amber-400 font-semibold leading-tight truncate mt-0.5">
+        <p class="text-[11.5px] text-amber-400 font-semibold leading-tight truncate">
           ${isEn ? 'Total:' : 'ចំនួនសរុប:'} <span id="customer-view-count-text" class="font-mono text-blue-300">${countDisplay}</span>
         </p>
       `;
@@ -11051,14 +11583,14 @@ function getLearningViewHTML() {
   const currentTab = appState.studyTab || 'sales_reset';
 
   return `
-    <div class="w-full pb-28 sm:pb-32" id="study-container">
-      <!-- Top Sticky Segmented Tab Bar (Auto-hide on scroll like front filter bar, locks against Profile Bar) -->
+    <div class="w-full pb-8" id="study-container">
+      <!-- Top Sticky Segmented Tab Bar (Solid crisp surface, zero blur bleed) -->
       <div id="study-sticky-header" class="sticky top-0 z-30 w-full px-3 py-1.5 transition-colors">
-        <div class="flex items-center p-1 rounded-2xl bg-[#091122]/90 border border-white/10 shadow-lg shadow-black/40 select-none">
+        <div class="flex items-center p-1 rounded-2xl bg-[#091122] border border-white/10 shadow-[0_1px_3px_rgba(0,0,0,0.08)] select-none">
           <button onclick="setStudyTab('sales_reset')" 
                   class="flex-1 py-2 px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${currentTab === 'sales_reset' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/30' : 'text-slate-400 hover:text-white'}">
-            <i data-lucide="crown" class="w-3.5 h-3.5 ${currentTab === 'sales_reset' ? 'text-white' : 'text-amber-400'}"></i>
-            <span class="truncate">SALES RESET</span>
+            <i data-lucide="book-open" class="w-3.5 h-3.5 ${currentTab === 'sales_reset' ? 'text-white' : 'text-amber-400'}"></i>
+            <span class="truncate">សៀវភៅ & មេរៀន</span>
           </button>
           <button onclick="setStudyTab('quotes')" 
                   class="flex-1 py-2 px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${currentTab === 'quotes' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/30' : 'text-slate-400 hover:text-white'}">
@@ -11086,17 +11618,19 @@ function getLearningViewHTML() {
 function setStudyTab(tab) {
   appState.studyTab = tab;
   if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  const learnBody = document.getElementById('learning-modal-body');
+  if (learnBody) learnBody.scrollTo({ top: 0, behavior: 'instant' });
   const main = document.getElementById('main-content');
-  if (main) main.scrollTo({ top: 0, behavior: 'instant' });
+  if (main && appState.currentView === 'learning') main.scrollTo({ top: 0, behavior: 'instant' });
   const container = document.getElementById('study-container');
   if (container) {
     container.innerHTML = `
       <div id="study-sticky-header" class="sticky top-0 z-30 w-full px-3 py-1.5 transition-colors">
-        <div class="flex items-center p-1 rounded-2xl bg-[#091122]/90 border border-white/10 shadow-lg shadow-black/40 select-none">
+        <div class="flex items-center p-1 rounded-2xl bg-[#091122] border border-white/10 shadow-[0_1px_3px_rgba(0,0,0,0.08)] select-none">
           <button onclick="setStudyTab('sales_reset')" 
                   class="flex-1 py-2 px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${tab === 'sales_reset' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/30' : 'text-slate-400 hover:text-white'}">
-            <i data-lucide="crown" class="w-3.5 h-3.5 ${tab === 'sales_reset' ? 'text-white' : 'text-amber-400'}"></i>
-            <span class="truncate">SALES RESET</span>
+            <i data-lucide="book-open" class="w-3.5 h-3.5 ${tab === 'sales_reset' ? 'text-white' : 'text-amber-400'}"></i>
+            <span class="truncate">សៀវភៅ & មេរៀន</span>
           </button>
           <button onclick="setStudyTab('quotes')" 
                   class="flex-1 py-2 px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${tab === 'quotes' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/30' : 'text-slate-400 hover:text-white'}">
@@ -11116,6 +11650,7 @@ function setStudyTab(tab) {
         ${tab === 'english' ? renderEnglishWordsContent() : ''}
       </div>
     `;
+    mountLearningTabsBar();
     if (window.lucide) window.lucide.createIcons();
   } else {
     renderCurrentView();
@@ -11126,7 +11661,7 @@ window.setStudyTab = setStudyTab;
 // ------------------------------------------
 // Sub-view 1: LEADERSHIP & TRAINERS (Founder, CEO, Closing Coach, Technical Managers, Health Specialist, Software Dev Manager)
 // ------------------------------------------
-const TRAINERS_LIST = ['founder', 'ceo', 'yaith', 'chanthy', 'udom', 'leanghak', 'masya', 'sdoeung'];
+const TRAINERS_LIST = ['masya', 'founder', 'ceo', 'yaith', 'chanthy', 'udom', 'leanghak', 'sdoeung'];
 
 const BECH_NORA_FOUNDER_TOPICS = [
   {
@@ -11323,135 +11858,75 @@ const SROEUN_LEANGHAK_TOPICS = [
   }
 ];
 
-const SOT_MASYA_HEALTH_TOPICS = [
-  {
-    id: 'health-1',
-    num: 1,
-    category: 'nutrition',
-    title: 'របបអាហារូបត្ថម្ភបង្កើនថាមពល និងការផ្តោតអារម្មណ៍របស់អ្នកលក់',
-    tag: 'អាហារូបត្ថម្ភ',
-    tagColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-    iconBg: 'from-emerald-500 to-teal-500',
-    summary: 'គន្លឹះជ្រើសរើសអាហារពេលព្រឹក និងភេសជ្ជៈដែលផ្តល់ថាមពលពេញមួយថ្ងៃ ដោយមិនអស់កម្លាំង ឬងងុយគេងពេលធ្វើការ។',
-    motto: '«ថាមពលរាងកាយ គឺជាកម្លាំងជំរុញការបិទការលក់!»',
-    status: 'coming_soon'
-  },
-  {
-    id: 'health-2',
-    num: 2,
-    category: 'mindset',
-    title: 'តិចនិកគ្រប់គ្រងសម្ពាធ (Stress) និងរក្សាអារម្មណ៍វិជ្ជមានប្រចាំថ្ងៃ',
-    tag: 'ថាមពល & ស្មារតី',
-    tagColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-    iconBg: 'from-purple-500 to-pink-500',
-    summary: 'វិធីដកដង្ហើម និងការលុបបំបាត់អារម្មណ៍តានតឹងបន្ទាប់ពីជួបការបដិសេធពីភ្ញៀវ ឬពេលការលក់ជួបបញ្ហាប្រឈម។',
-    motto: '«ចិត្តស្ងប់ គំនិតភ្លឺថ្លា ការលក់រលូន!»',
-    status: 'coming_soon'
-  },
-  {
-    id: 'health-3',
-    num: 3,
-    category: 'lifestyle',
-    title: 'សារៈសំខាន់នៃការគេងលក់ស្កប់ស្កល់ និងការញ៉ាំទឹកឱ្យបានគ្រប់គ្រាន់',
-    tag: 'ទម្លាប់រស់នៅល្អ',
-    tagColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-    iconBg: 'from-blue-500 to-indigo-500',
-    summary: 'រូបមន្តផឹកទឹកតាមទម្ងន់ខ្លួន និងទម្លាប់គេង ៧-៨ ម៉ោង ដើម្បីឱ្យខួរក្បាល និងរាងកាយស្តារថាមពលបាន ១០០%។',
-    motto: '«សុខភាពរឹងមាំ ចាប់ផ្តើមពីការសម្រាកត្រឹមត្រូវ!»',
-    status: 'coming_soon'
-  },
-  {
-    id: 'health-4',
-    num: 4,
-    category: 'beauty',
-    title: 'វិធីសាស្ត្រថែទាំសម្រស់ និងស្បែកឱ្យស្រស់ថ្លា បង្កើនទំនុកចិត្ត',
-    tag: 'សម្រស់ & ស្បែក',
-    tagColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-    iconBg: 'from-rose-500 to-pink-500',
-    summary: 'ការថែទាំស្បែកមុខ និងរូបរាងឱ្យមានភាពទាក់ទាញ បង្កើតភាពរួសរាយ និងភាពជឿជាក់ខ្ពស់នៅចំពោះមុខអតិថិជន។',
-    motto: '«ភាពស្រស់ថ្លាពីខាងក្នុង បង្កើតទំនុកចិត្តនៅខាងក្រៅ!»',
-    status: 'coming_soon'
-  }
-];
+const SOT_MASYA_HEALTH_TOPICS = (typeof window !== 'undefined' && Array.isArray(window.GYNECOLOGY_LESSONS))
+  ? window.GYNECOLOGY_LESSONS
+  : [];
 
 const SDEY_SDOEUNG_TOPICS = [
   {
     id: 'sdoeung-1',
     num: 1,
-    category: 'ai_system',
-    title: 'ការប្រើប្រាស់ប្រព័ន្ធ SD Dashboard & ជំនួយការ AI (Gemini, ChatGPT) ពន្លឿនការងារលក់',
-    tag: 'AI & SD Dashboard',
+    category: 'sd_system',
+    title: 'ប្រើប្រាស់ប្រព័ន្ធ SD Dashboard & ទូទាត់ស្តុកតាមស្តង់ដារ (Mobile & Desktop)',
+    tag: 'SD Dashboard',
     tagColor: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
     iconBg: 'from-sky-500 to-blue-600',
-    summary: 'របៀបទាញយកផលប្រយោជន៍អតិបរមាពី SD Dashboard និងការប្រើប្រាស់ AI (Gemini, ChatGPT) ដើម្បីសរសេរ Caption, រកគំនិតមាតិកាលក់ និងឆ្លើយតបភ្ញៀវបានរហ័សទាន់ចិត្ត។',
-    motto: '«ប្រើប្រាស់ AI និង Dashboard ឱ្យដូចជាជំនួយការផ្ទាល់ខ្លួន ដើម្បីសម្រាលការងារ និងពន្លឿនលទ្ធផល!»',
-    status: 'coming_soon'
+    summary: 'ការកត់ត្រាកុម្ម៉ង់ តាមដាន COD កម្ពុជា–ថៃ កត់ត្រាចំណាយ ផ្ទៀងផ្ទាត់ BostarApps ទូទាត់ថ្លៃដើមស្តុកតាមវគ្គ និងពិនិត្យស្ថានភាពសាច់ប្រាក់ពិតប្រាកដប្រចាំថ្ងៃ។',
+    motto: '«ប្រព័ន្ធមានស្តង់ដារ និងតម្លាភាព ធ្វើឱ្យក្រុមការងារដើរលឿន និងរឹងមាំជាងគេ!»'
   },
   {
     id: 'sdoeung-2',
     num: 2,
-    category: 'page_media',
-    title: 'យុទ្ធសាស្ត្រគ្រប់គ្រង Facebook Page & ការកសាងទំនុកចិត្តទាក់ទាញអតិថិជន',
-    tag: 'FB Page & Ads',
-    tagColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-    iconBg: 'from-blue-600 to-indigo-600',
-    summary: 'គន្លឹះរៀបចំ Facebook Page ឱ្យមានស្តង់ដារវិជ្ជាជីវៈ ការរៀបចំប្រព័ន្ធឆ្លើយតប Inbox ស្វ័យប្រវត្តិ ការជ្រើសរើសម៉ោងផុស និងការបង្កើតទំនុកចិត្តខ្ពស់ជាមួយភ្ញៀវ។',
-    motto: '«Facebook Page មានស្តង់ដារ និងឆ្លើយតបរហ័ស បង្កើតទំនុកចិត្ត និងទាក់ទាញភ្ញៀវឥតឈប់ឈរ!»',
-    status: 'coming_soon'
+    category: 'ai_guide',
+    title: 'ចំណេះដឹង និងវិធីប្រើប្រាស់ AI ជំនាន់ថ្មីឱ្យមានប្រសិទ្ធភាពក្នុងការងារ',
+    tag: 'ចែករំលែក AI',
+    tagColor: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
+    iconBg: 'from-teal-500 to-emerald-600',
+    summary: 'របៀបសួរសំណួរ (Prompting) ការវិភាគការងារ ការរៀបចំឯកសារ និងការប្រើប្រាស់ AI ជាជំនួយការប្រចាំថ្ងៃ ដើម្បីបង្កើនល្បឿន និងគុណភាពការងារឱ្យកាន់តែខ្ពស់។',
+    motto: '«AI មិនមែនមកជំនួសមនុស្សទេ តែអ្នកចេះប្រើ AI នឹងដឹកនាំមុខគេជានិច្ច!»'
   },
   {
     id: 'sdoeung-3',
     num: 3,
-    category: 'pc_video',
-    title: 'ជំនាញកុំព្យូទ័រ និងការកាត់តវីដេអូខ្លី (CapCut/Canva) សម្រាប់អ្នកលក់សម័យ AI',
-    tag: 'PC & Video Editing',
-    tagColor: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
-    iconBg: 'from-teal-500 to-emerald-600',
-    summary: 'ការប្រើប្រាស់កុំព្យូទ័រក្នុងការរៀបចំឯកសារ ការកាត់តវីដេអូខ្លីៗ (TikTok, Reels) និងការឌីហ្សាញរូបភាពមាតិកាលក់ឱ្យទាក់ទាញភ្នែក និងមានតម្លៃខ្ពស់។',
-    motto: '«វីដេអូស្អាត និងជំនាញកុំព្យូទ័ររហ័ស ធ្វើឱ្យការលក់របស់យើងកាន់តែទាក់ទាញ និងទាន់សម័យ!»',
-    status: 'coming_soon'
-  },
-  {
-    id: 'sdoeung-4',
-    num: 4,
     category: 'growth',
-    title: 'ការអភិវឌ្ឍខ្លួនឱ្យទាន់បច្ចេកវិទ្យា (Continuous Upskilling) និងផ្នត់គំនិតឌីជីថល',
-    tag: 'Digital Mindset',
+    title: 'ផ្នត់គំនិតឌីជីថល & ការគ្រប់គ្រងក្រុមតាមទិន្នន័យ (Data-Driven Leadership)',
+    tag: 'ផ្នត់គំនិតឌីជីថល',
     tagColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
     iconBg: 'from-indigo-500 to-purple-600',
-    summary: 'ផ្នត់គំនិតរៀនសូត្របច្ចេកវិទ្យាថ្មីៗរាល់ថ្ងៃ ការបើកចិត្តទទួលយកឧបករណ៍ Digital ទំនើបៗ និងការកែច្នៃទម្លាប់ធ្វើការបែបចាស់ៗមកជាប្រព័ន្ធស្វ័យប្រវត្តិកម្ម។',
-    motto: '«អ្នកដែលរៀនមិនឈប់ គឺជាអ្នកដែលដើរទាន់សម័យកាល និងទទួលបានជោគជ័យ!»',
-    status: 'coming_soon'
+    summary: 'ការអានតួលេខវិភាគ (Analytics) តាមដានវឌ្ឍនភាពសមាជិកម្នាក់ៗដោយផ្អែកលើទិន្នន័យជាក់ស្តែង (មិនស្មាន) និងការកសាងទម្លាប់ការងារឌីជីថលទាន់សម័យ។',
+    motto: '«ទិន្នន័យច្បាស់លាស់ បង្កើតការសម្រេចចិត្តត្រឹមត្រូវ និងភាពជាអ្នកដឹកនាំដ៏រឹងមាំ!»'
   }
 ];
 
 function renderTrainerSelectorBarHTML(activeTrainer) {
   const trainers = [
+    { id: 'masya', name: 'ម៉ាស់យ៉ា', title: 'រោគស្ត្រី', icon: '🌸' },
     { id: 'founder', name: 'នោរ៉ា', title: 'ស្ថាបនិក', icon: '👑' },
     { id: 'ceo', name: 'ស៊ីថា', title: 'អគ្គនាយក', icon: '🎓' },
     { id: 'yaith', name: 'យ៉ារិទ្ធ', title: 'បិទការលក់', icon: '🎯' },
     { id: 'chanthy', name: 'ចន្ធី', title: 'ហិរញ្ញវត្ថុ', icon: '💰' },
     { id: 'udom', name: 'ឧត្ដម', title: 'ប្រព័ន្ធការងារ', icon: '⚙️' },
     { id: 'leanghak', name: 'លាងហាក់', title: 'សេវាកម្ម & ក្រុម', icon: '🤝' },
-    { id: 'masya', name: 'ម៉ាស៊ីយ៉ា', title: 'សុខភាព', icon: '🌸' },
     { id: 'sdoeung', name: 'ស្ដើង', title: 'AI & Dev', icon: '💻' }
   ];
 
-  const activeIdx = trainers.findIndex(t => t.id === activeTrainer);
-  const currentIdx = activeIdx >= 0 ? activeIdx : 0;
-
   return `
-    <div class="space-y-2 select-none pt-0.5">
-      <!-- 1. Apple-style Dots Indicator -->
-      <div id="trainer-dots-row" class="flex items-center justify-center gap-1.5 py-0.5">
-        ${trainers.map((t, idx) => `
-          <button type="button" onclick="switchTrainer('${t.id}')" title="${t.title} ${t.name}"
-                  class="trainer-dot-btn transition-all duration-300 rounded-full ${idx === currentIdx ? 'w-5 h-1.5 bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/40' : 'w-1.5 h-1.5 bg-white/20 hover:bg-white/40'}">
-          </button>
-        `).join('')}
+    <div class="select-none pt-0.5 space-y-2">
+      <!-- Apple iOS Pagination Dots (— • • • • • • •) -->
+      <div id="trainer-dots-row" class="flex items-center justify-center gap-1.5" role="tablist" aria-label="អ្នកចែករំលែក">
+        ${trainers.map((t) => {
+          const isActive = t.id === activeTrainer;
+          return `
+            <button type="button"
+                    onclick="switchTrainer('${t.id}')"
+                    aria-label="${t.title}"
+                    title="${t.title}"
+                    class="trainer-dot-btn transition-all duration-300 rounded-full ${isActive ? 'w-5 h-1.5 bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/40' : 'w-1.5 h-1.5 bg-white/20 hover:bg-white/40'}"></button>
+          `;
+        }).join('')}
       </div>
 
-      <!-- 2. Horizontal Trainer Capsule Selector Bar (Quick 1-Tap Jump) -->
+      <!-- Horizontal Trainer Capsule Selector Bar (Quick 1-Tap Jump) -->
       <div id="trainer-pills-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 scrollbar-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
         ${trainers.map((t) => {
           const isActive = t.id === activeTrainer;
@@ -11472,7 +11947,7 @@ function renderTrainerSelectorBarHTML(activeTrainer) {
 window.renderTrainerSelectorBarHTML = renderTrainerSelectorBarHTML;
 
 function updateTrainerNavIndicators(trainer) {
-  const trainers = ['founder', 'ceo', 'yaith', 'chanthy', 'udom', 'leanghak', 'masya', 'sdoeung'];
+  const trainers = TRAINERS_LIST;
   const activeIdx = trainers.indexOf(trainer);
   if (activeIdx === -1) return;
 
@@ -11510,7 +11985,7 @@ function handleTrainerCarouselScroll(el) {
     const slideWidth = el.clientWidth || 360;
     const index = Math.round(el.scrollLeft / slideWidth);
     const clampedIndex = Math.max(0, Math.min(TRAINERS_LIST.length - 1, index));
-    const newTrainer = TRAINERS_LIST[clampedIndex] || 'founder';
+    const newTrainer = TRAINERS_LIST[clampedIndex] || 'masya';
     if (appState.activeTrainer !== newTrainer) {
       appState.activeTrainer = newTrainer;
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
@@ -11571,7 +12046,7 @@ function setupTrainerCarouselGesture() {
 
     // Minimum horizontal swipe distance: 28px, and horizontal dominance
     if (Math.abs(deltaX) >= 28 && Math.abs(deltaX) > Math.abs(deltaY) * 0.7) {
-      const curIndex = TRAINERS_LIST.indexOf(appState.activeTrainer || 'founder');
+      const curIndex = TRAINERS_LIST.indexOf(appState.activeTrainer || 'masya');
       if (deltaX < 0) {
         // Swiped Left -> Next trainer
         const nextIdx = Math.min(TRAINERS_LIST.length - 1, (curIndex === -1 ? 0 : curIndex) + 1);
@@ -11601,7 +12076,7 @@ function setupTrainerCarouselGesture() {
     const deltaX = e.clientX - mouseStartX;
     const deltaY = e.clientY - mouseStartY;
     if (Math.abs(deltaX) >= 35 && Math.abs(deltaX) > Math.abs(deltaY)) {
-      const curIndex = TRAINERS_LIST.indexOf(appState.activeTrainer || 'founder');
+      const curIndex = TRAINERS_LIST.indexOf(appState.activeTrainer || 'masya');
       if (deltaX < 0) {
         const nextIdx = Math.min(TRAINERS_LIST.length - 1, (curIndex === -1 ? 0 : curIndex) + 1);
         switchTrainer(TRAINERS_LIST[nextIdx]);
@@ -11617,8 +12092,10 @@ window.setupTrainerCarouselGesture = setupTrainerCarouselGesture;
 function updateTrainerContentArea() {
   const container = document.getElementById('trainer-content-area');
   if (!container) return;
-  const trainer = appState.activeTrainer || 'founder';
-  if (trainer === 'founder') {
+  const trainer = appState.activeTrainer || 'masya';
+  if (trainer === 'masya') {
+    container.innerHTML = renderMasyaHealthContentHTML();
+  } else if (trainer === 'founder') {
     container.innerHTML = renderFounderLessonsContentHTML();
   } else if (trainer === 'ceo') {
     container.innerHTML = renderCeoLessonsContentHTML();
@@ -11630,12 +12107,10 @@ function updateTrainerContentArea() {
     container.innerHTML = renderUdomLessonsContentHTML();
   } else if (trainer === 'leanghak') {
     container.innerHTML = renderLeanghakLessonsContentHTML();
-  } else if (trainer === 'masya') {
-    container.innerHTML = renderMasyaHealthContentHTML();
   } else if (trainer === 'sdoeung') {
     container.innerHTML = renderSdoeungLessonsContentHTML();
   } else {
-    container.innerHTML = renderFounderLessonsContentHTML();
+    container.innerHTML = renderMasyaHealthContentHTML();
   }
   if (window.lucide) window.lucide.createIcons();
 }
@@ -11687,30 +12162,39 @@ function renderSingleLessonCardHTML(l) {
   `;
 }
 
+function copyTopicMotto(text, ev) {
+  if (ev) ev.stopPropagation();
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      if (typeof showToast === 'function') showToast('បានចម្លងពាក្យស្លោក ✓');
+    }).catch(() => {});
+  }
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+}
+window.copyTopicMotto = copyTopicMotto;
+
 function renderSingleTopicPreviewCardHTML(item, borderColor = 'hover:border-amber-500/30') {
+  const safeMottoAttr = escapeHtml(item.motto || '').replace(/'/g, '&#39;');
   return `
-    <div class="ios-glass-card rounded-2xl border border-white/10 overflow-hidden transition-all duration-300 ${borderColor}">
-      <div class="p-3.5 sm:p-4 flex items-start justify-between gap-3">
-        <div class="flex items-start gap-3 min-w-0 flex-1">
-          <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${item.iconBg} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-md">
-            ${item.num}
+    <div class="ios-glass-card rounded-2xl border border-white/10 overflow-hidden transition-all duration-200 ${borderColor}">
+      <div class="p-3.5 sm:p-4 flex items-start gap-3">
+        <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${item.iconBg} text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 shadow-md">
+          ${item.num}
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <h4 class="font-bold text-xs sm:text-sm text-white leading-snug">${item.title}</h4>
+            <span class="px-2 py-0.5 rounded-full text-[0.5625rem] font-semibold border ${item.tagColor} shrink-0">
+              ${item.tag}
+            </span>
           </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 mb-1 flex-wrap">
-              <h4 class="font-bold text-xs sm:text-sm text-white tracking-wide leading-tight">${item.title}</h4>
-              <span class="px-2 py-0.2 rounded-full text-[9px] font-semibold border ${item.tagColor} shrink-0">
-                ${item.tag}
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-300 leading-relaxed font-kantumruy">${item.summary}</p>
-            <div class="mt-2.5 p-2 rounded-xl bg-white/5 border border-white/10 text-[10.5px] text-amber-300 font-kantumruy italic">
-              💡 ${item.motto}
-            </div>
+          <p class="text-[0.6875rem] text-slate-300 leading-relaxed">${item.summary}</p>
+          <div class="mt-2.5 p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+            <span class="text-[0.6875rem] text-amber-300 italic leading-snug">💡 ${item.motto}</span>
+            <button type="button" onclick="copyTopicMotto('${safeMottoAttr}', event)" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-[0.625rem] font-bold text-slate-300 shrink-0 transition" title="ចម្លង">ចម្លង</button>
           </div>
         </div>
-        <span class="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[9.5px] text-slate-400 font-medium shrink-0">
-          កំពុងរៀបចំ
-        </span>
       </div>
     </div>
   `;
@@ -11723,24 +12207,6 @@ function renderFounderLessonsContentHTML() {
     : BECH_NORA_FOUNDER_TOPICS.filter(t => t.category === activeCategory);
 
   return `
-    <!-- Coming Soon Notice Card -->
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-transparent border border-amber-500/25 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30 shadow-md">
-        <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">ទស្សនវិស័យ និងការដឹកនាំ</h4>
-          <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            នឹងផ្សាយឆាប់ៗ
-          </span>
-        </div>
-        <p class="text-[11px] text-slate-300 font-kantumruy mt-0.5 leading-relaxed">
-          អត្ថបទ និងមេរៀនភាពជាអ្នកដឹកនាំពី លោក ប៊ិច នោរ៉ា (ស្ថាបនិក បូស្តារ គ្រុប) នឹងត្រូវផ្សាយជូនលើ SD Dashboard ឆាប់ៗនេះ!
-        </p>
-      </div>
-    </div>
-
     <!-- Category Filter Pills (Auto-Center on Tap) -->
     <div id="founder-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
       <button onclick="setFounderCategory('all', event)" data-category="all"
@@ -11775,24 +12241,6 @@ function renderYaithLessonsContentHTML() {
     : HOUR_YAITH_CLOSING_TOPICS.filter(t => t.category === activeCategory);
 
   return `
-    <!-- Coming Soon Notice Card -->
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent border border-indigo-500/25 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0 border border-indigo-500/30 shadow-md">
-        <i data-lucide="target" class="w-5 h-5 text-indigo-400"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">តិចនិក និងសិល្បៈនៃការបិទការលក់</h4>
-          <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-            នឹងផ្សាយឆាប់ៗ
-          </span>
-        </div>
-        <p class="text-[11px] text-slate-300 font-kantumruy mt-0.5 leading-relaxed">
-          អត្ថបទ និងគន្លឹះដោះស្រាយការស្ទាក់ស្ទើរដើម្បីបិទការលក់ពី លោក ហ៊ួរ យ៉ារិទ្ធ (Manager & Closing Coach) នឹងត្រូវផ្សាយជូនលើ SD Dashboard ឆាប់ៗនេះ!
-        </p>
-      </div>
-    </div>
-
     <!-- Category Filter Pills (Auto-Center on Tap) -->
     <div id="yaith-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
       <button onclick="setYaithCategory('all', event)" data-category="all"
@@ -11862,57 +12310,201 @@ function renderCeoLessonsContentHTML() {
   `;
 }
 
+function getHealthToneClasses(tone) {
+  switch (tone) {
+    case 'sky':     return { box: 'bg-sky-500/10 border-sky-500/25', title: 'text-sky-300' };
+    case 'amber':   return { box: 'bg-amber-500/10 border-amber-500/25', title: 'text-amber-300' };
+    case 'rose':    return { box: 'bg-rose-500/10 border-rose-500/25', title: 'text-rose-300' };
+    case 'emerald': return { box: 'bg-emerald-500/10 border-emerald-500/25', title: 'text-emerald-300' };
+    case 'pink':
+    default:        return { box: 'bg-pink-500/10 border-pink-500/25', title: 'text-pink-300' };
+  }
+}
+
+function toggleHealthLesson(num) {
+  if (!appState.expandedHealthLessons) appState.expandedHealthLessons = {};
+  appState.expandedHealthLessons[num] = !appState.expandedHealthLessons[num];
+  if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {}
+  const listContainer = document.getElementById('health-topic-list');
+  if (listContainer) {
+    renderFilteredHealthLessonsInto(listContainer);
+  } else {
+    updateTrainerContentArea();
+  }
+}
+window.toggleHealthLesson = toggleHealthLesson;
+
+function copyHealthSalesTalk(num, ev) {
+  if (ev) ev.stopPropagation();
+  const lesson = SOT_MASYA_HEALTH_TOPICS.find(t => t.num === num);
+  if (!lesson || !lesson.copyText) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lesson.copyText).then(() => {
+      if (typeof showToast === 'function') showToast('បានចម្លងឃ្លាប្រឹក្សាអតិថិជន ✓');
+    }).catch(() => {});
+  }
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+}
+window.copyHealthSalesTalk = copyHealthSalesTalk;
+
+function onHealthSearchInput(val) {
+  appState.healthSearchQuery = String(val || '');
+  const listContainer = document.getElementById('health-topic-list');
+  if (listContainer) renderFilteredHealthLessonsInto(listContainer);
+}
+window.onHealthSearchInput = onHealthSearchInput;
+
+function getBookmarkedHealthLessonsSet() {
+  try {
+    const raw = localStorage.getItem('sd_bookmarked_health_lessons');
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(Number) : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function toggleHealthBookmark(num, ev) {
+  if (ev) ev.stopPropagation();
+  const set = getBookmarkedHealthLessonsSet();
+  const added = !set.has(num);
+  if (added) set.add(num);
+  else set.delete(num);
+  try { localStorage.setItem('sd_bookmarked_health_lessons', JSON.stringify(Array.from(set))); } catch (_) {}
+  if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {}
+  if (typeof showToast === 'function') showToast(added ? 'បានចំណាំមេរៀនទុក ★' : 'បានដកចំណាំមេរៀន');
+  updateTrainerContentArea();
+}
+window.toggleHealthBookmark = toggleHealthBookmark;
+
+function toggleAllHealthLessons() {
+  if (!appState.expandedHealthLessons) appState.expandedHealthLessons = {};
+  const anyCollapsed = SOT_MASYA_HEALTH_TOPICS.some(t => !appState.expandedHealthLessons[t.num]);
+  SOT_MASYA_HEALTH_TOPICS.forEach(t => { appState.expandedHealthLessons[t.num] = anyCollapsed; });
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  updateTrainerContentArea();
+}
+window.toggleAllHealthLessons = toggleAllHealthLessons;
+
+function getFilteredHealthLessons() {
+  const activeCategory = appState.healthCategory || 'all';
+  const bookmarkedSet = getBookmarkedHealthLessonsSet();
+  return SOT_MASYA_HEALTH_TOPICS.filter(t => {
+    if (activeCategory === 'bookmarked') return bookmarkedSet.has(t.num);
+    if (activeCategory !== 'all' && t.category !== activeCategory) return false;
+    return true;
+  });
+}
+
+function renderFilteredHealthLessonsInto(container) {
+  const filtered = getFilteredHealthLessons();
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="ios-glass-card rounded-2xl p-6 border border-white/10 text-center space-y-1.5">
+        <div class="text-lg">★</div>
+        <p class="text-xs font-bold text-white">មិនទាន់មានមេរៀនដែលបានចំណាំទេ</p>
+        <p class="text-[0.6875rem] text-slate-400">ចុចលើសញ្ញា ☆ នៅលើមេរៀនណាមួយដើម្បីចំណាំទុកអានរហ័ស</p>
+      </div>
+    `;
+  } else {
+    container.innerHTML = filtered.map(t => renderSingleHealthCardHTML(t)).join('');
+  }
+  if (window.lucide) window.lucide.createIcons();
+}
+
 function renderSingleHealthCardHTML(item) {
+  const isExpanded = Boolean(appState.expandedHealthLessons && appState.expandedHealthLessons[item.num]);
+  const isBookmarked = getBookmarkedHealthLessonsSet().has(item.num);
+  const catColors = {
+    general: 'from-sky-500 to-blue-600',
+    conditions: 'from-pink-500 to-rose-500',
+    beauty: 'from-purple-500 to-pink-500',
+    diet: 'from-emerald-500 to-teal-500'
+  };
+  const iconGrad = catColors[item.category] || 'from-pink-500 to-rose-500';
+  const sectionsHtml = (item.sections || []).map(sec => {
+    const tc = getHealthToneClasses(sec.tone);
+    return `
+      <div class="p-2.5 rounded-xl border ${tc.box} space-y-1">
+        <div class="text-[0.6875rem] font-bold ${tc.title}">${escapeHtml(sec.heading)}</div>
+        <ul class="space-y-1 text-[0.6875rem] text-slate-200 leading-relaxed">
+          ${(sec.items || []).map(line => `<li class="flex items-start gap-1.5"><span class="${tc.title} shrink-0">•</span><span>${escapeHtml(line)}</span></li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }).join('');
+
   return `
-    <div class="ios-glass-card rounded-2xl border border-white/10 overflow-hidden transition-all duration-300 hover:border-pink-500/30">
-      <div class="p-3.5 sm:p-4 flex items-start justify-between gap-3">
-        <div class="flex items-start gap-3 min-w-0 flex-1">
-          <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${item.iconBg} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-md">
+    <div id="health-lesson-card-${item.num}" class="ios-glass-card rounded-2xl border border-white/10 overflow-hidden transition-all duration-200 hover:border-pink-500/35">
+      <div onclick="toggleHealthLesson(${item.num})" class="p-3.5 flex items-start justify-between gap-2.5 cursor-pointer active:bg-white/[0.02]">
+        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+          <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${iconGrad} text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 shadow-md">
             ${item.num}
           </div>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 mb-1 flex-wrap">
-              <h4 class="font-bold text-xs sm:text-sm text-white tracking-wide leading-tight">${item.title}</h4>
-              <span class="px-2 py-0.2 rounded-full text-[9px] font-semibold border ${item.tagColor} shrink-0">
-                ${item.tag}
-              </span>
+            <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+              <span class="px-2 py-0.5 rounded-full text-[0.5625rem] font-bold bg-pink-500/15 text-pink-300 border border-pink-500/30">${escapeHtml(item.tag)}</span>
             </div>
-            <p class="text-[11px] text-slate-300 leading-relaxed font-kantumruy">${item.summary}</p>
-            <div class="mt-2.5 p-2 rounded-xl bg-pink-500/10 border border-pink-500/20 text-[10.5px] text-rose-300 font-kantumruy italic">
-              💡 ${item.motto}
-            </div>
+            <h4 class="font-bold text-xs sm:text-sm text-white leading-snug">${escapeHtml(item.title)}</h4>
+            <p class="text-[0.6875rem] text-slate-300 leading-relaxed mt-0.5">${escapeHtml(item.summary)}</p>
           </div>
         </div>
-        <span class="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[9.5px] text-slate-400 font-medium shrink-0">
-          កំពុងរៀបចំ
-        </span>
+        <div class="flex items-center gap-1.5 shrink-0 mt-0.5">
+          <button type="button" onclick="toggleHealthBookmark(${item.num}, event)" class="w-7 h-7 rounded-lg flex items-center justify-center text-sm transition active:scale-90 ${isBookmarked ? 'text-amber-400' : 'text-slate-400 hover:text-amber-300'}" title="${isBookmarked ? 'ដកចំណាំ' : 'ចំណាំមេរៀន'}">${isBookmarked ? '★' : '☆'}</button>
+          <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+        </div>
       </div>
+      ${isExpanded ? `
+        <div class="px-3.5 pb-3.5 pt-2 border-t border-white/10 space-y-2.5">
+          ${sectionsHtml}
+          ${item.copyText ? `
+            <div class="flex justify-end pt-0.5">
+              <button type="button" onclick="copyHealthSalesTalk(${item.num}, event)" class="px-3 py-1.5 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 active:scale-95 border border-pink-500/35 text-pink-300 text-[0.6875rem] font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>ចម្លងឃ្លាប្រឹក្សា</span>
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
     </div>
   `;
 }
 
 function renderMasyaHealthContentHTML() {
   const activeCategory = appState.healthCategory || 'all';
-  const filtered = activeCategory === 'all' 
-    ? SOT_MASYA_HEALTH_TOPICS 
-    : SOT_MASYA_HEALTH_TOPICS.filter(t => t.category === activeCategory);
+  const bookmarkedCount = getBookmarkedHealthLessonsSet().size;
+  const anyCollapsed = SOT_MASYA_HEALTH_TOPICS.some(t => !(appState.expandedHealthLessons && appState.expandedHealthLessons[t.num]));
+  const meta = (typeof window !== 'undefined' && window.GYNECOLOGY_BOOK_META) ? window.GYNECOLOGY_BOOK_META : {
+    title: 'សៀវភៅ រោគស្ត្រី',
+    subtitle: 'អ្នកលក់ឆ្នើម គឺជាអ្នកលក់ដែលមានជំនាញក្នុងវិស័យដែលខ្លួនលក់',
+    author: 'រៀបរៀងដោយ៖ អគ្គនាយក វណ្ណ ស៊ីថា',
+    copyright: 'រក្សាសិទ្ធិដោយ វណ្ណ ស៊ីថា ត្រេឌីង ឯ.ក · ២០.០២.២០២៦'
+  };
+  const filtered = getFilteredHealthLessons();
 
   return `
-    <!-- Coming Soon Notice Card -->
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-pink-500/10 via-purple-500/10 to-transparent border border-pink-500/25 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-rose-300 flex items-center justify-center shrink-0 border border-pink-500/30 shadow-md">
-        <i data-lucide="sparkles" class="w-5 h-5 text-rose-400"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">បណ្ណាល័យចំណេះដឹងសុខភាព</h4>
-          <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-pink-500/20 text-rose-300 border border-pink-500/30">
-            នឹងផ្សាយឆាប់ៗ
-          </span>
+    <!-- Official Gynecology Book Cover Card (Credit & Copyright Preserved, NO PDF Download) -->
+    <div id="gynecology-book-cover" class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-pink-500/15 via-rose-500/10 to-purple-500/10 border border-pink-500/30 space-y-2">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-rose-300 flex items-center justify-center shrink-0 border border-pink-500/35 shadow-md">
+          <i data-lucide="book-heart" class="w-5 h-5 text-rose-400"></i>
         </div>
-        <p class="text-[11px] text-slate-300 font-kantumruy mt-0.5 leading-relaxed">
-          អត្ថបទ មេរៀន និងគន្លឹះថែទាំសុខភាពពី អ្នកគ្រូ សូត្រ ម៉ាស់យ៉ា នឹងត្រូវផ្សាយជូនលើ SD Dashboard ឆាប់ៗនេះ!
-        </p>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h4 class="text-sm font-black text-white leading-tight">${escapeHtml(meta.title)}</h4>
+              <span class="px-2 py-0.5 rounded-full text-[0.5625rem] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/30">
+                ១៧ មេរៀន
+              </span>
+            </div>
+            <button type="button" onclick="toggleAllHealthLessons()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 active:scale-95 border border-white/10 text-[0.625rem] font-bold text-slate-200 transition shrink-0">
+              ${anyCollapsed ? 'ពន្លាទាំងអស់' : 'បង្រួមទាំងអស់'}
+            </button>
+          </div>
+          <p class="text-[0.6875rem] text-rose-300 font-semibold mt-0.5 leading-snug">${escapeHtml(meta.subtitle)}</p>
+          <p class="text-[0.625rem] text-slate-300 mt-1">${escapeHtml(meta.author)} · <span class="text-slate-400">${escapeHtml(meta.copyright)}</span></p>
+        </div>
       </div>
     </div>
 
@@ -11920,29 +12512,35 @@ function renderMasyaHealthContentHTML() {
     <div id="health-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
       <button onclick="setHealthCategory('all', event)" data-category="all"
               class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'all' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        ✨ ទាំងអស់ (4)
+        ✨ ទាំងអស់ (${SOT_MASYA_HEALTH_TOPICS.length})
       </button>
-      <button onclick="setHealthCategory('nutrition', event)" data-category="nutrition"
-              class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'nutrition' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        🥗 អាហារូបត្ថម្ភ
+      <button onclick="setHealthCategory('bookmarked', event)" data-category="bookmarked"
+              class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'bookmarked' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
+        ★ បានចំណាំ (${bookmarkedCount})
       </button>
-      <button onclick="setHealthCategory('mindset', event)" data-category="mindset"
-              class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'mindset' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        🧘 ថាមពល & ស្មារតី
+      <button onclick="setHealthCategory('general', event)" data-category="general"
+              class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'general' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
+        🩺 បញ្ហាទូទៅ
       </button>
-      <button onclick="setHealthCategory('lifestyle', event)" data-category="lifestyle"
-              class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'lifestyle' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        💧 ទម្លាប់រស់នៅល្អ
+      <button onclick="setHealthCategory('conditions', event)" data-category="conditions"
+              class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'conditions' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
+        🔬 ជំងឺឯកទេស
       </button>
       <button onclick="setHealthCategory('beauty', event)" data-category="beauty"
               class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'beauty' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        ✨ សម្រស់ & ស្បែក
+        ✨ សម្រស់ & អ័រម៉ូន
+      </button>
+      <button onclick="setHealthCategory('diet', event)" data-category="diet"
+              class="health-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'diet' ? 'bg-pink-500 text-white font-bold shadow-md shadow-pink-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
+        🥗 របបអាហារ
       </button>
     </div>
 
-    <!-- Health Topics List -->
-    <div id="health-topic-list" class="space-y-3.5">
-      ${filtered.map(t => renderSingleHealthCardHTML(t)).join('')}
+    <!-- Health Topics List (17 Lessons Accordion) -->
+    <div id="health-topic-list" class="space-y-2.5">
+      ${filtered.length === 0
+        ? `<div class="ios-glass-card rounded-2xl p-6 border border-white/10 text-center space-y-1.5"><div class="text-lg">★</div><p class="text-xs font-bold text-white">មិនទាន់មានមេរៀនដែលបានចំណាំទេ</p><p class="text-[0.6875rem] text-slate-400">ចុចលើសញ្ញា ☆ នៅលើមេរៀនណាមួយដើម្បីចំណាំទុកអានរហ័ស</p></div>`
+        : filtered.map(t => renderSingleHealthCardHTML(t)).join('')}
     </div>
   `;
 }
@@ -11954,24 +12552,6 @@ function renderChanthyLessonsContentHTML() {
     : HEM_CHANTHY_TOPICS.filter(t => t.category === activeCategory);
 
   return `
-    <!-- Coming Soon Notice Card -->
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-cyan-500/10 to-transparent border border-cyan-500/25 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30 shadow-md">
-        <i data-lucide="wallet" class="w-5 h-5 text-amber-400"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">ហិរញ្ញវត្ថុ ចំណូលចំណាយ, ស្គាល់ខ្លួនឯង & ឥរិយាបថការងារ</h4>
-          <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            នឹងផ្សាយឆាប់ៗ
-          </span>
-        </div>
-        <p class="text-[11px] text-slate-300 font-kantumruy mt-0.5 leading-relaxed">
-          អត្ថបទ និងមេរៀនចែករំលែកពីការគ្រប់គ្រងហិរញ្ញវត្ថុចំណូលចំណាយ ការស្វែងរកចំណុចខ្លាំងផ្ទាល់ខ្លួន និងការកសាងឥរិយាបថល្អនៅកន្លែងធ្វើការពី លោក ហែម ចន្ធី (Manager) នឹងត្រូវផ្សាយជូនលើ SD Dashboard ឆាប់ៗនេះ!
-        </p>
-      </div>
-    </div>
-
     <!-- Category Filter Pills (Auto-Center on Tap) -->
     <div id="chanthy-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
       <button onclick="setChanthyCategory('all', event)" data-category="all"
@@ -12006,24 +12586,6 @@ function renderUdomLessonsContentHTML() {
     : BECH_UDOM_TOPICS.filter(t => t.category === activeCategory);
 
   return `
-    <!-- Coming Soon Notice Card -->
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent border border-emerald-500/25 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-500/30 shadow-md">
-        <i data-lucide="sliders" class="w-5 h-5 text-emerald-400"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">ប្រព័ន្ធការងារ និងការគាំទ្របច្ចេកទេស</h4>
-          <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-            នឹងផ្សាយឆាប់ៗ
-          </span>
-        </div>
-        <p class="text-[11px] text-slate-300 font-kantumruy mt-0.5 leading-relaxed">
-          អត្ថបទ និងការណែនាំប្រព័ន្ធរៀបចំទិន្នន័យ ព្រមទាំងការដោះស្រាយបញ្ហាបច្ចេកទេសពី លោក ប៊ិច ឧត្តម (Bech Udom) នឹងត្រូវផ្សាយជូនលើ SD Dashboard ឆាប់ៗនេះ!
-        </p>
-      </div>
-    </div>
-
     <!-- Category Filter Pills (Auto-Center on Tap) -->
     <div id="udom-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
       <button onclick="setUdomCategory('all', event)" data-category="all"
@@ -12058,24 +12620,6 @@ function renderLeanghakLessonsContentHTML() {
     : SROEUN_LEANGHAK_TOPICS.filter(t => t.category === activeCategory);
 
   return `
-    <!-- Coming Soon Notice Card -->
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-teal-500/10 via-cyan-500/10 to-transparent border border-teal-500/25 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0 border border-teal-500/30 shadow-md">
-        <i data-lucide="heart-handshake" class="w-5 h-5 text-teal-400"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">សេវាកម្មអតិថិជន និងសាមគ្គីភាពក្រុម</h4>
-          <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-            នឹងផ្សាយឆាប់ៗ
-          </span>
-        </div>
-        <p class="text-[11px] text-slate-300 font-kantumruy mt-0.5 leading-relaxed">
-          អត្ថបទ និងគន្លឹះដោះស្រាយបញ្ហាជូនអតិថិជន ព្រមទាំងការកសាងសាមគ្គីភាពក្នុងក្រុមពី លោក ស្រឿន លាងហាក់ (Sroeun Leanghak) នឹងត្រូវផ្សាយជូនលើ SD Dashboard ឆាប់ៗនេះ!
-        </p>
-      </div>
-    </div>
-
     <!-- Category Filter Pills (Auto-Center on Tap) -->
     <div id="leanghak-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
       <button onclick="setLeanghakCategory('all', event)" data-category="all"
@@ -12110,45 +12654,23 @@ function renderSdoeungLessonsContentHTML() {
     : SDEY_SDOEUNG_TOPICS.filter(t => t.category === activeCategory);
 
   return `
-    <!-- Coming Soon Notice Card -->
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-500/10 via-blue-500/10 to-transparent border border-sky-500/25 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-500/30 shadow-md">
-        <i data-lucide="code-2" class="w-5 h-5 text-sky-400"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">បច្ចេកវិទ្យា AI, ប្រព័ន្ធ Dashboard & ជំនាញឌីជីថល</h4>
-          <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-            នឹងផ្សាយឆាប់ៗ
-          </span>
-        </div>
-        <p class="text-[11px] text-slate-300 font-kantumruy mt-0.5 leading-relaxed">
-          អត្ថបទ និងមេរៀនណែនាំពីការប្រើប្រាស់ SD Dashboard, AI (Gemini, ChatGPT), ការគ្រប់គ្រង Facebook Page, ជំនាញកុំព្យូទ័រ និងការកាត់តវីដេអូពី លោក ស្ដី ស្ដើង (Manager) នឹងត្រូវផ្សាយជូនលើ SD Dashboard ឆាប់ៗនេះ!
-        </p>
-      </div>
-    </div>
-
     <!-- Category Filter Pills (Auto-Center on Tap) -->
     <div id="sdoeung-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none" style="-webkit-overflow-scrolling: touch; scroll-behavior: smooth;">
       <button onclick="setSdoeungCategory('all', event)" data-category="all"
               class="sdoeung-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'all' ? 'bg-sky-500 text-black font-bold shadow-md shadow-sky-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        ✨ ទាំងអស់ (4)
+        ✨ ទាំងអស់ (3)
       </button>
-      <button onclick="setSdoeungCategory('ai_system', event)" data-category="ai_system"
-              class="sdoeung-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'ai_system' ? 'bg-sky-500 text-black font-bold shadow-md shadow-sky-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        🤖 AI & Dashboard
+      <button onclick="setSdoeungCategory('sd_system', event)" data-category="sd_system"
+              class="sdoeung-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'sd_system' ? 'bg-sky-500 text-black font-bold shadow-md shadow-sky-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
+        📊 SD Dashboard
       </button>
-      <button onclick="setSdoeungCategory('page_media', event)" data-category="page_media"
-              class="sdoeung-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'page_media' ? 'bg-sky-500 text-black font-bold shadow-md shadow-sky-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        📱 Facebook Page
-      </button>
-      <button onclick="setSdoeungCategory('pc_video', event)" data-category="pc_video"
-              class="sdoeung-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'pc_video' ? 'bg-sky-500 text-black font-bold shadow-md shadow-sky-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        🎬 កុំព្យូទ័រ & កាត់តវីដេអូ
+      <button onclick="setSdoeungCategory('ai_guide', event)" data-category="ai_guide"
+              class="sdoeung-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'ai_guide' ? 'bg-sky-500 text-black font-bold shadow-md shadow-sky-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
+        🤖 ចែករំលែក AI
       </button>
       <button onclick="setSdoeungCategory('growth', event)" data-category="growth"
               class="sdoeung-category-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${activeCategory === 'growth' ? 'bg-sky-500 text-black font-bold shadow-md shadow-sky-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}">
-        🚀 អភិវឌ្ឍខ្លួនទាន់សម័យ
+        🧠 ផ្នត់គំនិតឌីជីថល
       </button>
     </div>
 
@@ -12536,48 +13058,96 @@ function closeVstPromoPdfModal() {
 window.closeVstPromoPdfModal = closeVstPromoPdfModal;
 
 function renderSalesResetContent() {
-  const activeTrainer = appState.activeTrainer || 'founder';
+  const activeTrainer = appState.activeTrainer || 'masya';
 
-  // Schedule gesture attachment and scroll alignment
+  // Schedule gesture attachment and horizontal carousel alignment (without yanking vertical scroll!)
   setTimeout(() => {
     if (typeof setupTrainerCarouselGesture === 'function') setupTrainerCarouselGesture();
     const carousel = document.getElementById('trainer-carousel');
-    const targetTrainer = appState.activeTrainer || 'founder';
+    const targetTrainer = appState.activeTrainer || 'masya';
     const slide = document.getElementById('trainer-slide-' + targetTrainer);
     if (carousel && slide) {
       carousel.scrollTo({ left: slide.offsetLeft, behavior: 'instant' });
     }
     if (typeof updateTrainerNavIndicators === 'function') updateTrainerNavIndicators(targetTrainer);
-
-    // Refresh & scroll directly to top promo hero card (កាតខាងលើបង្អស់)
-    const main = document.getElementById('main-content');
-    if (main && appState.currentView === 'learning') {
-      main.scrollTo({ top: 0, behavior: 'instant' });
-    }
   }, 40);
 
-  let initialContent = renderFounderLessonsContentHTML();
-  if (activeTrainer === 'ceo') initialContent = renderCeoLessonsContentHTML();
+  let initialContent = renderMasyaHealthContentHTML();
+  if (activeTrainer === 'founder') initialContent = renderFounderLessonsContentHTML();
+  else if (activeTrainer === 'ceo') initialContent = renderCeoLessonsContentHTML();
   else if (activeTrainer === 'yaith') initialContent = renderYaithLessonsContentHTML();
   else if (activeTrainer === 'chanthy') initialContent = renderChanthyLessonsContentHTML();
   else if (activeTrainer === 'udom') initialContent = renderUdomLessonsContentHTML();
   else if (activeTrainer === 'leanghak') initialContent = renderLeanghakLessonsContentHTML();
-  else if (activeTrainer === 'masya') initialContent = renderMasyaHealthContentHTML();
   else if (activeTrainer === 'sdoeung') initialContent = renderSdoeungLessonsContentHTML();
 
   return `
     <div class="space-y-2.5 animate-fade-in text-left">
-      
-      <!-- 1. Hero Promotion Announcement (នៅមុខគេបង្អស់ ក្នុងផ្ទាំងសិក្សា) -->
-      ${renderPromotionAnnouncementBannerHTML()}
 
-      <!-- 2. Swipeable Trainer Carousel (8 VIP Leaders - Ultra Smooth 120Hz Snapping) -->
+      <!-- 1. Swipeable Trainer Carousel (8 VIP Leaders — អ្នកគ្រូ សូត្រ ម៉ាស់យ៉ា First!) -->
       <div id="trainer-carousel" 
            class="flex w-full max-w-full overflow-x-auto snap-x snap-mandatory no-scrollbar rounded-3xl" 
            style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth;"
            onscroll="handleTrainerCarouselScroll(this)">
-        
-        <!-- Slide 1: ស្ថាបនិក បូស្តារ គ្រុប លោក ប៊ិច នោរ៉ា -->
+
+        <!-- Slide 1: អ្នកគ្រូ សូត្រ ម៉ាស់យ៉ា (សៀវភៅ រោគស្ត្រី ១៧ មេរៀន) -->
+        <div id="trainer-slide-masya" class="w-full min-w-full shrink-0 snap-center" style="scroll-snap-align: center; scroll-snap-stop: always;">
+          <div class="ios-glass-card rounded-3xl p-4 sm:p-5 border border-pink-500/35 relative overflow-hidden bg-gradient-to-br from-pink-500/15 via-[#170E22] to-[#070D18] shadow-2xl text-left">
+            <div class="absolute -top-16 -right-16 w-48 h-48 bg-pink-500/15 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-3 py-1 rounded-full bg-pink-500/20 border border-pink-500/40 text-rose-300 font-black text-[10px] sm:text-[10.5px] uppercase tracking-wider flex items-center gap-1.5 truncate">
+                <span>🌸</span>
+                <span class="truncate">អ្នកជំនាញសុខភាព</span>
+              </span>
+              <span class="text-[10px] text-rose-400 font-mono font-bold bg-pink-500/10 px-2 py-0.5 rounded-full border border-pink-500/30 shrink-0">១៧ មេរៀន</span>
+            </div>
+            <div class="flex items-center gap-3.5 sm:gap-4">
+              <div class="relative shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 border-pink-400 shadow-xl bg-black/40">
+                <img src="coach-sot-masya.jpg" alt="Coach Sot Masya" class="w-full h-full object-cover object-[50%_15%] scale-105 transition-transform duration-300">
+                <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-pink-500 border-2 border-[#09111D] flex items-center justify-center text-[10px] text-white font-black shadow">★</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-base sm:text-lg font-black text-white truncate brand-title leading-tight">អ្នកគ្រូ សូត្រ ម៉ាស់យ៉ា</h3>
+                <p class="text-xs sm:text-sm font-bold text-rose-300 mt-0.5 tracking-wide">Coach Sot Masya</p>
+                <p class="text-xs text-slate-300 font-medium mt-0.5">សៀវភៅ រោគស្ត្រី · សុខភាពស្ត្រី</p>
+                <div class="mt-2 flex items-center gap-1.5 overflow-hidden">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-pink-500/20 text-rose-300 font-bold text-[9px] sm:text-[9.5px] border border-pink-500/40 whitespace-nowrap shrink-0">HEALTH & WELLNESS</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-pink-500/10 border border-pink-500/25 backdrop-blur-md mt-3">
+              <div class="flex items-center gap-1.5 text-rose-300 text-xs font-bold mb-1">
+                <span>🌸</span>
+                <span>សារដាស់ស្មារតីសុខភាព ៖</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-white leading-relaxed">«សុខភាពល្អ គឺជាទ្រព្យសម្បត្តិទី១ និងជាគ្រឹះនៃថាមពលលក់»</h3>
+              <p class="text-[11px] text-rose-200/90 leading-relaxed mt-1">
+                “ការយល់ដឹងច្បាស់ពីសុខភាពស្ត្រី និងរោគស្ត្រី ជួយឱ្យអ្នកលក់ក្លាយជាអ្នកជំនាញប្រឹក្សាដែលអតិថិជនជឿទុកចិត្តបំផុត។”
+              </p>
+            </div>
+
+            <!-- 3 Interactive Quick-Filter Pillars (Fills height evenly with other 7 trainer cards) -->
+            <div class="grid grid-cols-3 gap-2.5 text-center select-none mt-3">
+              <button type="button" onclick="setHealthCategory('conditions')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/5 transition">
+                <span class="text-xs">🩺</span>
+                <p class="text-[10px] font-bold text-white mt-0.5">រោគស្ត្រី & ជំងឺ</p>
+                <span class="text-[8.5px] text-slate-400 block">មេរៀន ១–១២</span>
+              </button>
+              <button type="button" onclick="setHealthCategory('beauty')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/5 transition">
+                <span class="text-xs">✨</span>
+                <p class="text-[10px] font-bold text-rose-300 mt-0.5">សម្រស់ & អ័រម៉ូន</p>
+                <span class="text-[8.5px] text-slate-400 block">មេរៀន ១៣–១៥</span>
+              </button>
+              <button type="button" onclick="setHealthCategory('diet')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/5 transition">
+                <span class="text-xs">🥗</span>
+                <p class="text-[10px] font-bold text-pink-300 mt-0.5">របបអាហារ</p>
+                <span class="text-[8.5px] text-slate-400 block">មេរៀន ១៦–១៧</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 2: ស្ថាបនិក បូស្តារ គ្រុប លោក ប៊ិច នោរ៉ា -->
         <div id="trainer-slide-founder" class="w-full min-w-full shrink-0 snap-center" style="scroll-snap-align: center; scroll-snap-stop: always;">
           <div class="ios-glass-card rounded-3xl p-4 sm:p-5 border border-amber-500/35 relative overflow-hidden bg-gradient-to-br from-amber-500/20 via-[#181528] to-[#070D18] shadow-2xl text-left">
             <div class="absolute -top-16 -right-16 w-48 h-48 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
@@ -13001,79 +13571,6 @@ function renderSalesResetContent() {
           </div>
         </div>
 
-        <!-- Slide 7: អ្នកគ្រូ សូត្រ ម៉ាស់យ៉ា -->
-        <div id="trainer-slide-masya" class="w-full min-w-full shrink-0 snap-center" style="scroll-snap-align: center; scroll-snap-stop: always;">
-          <div class="ios-glass-card rounded-3xl p-4 sm:p-5 border border-pink-500/35 relative overflow-hidden bg-gradient-to-br from-pink-500/15 via-[#170E22] to-[#070D18] shadow-2xl text-left">
-            <div class="absolute -top-16 -right-16 w-48 h-48 bg-pink-500/15 rounded-full blur-3xl pointer-events-none"></div>
-
-            <!-- Top Header Tags -->
-            <div class="flex items-center justify-between mb-3">
-              <span class="px-3 py-1 rounded-full bg-pink-500/20 border border-pink-500/40 text-rose-300 font-black text-[10px] sm:text-[10.5px] uppercase tracking-wider flex items-center gap-1.5 truncate">
-                <span>🌸</span>
-                <span class="truncate">អ្នកជំនាញសុខភាព</span>
-              </span>
-              <span class="text-[10px] text-rose-400 font-mono font-bold bg-pink-500/10 px-2 py-0.5 rounded-full border border-pink-500/30 shrink-0">HEALTH</span>
-            </div>
-
-            <!-- Horizontal Profile Row (ឈ្មោះខ្មែរនៅលើ ឈ្មោះឡាតាំងនៅក្រោម តួនាទី) -->
-            <div class="flex items-center gap-3.5 sm:gap-4">
-              <!-- HD Photo in Card Frame with Rose Border & Star -->
-              <div class="relative shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 border-pink-400 shadow-xl bg-black/40">
-                <img src="coach-sot-masya.jpg" alt="Coach Sot Masya" 
-                     class="w-full h-full object-cover object-[50%_15%] scale-105 transition-transform duration-300">
-                <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-pink-500 border-2 border-[#09111D] flex items-center justify-center text-[10px] text-white font-black shadow">★</span>
-              </div>
-
-              <div class="min-w-0 flex-1">
-                <!-- ជួរទី ១ ៖ ឈ្មោះខ្មែរនៅលើ ធំ និងច្បាស់ -->
-                <h3 class="text-base sm:text-lg font-black text-white truncate brand-title leading-tight">អ្នកគ្រូ សូត្រ ម៉ាស់យ៉ា</h3>
-                <!-- ជួរទី ២ ៖ ឈ្មោះឡាតាំងនៅក្រោម -->
-                <p class="text-xs sm:text-sm font-bold text-rose-300 mt-0.5 tracking-wide">Coach Sot Masya</p>
-                <!-- ជួរទី ៣ ៖ តួនាទី -->
-                <p class="text-xs text-slate-300 font-medium mt-0.5">អ្នកចែករំលែកចំណេះដឹងសុខភាព</p>
-                <div class="mt-2 flex items-center gap-1.5 overflow-hidden">
-                  <span class="px-2.5 py-0.5 rounded-lg bg-pink-500/20 text-rose-300 font-bold text-[9px] sm:text-[9.5px] border border-pink-500/40 whitespace-nowrap shrink-0">
-                    HEALTH & WELLNESS
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Key Banner Quote -->
-            <div class="p-3.5 rounded-2xl bg-pink-500/10 border border-pink-500/25 backdrop-blur-md mt-3">
-              <div class="flex items-center gap-1.5 text-rose-300 text-xs font-bold mb-1">
-                <span>🌸</span>
-                <span>សារដាស់ស្មារតីសុខភាព ៖</span>
-              </div>
-              <h3 class="text-sm sm:text-base font-bold text-white leading-relaxed">
-                «សុខភាពល្អ គឺជាទ្រព្យសម្បត្តិទី១ និងជាគ្រឹះនៃថាមពលលក់»
-              </h3>
-              <p class="text-[11px] text-rose-200/90 font-kantumruy leading-relaxed mt-1">
-                “អ្នកលក់ដែលពូកែ និងមានថាមពលទាក់ទាញ គឺជាអ្នកដែលមានសុខភាពរាងកាយរឹងមាំ ស្មារតីស្រស់ស្រាយ និងសម្រស់ភ្លឺថ្លាជានិច្ច។”
-              </p>
-            </div>
-
-            <!-- 3 Quick Pillars Pills -->
-            <div class="grid grid-cols-3 gap-2.5 text-center select-none mt-3">
-              <div class="p-2 rounded-xl bg-white/5 border border-white/5">
-                <span class="text-xs">🥗</span>
-                <p class="text-[10px] font-bold text-white mt-0.5">អាហារូបត្ថម្ភ</p>
-                <span class="text-[8.5px] text-slate-400 block">បង្កើនថាមពល</span>
-              </div>
-              <div class="p-2 rounded-xl bg-white/5 border border-white/5">
-                <span class="text-xs">🧘</span>
-                <p class="text-[10px] font-bold text-rose-300 mt-0.5">ស្មារតីវិជ្ជមាន</p>
-                <span class="text-[8.5px] text-slate-400 block">គ្រប់គ្រង Stress</span>
-              </div>
-              <div class="p-2 rounded-xl bg-white/5 border border-white/5">
-                <span class="text-xs">✨</span>
-                <p class="text-[10px] font-bold text-pink-300 mt-0.5">សម្រស់ & ស្បែក</p>
-                <span class="text-[8.5px] text-slate-400 block">បង្កើនទំនុកចិត្ត</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Slide 8: លោក ស្ដី ស្ដើង -->
         <div id="trainer-slide-sdoeung" class="w-full min-w-full shrink-0 snap-center" style="scroll-snap-align: center; scroll-snap-stop: always;">
           <div class="ios-glass-card rounded-3xl p-4 sm:p-5 border border-sky-500/35 relative overflow-hidden bg-gradient-to-br from-sky-500/15 via-[#0C1B33] to-[#070D18] shadow-2xl text-left">
@@ -13102,10 +13599,10 @@ function renderSalesResetContent() {
                 <!-- ជួរទី ២ ៖ ឈ្មោះឡាតាំងនៅក្រោម -->
                 <p class="text-xs sm:text-sm font-bold text-sky-400 mt-0.5 tracking-wide">Sdey Sdoeung</p>
                 <!-- ជួរទី ៣ ៖ តួនាទី -->
-                <p class="text-xs text-slate-300 font-medium mt-0.5 whitespace-nowrap truncate">Manager • បច្ចេកទេសផេក កាត់ត & Dev</p>
+                <p class="text-xs text-slate-300 font-medium mt-0.5 truncate">Manager · ប្រព័ន្ធ SD Dashboard & AI</p>
                 <div class="mt-2 flex items-center gap-1.5 overflow-hidden">
                   <span class="px-2.5 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-[9px] sm:text-[9.5px] border border-sky-500/40 whitespace-nowrap shrink-0">
-                    អ្នកបច្ចេកទេសផេក • កាត់តវីដេអូ • App Dev
+                    SD SYSTEM · AI · DIGITAL
                   </span>
                 </div>
               </div>
@@ -13114,34 +13611,34 @@ function renderSalesResetContent() {
             <!-- Key Banner Quote -->
             <div class="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/25 backdrop-blur-md mt-3">
               <div class="flex items-center gap-1.5 text-sky-300 text-xs font-bold mb-1">
-                <span>🤖</span>
-                <span>ទស្សនៈបច្ចេកវិទ្យា & AI ៖</span>
+                <span>💻</span>
+                <span>ទស្សនៈបច្ចេកវិទ្យា & ទិន្នន័យ ៖</span>
               </div>
               <h3 class="text-sm sm:text-base font-bold text-white leading-relaxed">
-                «AI និងបច្ចេកវិទ្យាមិនជំនួសយើងទេ តែអ្នកចេះប្រើ AI នឹងជំនួសអ្នកមិនចេះប្រើ!»
+                «ទិន្នន័យច្បាស់លាស់ បង្កើតការសម្រេចចិត្តត្រឹមត្រូវ — ប្រព័ន្ធមានស្តង់ដារ ធ្វើឱ្យក្រុមខ្លាំង និងដើរលឿនជាងគេ!»
               </h3>
-              <p class="text-[11px] text-sky-200/90 font-kantumruy leading-relaxed mt-1">
-                “ការអភិវឌ្ឍខ្លួនឱ្យទាន់សម័យកាល តាមរយៈការប្រើប្រាស់ប្រព័ន្ធ SD Dashboard, AI (Gemini, ChatGPT), ការគ្រប់គ្រង Facebook Page, ជំនាញកុំព្យូទ័រ និងការកាត់តវីដេអូ គឺជាកម្លាំងចលករជួយឱ្យការងារលក់ស្ទុះទៅមុខលឿនជាងមុន ១០ដង។”
+              <p class="text-[11px] text-sky-200/90 leading-relaxed mt-1">
+                “ប្រើប្រាស់ប្រព័ន្ធ SD Dashboard, AI ជំនាន់ថ្មី និងផ្នត់គំនិតឌីជីថល ដើម្បីដឹកនាំការងារប្រកបដោយប្រសិទ្ធភាពខ្ពស់។”
               </p>
             </div>
 
             <!-- 3 Quick Pillars Pills -->
             <div class="grid grid-cols-3 gap-2.5 text-center select-none mt-3">
-              <div class="p-2 rounded-xl bg-white/5 border border-white/5">
+              <button type="button" onclick="setSdoeungCategory('sd_system')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/5 transition">
+                <span class="text-xs">📊</span>
+                <p class="text-[10px] font-bold text-white mt-0.5">SD Dashboard</p>
+                <span class="text-[8.5px] text-slate-400 block">លក់ · ស្តុក · ហិរញ្ញវត្ថុ</span>
+              </button>
+              <button type="button" onclick="setSdoeungCategory('ai_guide')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/5 transition">
                 <span class="text-xs">🤖</span>
-                <p class="text-[10px] font-bold text-white mt-0.5">AI & Dashboard</p>
-                <span class="text-[8.5px] text-slate-400 block">Gemini & ChatGPT</span>
-              </div>
-              <div class="p-2 rounded-xl bg-white/5 border border-white/5">
-                <span class="text-xs">📱</span>
-                <p class="text-[10px] font-bold text-sky-400 mt-0.5">Page & Video</p>
-                <span class="text-[8.5px] text-slate-400 block">Facebook & កាត់ត</span>
-              </div>
-              <div class="p-2 rounded-xl bg-white/5 border border-white/5">
-                <span class="text-xs">💻</span>
-                <p class="text-[10px] font-bold text-emerald-400 mt-0.5">កុំព្យូទ័រ & ឌីជីថល</p>
+                <p class="text-[10px] font-bold text-sky-400 mt-0.5">ចែករំលែក AI</p>
+                <span class="text-[8.5px] text-slate-400 block">ប្រើប្រាស់ AI ក្នុងការងារ</span>
+              </button>
+              <button type="button" onclick="setSdoeungCategory('growth')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/5 transition">
+                <span class="text-xs">🧠</span>
+                <p class="text-[10px] font-bold text-emerald-400 mt-0.5">ផ្នត់គំនិតឌីជីថល</p>
                 <span class="text-[8.5px] text-slate-400 block">អភិវឌ្ឍខ្លួនទាន់សម័យ</span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -13557,11 +14054,7 @@ function setHealthCategory(cat, event) {
 
   const listContainer = document.getElementById('health-topic-list');
   if (listContainer) {
-    const filtered = cat === 'all' 
-      ? SOT_MASYA_HEALTH_TOPICS 
-      : SOT_MASYA_HEALTH_TOPICS.filter(t => t.category === cat);
-    listContainer.innerHTML = filtered.map(t => renderSingleHealthCardHTML(t)).join('');
-    if (window.lucide) window.lucide.createIcons();
+    renderFilteredHealthLessonsInto(listContainer);
   } else {
     updateTrainerContentArea();
   }
@@ -13992,9 +14485,9 @@ function getSettingsViewHTML() {
 
   // 3-Tier Font Size Metadata (15.5px - 17px - 18.5px)
   const textSizeTiers = [
-    { key: 'sm', px: '15.5px', label: '15.5px', tier: 'SM', val: 1 },
-    { key: 'md', px: '17px', label: '17px', tier: 'MD', val: 2, isDefault: true },
-    { key: 'lg', px: '18.5px', label: '18.5px', tier: 'LG', val: 3 }
+    { key: 'sm', px: '15.5px', label: '15.5px', tier: 'SM', val: 1, name: isKm ? 'តូច' : 'Small' },
+    { key: 'md', px: '17px', label: '17px', tier: 'MD', val: 2, isDefault: true, name: isKm ? 'ស្តង់ដា' : 'Default' },
+    { key: 'lg', px: '18.5px', label: '18.5px', tier: 'LG', val: 3, name: isKm ? 'ធំ' : 'Large' }
   ];
   const curTextSizeTier = textSizeTiers.find(t => t.key === appState.textSize) || textSizeTiers[1];
 
@@ -14401,8 +14894,8 @@ function getSettingsViewHTML() {
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/25 font-mono">
-                ${curTextSizeTier.tier} (${curTextSizeTier.px})
+              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/25">
+                ${curTextSizeTier.name}
               </span>
               <i data-lucide="${active === 'textSize' ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-slate-400"></i>
             </div>
@@ -14411,69 +14904,38 @@ function getSettingsViewHTML() {
           ${active === 'textSize' ? `
             <div class="p-3 bg-black/40 border-t border-white/5 space-y-2.5 animate-fade-in text-size-slider-box">
               
-              <!-- Title & Active Badge -->
-              <div class="flex items-center justify-between text-xs px-0.5">
-                <span class="font-bold text-white">${isKm ? 'រំកិលកំណត់ទំហំអក្សរ (៣ កម្រិត)' : 'Adjust Font Size (3 Levels)'}</span>
-                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md accent-solid-btn shadow-sm">
-                  ${curTextSizeTier.tier} • ${curTextSizeTier.px}${curTextSizeTier.isDefault ? (isKm ? ' (ដើម)' : ' (Default)') : ''}
-                </span>
-              </div>
-
-              <!-- iOS Compact Slider Box (សម្រួលឱ្យតូចល្មមស្តង់ដា iOS) -->
-              <div class="bg-black/50 border border-white/10 rounded-2xl p-2.5 space-y-2.5 shadow-inner">
-                
-                <!-- Compact Slider Row: A [ Track + 3 Ticks + Thumb ] A -->
-                <div class="flex items-center gap-3 px-1">
-                  <span class="text-xs font-bold text-slate-400 select-none w-3 text-center">A</span>
-                  
-                  <div class="flex-1 relative flex items-center h-6">
-                    <!-- Background Track Line -->
-                    <div class="absolute left-2 right-2 h-1.5 bg-white/15 dark:bg-white/15 bg-slate-200 rounded-full pointer-events-none overflow-hidden">
-                      <!-- Active Track Fill -->
-                      <div class="h-full rounded-full transition-all duration-150" 
-                           style="width: ${((curTextSizeTier.val - 1) / 2) * 100}%; background-color: var(--accent-solid);"></div>
+              <!-- iOS Text Size Standard: caption + [ A ——|——|—— A ] + tier labels -->
+              <p class="text-[10.5px] text-slate-400 text-center leading-snug px-2">${isKm ? 'អូសរំកិលខាងក្រោម ដើម្បីពង្រីក ឬបង្រួមអក្សរទូទាំងកម្មវិធី' : 'Drag the slider below to make text larger or smaller across the app'}</p>
+              <div class="ios-textsize-box rounded-2xl border border-white/10 bg-white/5 px-3 pt-2.5 pb-2">
+                <div class="flex items-center gap-3">
+                  <span class="text-[12px] font-semibold text-slate-300 select-none w-4 text-center leading-none">A</span>
+                  <div class="flex-1 relative flex items-center h-8">
+                    <div class="ios-textsize-track absolute left-[11px] right-[11px] h-[3px] rounded-full bg-white/20 pointer-events-none"></div>
+                    <div class="absolute left-[11px] right-[11px] flex justify-between items-center pointer-events-none">
+                      ${textSizeTiers.map(() => `<span class="ios-textsize-tick block w-[2px] h-[11px] -mx-px rounded-full bg-white/35"></span>`).join('')}
                     </div>
-                    
-                    <!-- 3 Tick Mark Stops on the Track -->
-                    <div class="absolute left-2 right-2 flex justify-between items-center pointer-events-none">
-                      ${textSizeTiers.map(tier => {
-                        const isActive = tier.key === appState.textSize;
-                        const isPassed = tier.val <= curTextSizeTier.val;
-                        return `
-                          <div class="w-2.5 h-2.5 -ml-[5px] -mr-[5px] rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-white shadow-sm scale-110' : (isPassed ? 'scale-90' : 'bg-white/40 scale-75')}"
-                               style="${isActive ? 'box-shadow: 0 0 0 2px var(--accent-solid);' : (isPassed ? 'background-color: var(--accent-solid);' : '')}">
-                            <span class="w-1 h-1 rounded-full ${isActive ? '' : 'bg-white'}"
-                                  style="${isActive ? 'background-color: var(--accent-solid);' : ''}"></span>
-                          </div>
-                        `;
-                      }).join('')}
-                    </div>
-
-                    <!-- Range Input -->
-                    <input type="range" min="1" max="3" step="1" 
-                           value="${curTextSizeTier.val}" 
+                    <input type="range" min="1" max="3" step="1"
+                           value="${curTextSizeTier.val}"
                            oninput="const val = this.value; const sz = val == '1' ? 'sm' : (val == '2' ? 'md' : 'lg'); setAppTextSize(sz);"
                            class="font-slider absolute inset-0 w-full h-full cursor-pointer z-10"
-                           aria-label="Font Size Slider">
+                           aria-label="${isKm ? 'ទំហំអក្សរ' : 'Text Size'}">
                   </div>
-                  
-                  <span class="text-base font-black text-slate-100 select-none w-3 text-center">A</span>
+                  <span class="text-[22px] font-semibold text-slate-100 select-none w-4 text-center leading-none">A</span>
                 </div>
-
-                <!-- 3 iOS Segmented Buttons (តូចល្មម ស្អាតបាត មិនធំស្អេកស្កះ) -->
-                <div class="grid grid-cols-3 gap-1 bg-black/40 p-1 rounded-xl border border-white/5 select-none">
-                  ${textSizeTiers.map(tier => {
-                    const isActive = tier.key === appState.textSize;
-                    return `
-                      <button type="button" onclick="setAppTextSize('${tier.key}')" 
-                              class="py-1 px-1 rounded-lg transition-all active:scale-95 flex items-center justify-center gap-1.5 ${isActive ? 'accent-solid-btn font-bold shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'}">
-                        <span class="text-[11px] font-mono font-bold ${isActive ? 'text-inherit' : 'text-slate-200'}">${tier.px}</span>
-                        <span class="text-[9px] font-medium opacity-80">${tier.tier}${tier.isDefault ? (isKm ? ' ដើម' : '') : ''}</span>
-                      </button>
-                    `;
-                  }).join('')}
+                <div class="flex items-center gap-3 select-none">
+                  <span class="w-4 shrink-0"></span>
+                  <div class="flex-1 relative h-6">
+                    <div class="absolute left-[11px] right-[11px] inset-y-0">
+                      ${textSizeTiers.map((tier, i) => {
+                        const isActive = tier.key === appState.textSize;
+                        return `<button type="button" onclick="setAppTextSize('${tier.key}')"
+                                  class="absolute top-0 -translate-x-1/2 px-1.5 py-0.5 whitespace-nowrap text-[10.5px] transition active:opacity-60 ${isActive ? 'ios-textsize-active font-bold' : 'font-medium text-slate-400'}"
+                                  style="left: ${i * 50}%; ${isActive ? 'color: var(--accent-solid);' : ''}">${tier.name}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <span class="w-4 shrink-0"></span>
                 </div>
-
               </div>
 
               <!-- Option: Hide Subtitles (លាក់ចំណងជើងរង មាន Button បិទ/បើក) -->
@@ -14505,18 +14967,6 @@ function getSettingsViewHTML() {
                 </button>
               </div>
 
-              <!-- Live Sample Preview (Compact) -->
-              <div class="p-2.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
-                <div class="min-w-0 pr-2">
-                  <p class="text-slate-400 text-[9px] uppercase tracking-wider font-bold">${isKm ? 'គំរូជាក់ស្តែង' : 'Live Preview'}:</p>
-                  <p class="font-bold text-white truncate text-xs mt-0.5" style="font-size: ${curTextSizeTier.px};">
-                    ${isKm ? 'សួស្តី! នេះជាទំហំអក្សរគំរូ' : 'Sample typography preview'}
-                  </p>
-                </div>
-                <span class="shrink-0 px-2 py-0.5 rounded-md bg-white/10 text-slate-200 font-mono text-[10px] font-bold border border-white/10">
-                  ${curTextSizeTier.px}
-                </span>
-              </div>
 
             </div>
           ` : ''}
@@ -14834,38 +15284,29 @@ function renderPayablesList() {
               <span>${currentMonthLabel}</span>
               <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
             </button>
-            <div id="payables-month-popover" class="payables-popover hidden absolute right-0 top-full mt-1.5 w-60 p-2 rounded-2xl bg-[#0A1222]/95 backdrop-blur-2xl border border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.85)] z-[70] animate-fade-in">
-              <div class="grid grid-cols-3 gap-1">
-                ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => {
-                  const isSel = m === activePayablesMonthNum;
-                  return `
-                    <button type="button" onclick="selectPayablesMonth(${m}, event)"
-                            class="px-2 py-1.5 rounded-xl text-[11px] font-semibold transition active:scale-95 ${isSel ? 'bg-orange-500 text-white font-bold shadow-md shadow-orange-500/30' : 'text-slate-300 hover:bg-white/10 hover:text-white'}">
-                      ${kmMonths[m - 1]}
-                    </button>
-                  `;
-                }).join('')}
-              </div>
+            <div id="payables-month-popover" class="payables-popover hidden absolute right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] p-3 rounded-3xl bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 shadow-2xl z-[70] animate-fade-in">
+              ${buildStandardMonthGridHTML({
+                calYear: activePayablesYear,
+                onPrevYear: 'changePayablesYear(' + (activePayablesYear - 1) + ')',
+                onNextYear: 'changePayablesYear(' + (activePayablesYear + 1) + ')',
+                onSelectMonth: (num) => `selectPayablesMonth(${num}, event)`,
+                isMonthSelected: (num) => num === activePayablesMonthNum
+              })}
             </div>
           </div>
 
           <!-- Custom Year Dropdown -->
           <div class="relative">
             <button type="button" onclick="togglePayablesDropdown('year', event)"
-                    class="payables-filter-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 border border-white/15 text-white text-[11px] font-semibold font-mono transition cursor-pointer">
-              <span>${activePayablesYear}</span>
+                    class="payables-filter-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 border border-white/15 text-white text-[11px] font-semibold transition cursor-pointer">
+              <span>ឆ្នាំ ${activePayablesYear}</span>
               <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
             </button>
-            <div id="payables-year-popover" class="payables-popover hidden absolute right-0 top-full mt-1.5 w-28 p-1.5 rounded-2xl bg-[#0A1222]/95 backdrop-blur-2xl border border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.85)] z-[70] space-y-1 animate-fade-in">
-              ${[2027, 2026, 2025].map(y => {
-                const isSel = y === activePayablesYear;
-                return `
-                  <button type="button" onclick="selectPayablesYear(${y}, event)"
-                          class="w-full px-3 py-1.5 rounded-xl text-xs font-mono font-semibold text-center transition active:scale-95 ${isSel ? 'bg-orange-500 text-white font-bold shadow-md shadow-orange-500/30' : 'text-slate-300 hover:bg-white/10 hover:text-white'}">
-                    ${y}
-                  </button>
-                `;
-              }).join('')}
+            <div id="payables-year-popover" class="payables-popover hidden absolute right-0 top-full mt-1.5 w-36 p-1.5 rounded-2xl bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 shadow-2xl z-[70] flex flex-col gap-0.5 animate-fade-in">
+              ${buildStandardYearListHTML({
+                isYearSelected: (y) => y === activePayablesYear,
+                onSelectYear: (y) => `selectPayablesYear(${y}, event)`
+              })}
             </div>
           </div>
         </div>
@@ -15844,15 +16285,15 @@ function setThaiCodPhaseFilter(phase) {
   
   const phaseMeta = {
     '1st': {
-      label: '🟡 ជើងទី ១ (1st)',
+      label: 'ជើងទី ១ (1st)',
       btnClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40'
     },
     '2nd': {
-      label: '🟠 ជើងទី ២ (2nd)',
+      label: 'ជើងទី ២ (2nd)',
       btnClass: 'bg-orange-500/20 text-orange-400 border-orange-500/40'
     },
     '3rd': {
-      label: '🔵 ជើងទី ៣ (3rd)',
+      label: 'ជើងទី ៣ (3rd)',
       btnClass: 'bg-blue-500/20 text-blue-300 border-blue-500/40'
     }
   };
@@ -15892,11 +16333,11 @@ function setThaiCodPhaseFilter(phase) {
     }
     if (itemBtn) {
       if (isSelected) {
-        itemBtn.classList.add('bg-white/10', 'text-white', 'font-bold');
-        itemBtn.classList.remove('text-slate-200');
+        itemBtn.classList.add('bg-orange-500/20', 'border-orange-500/45', 'text-white', 'font-bold');
+        itemBtn.classList.remove('text-slate-200', 'border-transparent');
       } else {
-        itemBtn.classList.remove('bg-white/10', 'text-white', 'font-bold');
-        itemBtn.classList.add('text-slate-200');
+        itemBtn.classList.remove('bg-orange-500/20', 'border-orange-500/45', 'text-white', 'font-bold');
+        itemBtn.classList.add('text-slate-200', 'border-transparent');
       }
     }
   });
@@ -16767,31 +17208,24 @@ function toggleBoostYearDropdown(event) {
   const menu = document.getElementById('boost-year-dropdown-menu');
   if (!menu) return;
   const isHidden = menu.classList.contains('hidden');
+  const boostChev = document.querySelector('#boost-year-btn i, #boost-year-btn svg');
   if (isHidden) {
     renderBoostYearDropdown();
     menu.classList.remove('hidden');
+    if (boostChev) boostChev.style.transform = 'rotate(180deg)';
   } else {
     menu.classList.add('hidden');
+    if (boostChev) boostChev.style.transform = '';
   }
 }
 
 function renderBoostYearDropdown() {
   const menu = document.getElementById('boost-year-dropdown-menu');
   if (!menu) return;
-
-  const years = [2027, 2026, 2025];
-
-  menu.innerHTML = years.map(y => {
-    const isSelected = (y === activeBoostYear);
-    return `
-      <button onclick="selectBoostYear(${y}, event)" 
-              class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-rose-400 bg-rose-500/15 font-bold' : 'text-slate-200 hover:bg-white/10 active:scale-95'}">
-        <span class="font-mono">ឆ្នាំ ${y}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-rose-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
-
+  menu.innerHTML = buildStandardYearListHTML({
+    isYearSelected: (y) => y === activeBoostYear,
+    onSelectYear: (y) => `selectBoostYear(${y}, event)`
+  });
   if (window.lucide) window.lucide.createIcons();
 }
 
@@ -16821,7 +17255,7 @@ function renderBoostModal() {
 
   // 1. Year Display
   const yearDisplay = document.getElementById('boost-modal-year-display');
-  if (yearDisplay) yearDisplay.textContent = activeBoostYear;
+  if (yearDisplay) yearDisplay.textContent = `ឆ្នាំ ${activeBoostYear}`;
 
   // 2. Compute Summary
   let actualSpent = 0;
@@ -17548,23 +17982,24 @@ let currentLoadedExpenses = [];
 
 function toggleExpensesSearch() {
   const container = document.getElementById('expenses-modal-search-container');
+  const normalNav = document.getElementById('expenses-normal-nav');
   const input = document.getElementById('expenses-modal-search-input');
   const toggleBtn = document.getElementById('expenses-modal-search-toggle-btn');
+  const clearBtn = document.getElementById('expenses-modal-clear-search');
   if (!container) return;
 
   const isHidden = container.classList.contains('hidden');
   if (isHidden) {
+    if (normalNav) normalNav.classList.add('hidden');
     container.classList.remove('hidden');
     expensesFilterState.isSearchOpen = true;
-    if (toggleBtn) {
-      toggleBtn.classList.add('bg-orange-500/20', 'text-white', 'border-orange-500/40');
-      toggleBtn.classList.remove('bg-white/5', 'text-orange-400', 'border-white/10');
-    }
+    if (clearBtn) clearBtn.classList.toggle('hidden', !(input && input.value.trim()));
     if (input) {
       input.focus();
     }
   } else {
     container.classList.add('hidden');
+    if (normalNav) normalNav.classList.remove('hidden');
     expensesFilterState.isSearchOpen = false;
     if (toggleBtn) {
       toggleBtn.classList.remove('bg-orange-500/20', 'text-white', 'border-orange-500/40');
@@ -17572,9 +18007,10 @@ function toggleExpensesSearch() {
     }
     if (input && input.value) {
       input.value = '';
-      const clearBtn = document.getElementById('expenses-modal-clear-search');
       if (clearBtn) clearBtn.classList.add('hidden');
       applyExpensesFilterAndRender();
+    } else if (clearBtn) {
+      clearBtn.classList.add('hidden');
     }
   }
   if (window.lucide) window.lucide.createIcons();
@@ -17699,16 +18135,12 @@ function renderExpensesMiniCalendar() {
     </div>
 
     <!-- Quick Pick Shortcuts (Today / Yesterday) -->
-    <div class="grid grid-cols-2 gap-1.5 pb-2 border-b border-white/10">
-      <button onclick="selectExpensesQuickDay('today', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${expensesFilterState.mode === 'day' && expensesFilterState.selectedDate === realTodayIso ? 'bg-orange-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        ☀️ ថ្ងៃនេះ
-      </button>
-      <button onclick="selectExpensesQuickDay('yesterday', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${expensesFilterState.mode === 'day' && expensesFilterState.selectedDate === getYesterdayIso() ? 'bg-orange-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        🌙 ម្សិលមិញ
-      </button>
-    </div>
+    ${buildCalendarQuickShortcutsHTML({
+      isTodayActive: expensesFilterState.mode === 'day' && expensesFilterState.selectedDate === realTodayIso,
+      isYesterdayActive: expensesFilterState.mode === 'day' && expensesFilterState.selectedDate === getYesterdayIso(),
+      onTodayClick: "selectExpensesQuickDay('today', event)",
+      onYesterdayClick: "selectExpensesQuickDay('yesterday', event)"
+    })}
 
     <!-- Weekday Headers -->
     <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
@@ -17781,49 +18213,20 @@ function renderExpensesMonthDropdown() {
   const menu = document.getElementById('expenses-month-dropdown-menu');
   if (!menu) return;
 
-  const monthsList = [
-    { num: 1, name: 'មករា', en: 'Jan' },
-    { num: 2, name: 'កុម្ភៈ', en: 'Feb' },
-    { num: 3, name: 'មីនា', en: 'Mar' },
-    { num: 4, name: 'មេសា', en: 'Apr' },
-    { num: 5, name: 'ឧសភា', en: 'May' },
-    { num: 6, name: 'មិថុនា', en: 'Jun' },
-    { num: 7, name: 'កក្កដា', en: 'Jul' },
-    { num: 8, name: 'សីហា', en: 'Aug' },
-    { num: 9, name: 'កញ្ញា', en: 'Sep' },
-    { num: 10, name: 'តុលា', en: 'Oct' },
-    { num: 11, name: 'វិច្ឆិកា', en: 'Nov' },
-    { num: 12, name: 'ធ្នូ', en: 'Dec' }
-  ];
-
   const now = new Date();
   const currentMonthNum = now.getMonth() + 1;
   const activeMonthKey = expensesFilterState.selectedMonth || `${expensesFilterState.calYear}-${String(currentMonthNum).padStart(2, '0')}`;
   const activeYearStr = activeMonthKey.split('-')[0];
   const activeMonthNum = parseInt(activeMonthKey.split('-')[1], 10);
 
-  const yearHeader = `
-    <div class="flex items-center justify-between pb-2 mb-1.5 border-b border-white/10 px-1">
-      <button type="button" onclick="navigateExpensesMonthYear(-1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំមុន">
-        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-      </button>
-      <span class="text-xs font-bold font-mono text-white">ឆ្នាំ ${expensesFilterState.calYear}</span>
-      <button type="button" onclick="navigateExpensesMonthYear(1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំបន្ទាប់">
-        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-      </button>
-    </div>
-  `;
-
-  menu.innerHTML = yearHeader + monthsList.map(m => {
-    const isSelected = expensesFilterState.mode === 'month' && m.num === activeMonthNum && String(expensesFilterState.calYear) === activeYearStr;
-    return `
-      <button onclick="selectExpensesMonth(${m.num}, event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-orange-500/20 border border-orange-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>${String(m.num).padStart(2, '0')} ${m.name}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
+  menu.innerHTML = buildStandardMonthGridHTML({
+    calYear: expensesFilterState.calYear,
+    onPrevYear: 'navigateExpensesMonthYear(-1, event)',
+    onNextYear: 'navigateExpensesMonthYear(1, event)',
+    onSelectMonth: (num) => `selectExpensesMonth(${num}, event)`,
+    isMonthSelected: (num) => expensesFilterState.mode === 'month' && num === activeMonthNum && String(expensesFilterState.calYear) === activeYearStr,
+    accent: 'orange'
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -17865,19 +18268,12 @@ function renderExpensesYearDropdown() {
   if (!menu) return;
 
   const currentYear = (new Date()).getFullYear();
-  const years = [2027, 2026, 2025];
   const activeYear = expensesFilterState.selectedYear ? parseInt(expensesFilterState.selectedYear, 10) : currentYear;
 
-  menu.innerHTML = years.map(y => {
-    const isSelected = expensesFilterState.mode === 'year' && y === activeYear;
-    return `
-      <button onclick="selectExpensesYear(${y}, event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-orange-500/20 border border-orange-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>ឆ្នាំ ${y}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
+  menu.innerHTML = buildStandardYearListHTML({
+    isYearSelected: (y) => expensesFilterState.mode === 'year' && y === activeYear,
+    onSelectYear: (y) => `selectExpensesYear(${y}, event)`
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -17942,19 +18338,25 @@ function applyExpensesFilterAndRender() {
     const targetDay = expensesFilterState.selectedDate || currentIsoDay;
     filtered = (d.expenses || []).filter(e => e.isoDate === targetDay);
     const dayNum = targetDay.slice(8, 10);
-    if (lblDay) lblDay.textContent = `ថ្ងៃទី ${parseInt(dayNum, 10)}`;
+    if (lblDay) lblDay.textContent = targetDay === getYesterdayIso() ? 'ម្សិលមិញ' : `ថ្ងៃទី ${dayNum}`;
+    if (lblMonth) lblMonth.textContent = 'ខែ';
+    if (lblYear) lblYear.textContent = 'ឆ្នាំ';
     periodLabel = `ថ្ងៃ ${displayDDMMYYYY(targetDay)}`;
   } else if (expensesFilterState.mode === 'month') {
     setPillActive(btnMonth);
     const targetMonth = expensesFilterState.selectedMonth || currentIsoMonth;
     filtered = (d.expenses || []).filter(e => e.isoDate && e.isoDate.startsWith(targetMonth));
     const parts = targetMonth.split('-');
-    if (lblMonth) lblMonth.textContent = `ខែ ${parseInt(parts[1], 10)}`;
+    if (lblDay) lblDay.textContent = 'ថ្ងៃទី';
+    if (lblMonth) lblMonth.textContent = `ខែ ${parts[1]}`;
+    if (lblYear) lblYear.textContent = 'ឆ្នាំ';
     periodLabel = `ខែ ${parts[1]}/${parts[0]}`;
   } else if (expensesFilterState.mode === 'year') {
     setPillActive(btnYear);
     const targetYear = expensesFilterState.selectedYear || currentIsoYear;
     filtered = (d.expenses || []).filter(e => e.isoDate && e.isoDate.startsWith(targetYear));
+    if (lblDay) lblDay.textContent = 'ថ្ងៃទី';
+    if (lblMonth) lblMonth.textContent = 'ខែ';
     if (lblYear) lblYear.textContent = `ឆ្នាំ ${targetYear}`;
     periodLabel = `ឆ្នាំ ${targetYear}`;
   } else {
@@ -18351,7 +18753,7 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
     </div>
 
     <!-- 2. Sticky Category Filter Pills Bar (ស្អិតជាប់ខាងលើ មិនរត់បាត់ពេល Scroll ឬពេលជ្រើសរើស) -->
-    <div id="expense-category-pills-sticky-bar" class="sticky top-0 z-30 bg-[#070D18]/95 backdrop-blur-xl -mx-3.5 px-3.5 py-2 border-b border-white/10 mb-3 shadow-lg">
+    <div id="expense-category-pills-sticky-bar" class="sticky top-0 z-30 bg-[#070D18]/95 backdrop-blur-xl -mx-3.5 px-3.5 py-2 border-b border-white/10 mb-3">
       <div id="expense-category-pills-container" class="w-full flex items-center gap-1.5 p-1 rounded-2xl bg-black/50 border border-white/10 overflow-x-auto no-scrollbar text-xs font-semibold">
         <button type="button" onclick="filterExpensesByCategory('all')"
                 ${activeCat === 'all' ? 'id="active-expense-cat-pill"' : ''}
@@ -18854,7 +19256,11 @@ function clearExpensesModalSearch() {
 function closeExpensesModal() {
   closeAllExpensesDropdowns();
   const searchContainer = document.getElementById('expenses-modal-search-container');
+  const normalNav = document.getElementById('expenses-normal-nav');
+  const clearBtn = document.getElementById('expenses-modal-clear-search');
   if (searchContainer) searchContainer.classList.add('hidden');
+  if (normalNav) normalNav.classList.remove('hidden');
+  if (clearBtn) clearBtn.classList.add('hidden');
   const searchToggleBtn = document.getElementById('expenses-modal-search-toggle-btn');
   if (searchToggleBtn) {
     searchToggleBtn.classList.remove('bg-orange-500/20', 'text-white', 'border-orange-500/40');
@@ -21582,6 +21988,7 @@ function handleHeaderScrollToTop(e, targetId = null) {
         { modalId: 'attendance-certificate-modal', listId: 'attendance-cert-body' },
         { modalId: 'attendance-documents-modal', listId: 'attendance-documents-body' },
         { modalId: 'attendance-modal', listId: 'attendance-modal-body' },
+        { modalId: 'learning-modal', listId: 'learning-modal-body' },
         { modalId: 'all-customers-modal', listId: 'all-customers-list' },
         { modalId: 'sales-modal', listId: 'sales-modal-list' },
         { modalId: 'expenses-modal', listId: 'expenses-modal-list' },
@@ -21927,7 +22334,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.72';
+const CURRENT_APP_VERSION = '67.73';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -26047,6 +26454,77 @@ function getSellerAggregatedStats(seller, sellerStatsMap) {
   return { boxes, orders, totalAmount };
 }
 
+// v68.80: Move Learning sub-tab bar out of the scroll body into the fixed slot under the Title Bar
+function mountLearningTabsBar() {
+  const slot = document.getElementById('learning-modal-tabs-slot');
+  if (!slot) return;
+  const bar = document.querySelector('#learning-modal-body #study-sticky-header');
+  if (!bar) return;
+  slot.innerHTML = '';
+  slot.appendChild(bar);
+}
+window.mountLearningTabsBar = mountLearningTabsBar;
+
+function isLearningModalOpen() {
+  const el = document.getElementById('learning-modal');
+  return !!(el && !el.classList.contains('hidden'));
+}
+window.isLearningModalOpen = isLearningModalOpen;
+
+function openLearningModal(fromDrawer = false) {
+  appState.learningFromDrawer = !!fromDrawer;
+  const modal = document.getElementById('learning-modal');
+  const body = document.getElementById('learning-modal-body');
+  if (!modal || !body) return;
+  body.innerHTML = getLearningViewHTML();
+  mountLearningTabsBar();
+  modal.classList.remove('hidden');
+  body.scrollTop = 0;
+  if (!body._englishInfiniteHooked) {
+    body._englishInfiniteHooked = true;
+    body.addEventListener('scroll', () => {
+      if (isLearningModalOpen() && appState.studyTab === 'english') {
+        const scrollBottom = body.scrollHeight - body.scrollTop - body.clientHeight;
+        if (scrollBottom < 260) {
+          loadMoreStudyWords();
+        }
+      }
+    }, { passive: true });
+  }
+  setDockVisible(false);
+  if (window.lucide) window.lucide.createIcons();
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+}
+window.openLearningModal = openLearningModal;
+
+function closeLearningModal(skipDrawer = false) {
+  const modal = document.getElementById('learning-modal');
+  if (modal) modal.classList.add('hidden');
+  const returnToDrawer = appState.learningFromDrawer && !skipDrawer;
+  appState.learningFromDrawer = false;
+  setDockVisible(true);
+  if (returnToDrawer && typeof openProfileDrawer === 'function') {
+    openProfileDrawer();
+  }
+}
+window.closeLearningModal = closeLearningModal;
+
+function handleLearningHeaderBack() {
+  closeLearningModal(false);
+}
+window.handleLearningHeaderBack = handleLearningHeaderBack;
+
+function openLearningFromProfileDrawer() {
+  closeProfileDrawer();
+  openLearningModal(true);
+}
+window.openLearningFromProfileDrawer = openLearningFromProfileDrawer;
+
+function returnFromLearningToProfileDrawer() {
+  closeLearningModal(false);
+}
+window.returnFromLearningToProfileDrawer = returnFromLearningToProfileDrawer;
+
 function renderProfileDrawerContent() {
   const p = getProfileData();
   const customers = getAllUniqueCustomers();
@@ -26116,12 +26594,13 @@ function renderProfileDrawerContent() {
   const container = document.getElementById('profile-drawer-content');
   if (!container) return;
 
+  const visibleShortcutCount = hasAuthenticatedAccount() ? 6 : 5;
   container.innerHTML = `
-    <!-- ZONE 1: 6 GRID SHORTCUTS (មុខងារក្នុង Dashboard) -->
+    <!-- ZONE 1: GRID SHORTCUTS (មុខងារក្នុង Dashboard) -->
     <div>
       <div class="flex items-center justify-between px-1 mb-2">
         <span class="text-xs font-bold text-slate-300">${isEn ? 'Dashboard Shortcuts' : 'មុខងារចម្បង'}</span>
-        <span class="text-[10px] text-slate-400 font-mono">${isEn ? '6 Shortcuts' : '៦ ផ្លូវកាត់'}</span>
+        <span class="text-[10px] text-slate-400 font-mono">${visibleShortcutCount} ${isEn ? 'Shortcuts' : 'ផ្លូវកាត់'}</span>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -26163,19 +26642,19 @@ function renderProfileDrawerContent() {
         </div>
 
         <!-- 3. ឯកសារ និងមេរៀន (Documents & Study - Unified Gateway to Learning View) ⭐ -->
-        <div onclick="closeProfileDrawer(); switchView('learning');" 
+        <div onclick="openLearningFromProfileDrawer();" 
              class="ios-glass-card rounded-2xl p-3 border border-white/10 cursor-pointer active:scale-95 transition flex flex-col justify-between hover:border-amber-500/40">
           <div class="flex items-center justify-between mb-1.5">
             <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center">
               <i data-lucide="book-open" class="w-4 h-4"></i>
             </div>
-            <span class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono font-bold text-[9px] border border-amber-500/30">
-              SALES RESET
+            <span class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold text-[9px] border border-amber-500/30">
+              ${isEn ? 'LIBRARY' : 'បណ្ណាល័យ'}
             </span>
           </div>
           <div>
             <h3 class="font-bold text-xs text-white leading-tight">${isEn ? 'Documents & Study' : 'ឯកសារ និងមេរៀន'}</h3>
-            <p class="text-[9.5px] text-slate-400 mt-0.5 card-subtitle">${isEn ? 'CEO Wisdom, Quotes & English' : 'មេរៀន CEO ស្លោក និងអង់គ្លេស'}</p>
+            <p class="text-[9.5px] text-slate-400 mt-0.5 card-subtitle">${isEn ? 'CEO · Gynecology · English' : 'មេរៀន CEO · រោគស្ត្រី · អង់គ្លេស'}</p>
           </div>
         </div>
 
@@ -27603,14 +28082,17 @@ function renderAllCustomersList(preserveCount = false) {
   const countText = document.getElementById('all-customers-count-text');
   const countDisplay = isEn ? `(${customers.length} Cust)` : `(${customers.length} នាក់)`;
   
+  const countDisplayPlain = isEn ? `${customers.length} Cust` : `${customers.length} នាក់`;
   if (heading) {
     if (allCustomersScopeMode === 'all') {
-      heading.innerHTML = `<span>អតិថិជនទាំងអស់</span> <span class="inline-flex items-center px-2 pt-0.5 pb-1 rounded-lg bg-amber-500/20 text-amber-300 text-[10.5px] font-medium leading-normal border border-amber-500/30">Master</span> <span id="all-customers-count-text" class="text-amber-400 font-mono text-[11px] font-semibold">${countDisplay}</span>`;
+      heading.innerHTML = `<span class="truncate">អតិថិជនទាំងអស់</span> <span class="cust-plain-scope-master text-xs font-semibold text-amber-400 shrink-0">(Master)</span>`;
     } else {
-      heading.innerHTML = `<span>បញ្ជីអតិថិជន</span> <span class="inline-flex items-center px-2 pt-0.5 pb-1 rounded-lg bg-blue-500/20 text-blue-300 text-[10.5px] font-medium leading-normal border border-blue-500/30">Sheet ផ្ទាល់ខ្លួន</span> <span id="all-customers-count-text" class="text-blue-400 font-mono text-[11px] font-semibold">${countDisplay}</span>`;
+      heading.innerHTML = `<span class="truncate">បញ្ជីអតិថិជន</span> <span class="cust-plain-scope text-xs font-semibold text-blue-400 shrink-0">(Sheet ផ្ទាល់ខ្លួន)</span>`;
     }
+    const subCountEl = document.getElementById('all-customers-count-text');
+    if (subCountEl) subCountEl.textContent = countDisplayPlain;
   } else if (countText) {
-    countText.textContent = countDisplay;
+    countText.textContent = countDisplayPlain;
   }
   if (countBadge) countBadge.textContent = `${customers.length} នាក់`;
 
@@ -29391,16 +29873,12 @@ function renderTeamMiniCalendar() {
     </div>
 
     <!-- Quick Pick Shortcuts (Today / Yesterday) -->
-    <div class="grid grid-cols-2 gap-1.5 pb-2 border-b border-white/10">
-      <button onclick="selectTeamQuickDay('today', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${teamMembersFilterState.mode === 'day' && teamMembersFilterState.selectedDate === realTodayIso ? 'bg-orange-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        ☀️ ថ្ងៃនេះ
-      </button>
-      <button onclick="selectTeamQuickDay('yesterday', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${teamMembersFilterState.mode === 'day' && teamMembersFilterState.selectedDate === getYesterdayIso() ? 'bg-orange-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        🌙 ម្សិលមិញ
-      </button>
-    </div>
+    ${buildCalendarQuickShortcutsHTML({
+      isTodayActive: teamMembersFilterState.mode === 'day' && teamMembersFilterState.selectedDate === realTodayIso,
+      isYesterdayActive: teamMembersFilterState.mode === 'day' && teamMembersFilterState.selectedDate === getYesterdayIso(),
+      onTodayClick: "selectTeamQuickDay('today', event)",
+      onYesterdayClick: "selectTeamQuickDay('yesterday', event)"
+    })}
 
     <!-- Weekday Headers -->
     <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
@@ -29476,49 +29954,20 @@ function renderTeamMonthDropdown() {
   const menu = document.getElementById('team-month-dropdown-menu');
   if (!menu) return;
 
-  const monthsList = [
-    { num: 1, name: 'មករា', en: 'Jan' },
-    { num: 2, name: 'កុម្ភៈ', en: 'Feb' },
-    { num: 3, name: 'មីនា', en: 'Mar' },
-    { num: 4, name: 'មេសា', en: 'Apr' },
-    { num: 5, name: 'ឧសភា', en: 'May' },
-    { num: 6, name: 'មិថុនា', en: 'Jun' },
-    { num: 7, name: 'កក្កដា', en: 'Jul' },
-    { num: 8, name: 'សីហា', en: 'Aug' },
-    { num: 9, name: 'កញ្ញា', en: 'Sep' },
-    { num: 10, name: 'តុលា', en: 'Oct' },
-    { num: 11, name: 'វិច្ឆិកា', en: 'Nov' },
-    { num: 12, name: 'ធ្នូ', en: 'Dec' }
-  ];
-
   const now = new Date();
   const currentMonthNum = now.getMonth() + 1;
   const activeMonthKey = teamMembersFilterState.selectedMonth || `${teamMembersFilterState.calYear}-${String(currentMonthNum).padStart(2, '0')}`;
   const activeYearStr = activeMonthKey.split('-')[0];
   const activeMonthNum = parseInt(activeMonthKey.split('-')[1], 10);
 
-  const yearHeader = `
-    <div class="flex items-center justify-between pb-2 mb-1.5 border-b border-white/10 px-1">
-      <button type="button" onclick="navigateTeamMonthYear(-1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំមុន">
-        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-      </button>
-      <span class="text-xs font-bold font-mono text-white">ឆ្នាំ ${teamMembersFilterState.calYear}</span>
-      <button type="button" onclick="navigateTeamMonthYear(1, event)" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition" title="ឆ្នាំបន្ទាប់">
-        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-      </button>
-    </div>
-  `;
-
-  menu.innerHTML = yearHeader + monthsList.map(m => {
-    const isSelected = teamMembersFilterState.mode === 'month' && m.num === activeMonthNum && String(teamMembersFilterState.calYear) === activeYearStr;
-    return `
-      <button onclick="selectTeamMonth(${m.num}, event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-orange-500/20 border border-orange-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>${String(m.num).padStart(2, '0')} ${m.name}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
+  menu.innerHTML = buildStandardMonthGridHTML({
+    calYear: teamMembersFilterState.calYear,
+    onPrevYear: 'navigateTeamMonthYear(-1, event)',
+    onNextYear: 'navigateTeamMonthYear(1, event)',
+    onSelectMonth: (num) => `selectTeamMonth(${num}, event)`,
+    isMonthSelected: (num) => teamMembersFilterState.mode === 'month' && num === activeMonthNum && String(teamMembersFilterState.calYear) === activeYearStr,
+    accent: 'orange'
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -29560,19 +30009,12 @@ function renderTeamYearDropdown() {
   if (!menu) return;
 
   const currentYear = (new Date()).getFullYear();
-  const years = [2027, 2026, 2025];
   const activeYear = teamMembersFilterState.selectedYear ? parseInt(teamMembersFilterState.selectedYear, 10) : currentYear;
 
-  menu.innerHTML = years.map(y => {
-    const isSelected = teamMembersFilterState.mode === 'year' && y === activeYear;
-    return `
-      <button onclick="selectTeamYear(${y}, event)" 
-              class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition ${isSelected ? 'text-white bg-orange-500/20 border border-orange-500/30' : 'text-slate-300 hover:bg-white/10'}">
-        <span>ឆ្នាំ ${y}</span>
-        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400"></i>' : ''}
-      </button>
-    `;
-  }).join('');
+  menu.innerHTML = buildStandardYearListHTML({
+    isYearSelected: (y) => teamMembersFilterState.mode === 'year' && y === activeYear,
+    onSelectYear: (y) => `selectTeamYear(${y}, event)`
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -29629,27 +30071,45 @@ window.escapeHtml = escapeHtml;
 
 function toggleTeamMembersSearch() {
   const normalNav = document.getElementById('team-members-normal-nav');
+  const backBtn = document.getElementById('team-members-back-btn');
   const searchBar = document.getElementById('team-members-search-bar');
   const input = document.getElementById('team-members-search-input');
+  const clearBtn = document.getElementById('team-members-clear-btn');
   if (!normalNav || !searchBar) return;
   const isSearchOpen = !searchBar.classList.contains('hidden');
   if (isSearchOpen) {
     searchBar.classList.add('hidden');
     normalNav.classList.remove('hidden');
+    if (backBtn) backBtn.classList.remove('hidden');
     if (input) input.value = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
     renderTeamMembersList();
   } else {
     normalNav.classList.add('hidden');
+    if (backBtn) backBtn.classList.add('hidden');
     searchBar.classList.remove('hidden');
+    if (clearBtn) clearBtn.classList.add('hidden');
     if (input) {
       input.value = '';
-      setTimeout(() => input.focus(), 80);
+      input.focus();
     }
   }
 }
 
+function onTeamMembersSearchInput() {
+  const input = document.getElementById('team-members-search-input');
+  const clearBtn = document.getElementById('team-members-clear-btn');
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !(input && input.value.trim().length > 0));
+  }
+  renderTeamMembersList();
+}
+window.onTeamMembersSearchInput = onTeamMembersSearchInput;
+
 function clearTeamMembersSearch() {
   const input = document.getElementById('team-members-search-input');
+  const clearBtn = document.getElementById('team-members-clear-btn');
+  if (clearBtn) clearBtn.classList.add('hidden');
   if (input) {
     input.value = '';
     input.focus();
@@ -29672,11 +30132,15 @@ function openTeamMembersModal(memberNameToOpen = null, fromDrawer = false) {
   if (!modal) return;
 
   const normalNav = document.getElementById('team-members-normal-nav');
+  const backBtn = document.getElementById('team-members-back-btn');
   const searchBar = document.getElementById('team-members-search-bar');
   const searchInput = document.getElementById('team-members-search-input');
+  const clearBtn = document.getElementById('team-members-clear-btn');
   if (normalNav) normalNav.classList.remove('hidden');
+  if (backBtn) backBtn.classList.remove('hidden');
   if (searchBar) searchBar.classList.add('hidden');
   if (searchInput) searchInput.value = '';
+  if (clearBtn) clearBtn.classList.add('hidden');
 
   const teamHeader = document.getElementById('team-members-header');
   if (teamHeader) teamHeader.classList.remove('hidden');
@@ -29830,26 +30294,32 @@ function renderTeamMembersList() {
   if (teamMembersFilterState.mode === 'day') {
     setPillActive(btnDay);
     const selectedDay = teamMembersFilterState.selectedDate || currentIsoDay;
-    if (selectedDay === currentIsoDay) {
-      if (lblDay) lblDay.textContent = 'ថ្ងៃនេះ';
-    } else if (selectedDay === getYesterdayIso()) {
+    if (selectedDay === getYesterdayIso()) {
       if (lblDay) lblDay.textContent = 'ម្សិលមិញ';
     } else {
       const parts = selectedDay.split('-');
       if (lblDay) lblDay.textContent = `ថ្ងៃទី ${parts[2]}`;
     }
+    if (lblMonth) lblMonth.textContent = 'ខែ';
+    if (lblYear) lblYear.textContent = 'ឆ្នាំ';
   } else if (teamMembersFilterState.mode === 'month') {
     setPillActive(btnMonth);
     const mKey = teamMembersFilterState.selectedMonth || currentIsoMonth;
     const parts = mKey.split('-');
-    const mIndex = parseInt(parts[1], 10) - 1;
-    if (lblMonth) lblMonth.textContent = `ខែ ${khmerMonths[mIndex] || parts[1]}`;
+    if (lblDay) lblDay.textContent = 'ថ្ងៃទី';
+    if (lblMonth) lblMonth.textContent = `ខែ ${parts[1]}`;
+    if (lblYear) lblYear.textContent = 'ឆ្នាំ';
   } else if (teamMembersFilterState.mode === 'year') {
     setPillActive(btnYear);
     const yStr = teamMembersFilterState.selectedYear || currentIsoYear;
+    if (lblDay) lblDay.textContent = 'ថ្ងៃទី';
+    if (lblMonth) lblMonth.textContent = 'ខែ';
     if (lblYear) lblYear.textContent = `ឆ្នាំ ${yStr}`;
   } else {
     setPillActive(btnAll);
+    if (lblDay) lblDay.textContent = 'ថ្ងៃទី';
+    if (lblMonth) lblMonth.textContent = 'ខែ';
+    if (lblYear) lblYear.textContent = 'ឆ្នាំ';
   }
 
   // Group sales by seller name for this filtered period
@@ -30065,7 +30535,7 @@ function openTeamMemberDetail(sellerKmName) {
     <!-- 1. Sticky Locked Identity Bar (រូបសំណូមពរ៖ ជាប់ស្អិតនៅខាងលើបង្អស់ Lock Permanently on Scroll + Tap to Scroll to Top) -->
     <div id="team-member-locked-bar" 
          onclick="handleHeaderScrollToTop(event, 'team-members-detail-view')"
-         class="sticky top-0 z-40 bg-[#070D18]/98 backdrop-blur-2xl px-3.5 pt-2 pb-2 space-y-2 border-b border-white/10 shadow-lg select-none cursor-pointer">
+         class="sticky top-0 z-40 bg-[#070D18]/98 backdrop-blur-2xl px-3.5 pt-2 pb-2 space-y-2 border-b border-white/10 select-none cursor-pointer">
       <!-- Back Navigation & Member ID -->
       <div class="flex items-center justify-between pb-0.5">
         <button onclick="backToTeamMembersList()" 
@@ -31500,16 +31970,13 @@ function renderReportMiniCalendar() {
     </div>
 
     <!-- Quick Pick Shortcuts (Today / Yesterday) -->
-    <div class="grid grid-cols-2 gap-1.5 pb-2 border-b border-white/10">
-      <button type="button" onclick="selectReportQuickDay('today', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${isTodayActive ? 'bg-emerald-500 text-white font-bold shadow-sm shadow-emerald-500/30' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        ☀️ ថ្ងៃនេះ
-      </button>
-      <button type="button" onclick="selectReportQuickDay('yesterday', event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold transition active:scale-95 ${isYesterdayActive ? 'bg-emerald-500 text-white font-bold shadow-sm shadow-emerald-500/30' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">
-        🌙 ម្សិលមិញ
-      </button>
-    </div>
+    ${buildCalendarQuickShortcutsHTML({
+      isTodayActive: isTodayActive,
+      isYesterdayActive: isYesterdayActive,
+      onTodayClick: "selectReportQuickDay('today', event)",
+      onYesterdayClick: "selectReportQuickDay('yesterday', event)",
+      activeCls: 'bg-emerald-500 text-white font-bold shadow-sm shadow-emerald-500/30'
+    })}
 
     <!-- Weekday Headers (Su, Mo, Tu, We, Th, Fr, Sa) -->
     <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
@@ -32118,8 +32585,12 @@ function renderPagesReportViewContent() {
           ${userRole.isExecutive && managedMembers.length > 1 ? `
           <div class="flex items-center gap-1.5">
             <label class="text-xs text-slate-400 font-medium theme-light-text-sub">${isEn ? 'Filter:' : 'សមាជិក៖'}</label>
-            <select onchange="setPagesReportMember(this.value)" 
-                    class="bg-black/60 border border-white/15 rounded-xl px-2.5 py-1 text-white font-semibold text-xs focus:outline-none focus:border-emerald-500 theme-light-input">
+            <button type="button" id="pages-report-member-btn" onclick="toggleUnifiedSelectDropdown('pages-report-member-select', 'pages-report-member-btn', event)"
+                    class="sd-unified-trigger h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition max-w-[170px]">
+              <span id="pages-report-member-select-label" class="truncate">…</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-orange-400 shrink-0 transition-transform duration-200"></i>
+            </button>
+            <select id="pages-report-member-select" onchange="setPagesReportMember(this.value)" class="hidden">
               <option value="all" ${pagesReportState.selectedMember === 'all' ? 'selected' : ''}>${allTeamLabel}</option>
               <option value="self" ${pagesReportState.selectedMember === 'self' ? 'selected' : ''}>👤 ${escapeHtml(userRole.name || 'ខ្លួនឯង')} (ផ្ទាល់ខ្លួន)</option>
               ${managedMembers.filter(m => normalizeSellerName(m) !== normalizeSellerName(userRole.name)).map(m => `<option value="${escapeHtml(m)}" ${pagesReportState.selectedMember === m ? 'selected' : ''}>👤 ${escapeHtml(m)}</option>`).join('')}
@@ -33518,16 +33989,15 @@ function renderOrderMiniCalendar() {
     </div>
 
     <!-- Quick Shortcuts (Today / Yesterday) -->
-    <div class="grid grid-cols-2 gap-1.5 mb-2.5 pb-2 border-b border-white/10">
-      <button type="button" onclick="selectMiniCalToday(event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold font-kantumruy transition active:scale-95 ${isTodaySelected ? 'bg-orange-500 text-white font-bold shadow-sm' : 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'}">
-        ☀️ ថ្ងៃនេះ
-      </button>
-      <button type="button" onclick="selectMiniCalYesterday(event)" 
-              class="py-1 px-2 rounded-xl text-center text-[11px] font-semibold font-kantumruy transition active:scale-95 ${isYesterdaySelected ? 'bg-orange-500 text-white font-bold shadow-sm' : 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'}">
-        ⏮️ ម្សិលមិញ
-      </button>
-    </div>
+    ${buildCalendarQuickShortcutsHTML({
+      isTodayActive: isTodaySelected,
+      isYesterdayActive: isYesterdaySelected,
+      onTodayClick: 'selectMiniCalToday(event)',
+      onYesterdayClick: 'selectMiniCalYesterday(event)',
+      activeCls: 'bg-orange-500 text-white font-bold shadow-sm',
+      inactiveCls: 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10',
+      wrapCls: 'mb-2.5 pb-2 border-b border-white/10'
+    })}
 
     <!-- Day Headers: អា ច អ ពុ ព្រ សុ ស -->
     <div class="grid grid-cols-7 text-center mb-1 text-[11px] font-bold text-slate-400 font-kantumruy">
@@ -33569,6 +34039,7 @@ function renderOrderMiniCalendar() {
 
   html += `</div>`;
   popup.innerHTML = html;
+  if (window.lucide) window.lucide.createIcons();
 }
 
 function openOrderDatePicker() {
@@ -41094,27 +41565,44 @@ function toggleStock2027Dropdown(key, ev) {
   const rect = btn.getBoundingClientRect();
   const menu = document.createElement('div');
   menu.id = 'stock-2027-floating-menu';
-  menu.className = 'bg-[#0B1528]/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-1.5 flex flex-col gap-0.5';
+  const isMonthGrid = (key === 'month' || key === 'vmonth');
+  menu.className = isMonthGrid
+    ? 'bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3 font-sans animate-fade-in'
+    : 'bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 flex flex-col gap-0.5 font-sans animate-fade-in';
+  const menuW = isMonthGrid ? 256 : Math.max(rect.width, 150);
+  let leftPx = (key === 'cycle' || key === 'vcycle') ? (rect.right - menuW) : (rect.left + rect.width / 2 - menuW / 2);
+  leftPx = Math.max(8, Math.min(leftPx, window.innerWidth - 8 - menuW));
   menu.style.cssText = [
     'position:fixed',
-    `top:${Math.min(rect.bottom + 6, window.innerHeight - 240)}px`,
-    (key === 'cycle' || key === 'vcycle') ? `right:${Math.max(8, window.innerWidth - rect.right)}px` : `left:${Math.max(8, rect.left)}px`,
-    `min-width:${Math.max(rect.width, 108)}px`,
-    'max-width:240px',
-    'max-height:240px',
+    `top:${Math.min(rect.bottom + 6, window.innerHeight - (isMonthGrid ? 260 : 240))}px`,
+    `left:${leftPx}px`,
+    `width:${menuW}px`,
+    'max-height:300px',
     'overflow-y:auto',
     'z-index:99999'
   ].join(';');
 
   const opts = Array.from(sel.options).filter(o => !o.classList.contains('hidden'));
-  menu.innerHTML = opts.map(o => {
-    const isSel = o.value === sel.value;
-    const safeVal = String(o.value).replace(/'/g, "\\'");
-    const cls = isSel
-      ? 'w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between gap-2 transition text-white bg-orange-500/20 border border-orange-500/30 whitespace-nowrap'
-      : 'w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between gap-2 transition text-slate-300 hover:bg-white/10 whitespace-nowrap';
-    return `<button type="button" onclick="selectStock2027DropdownOption('${key}', '${safeVal}', event)" class="${cls}"><span>${o.textContent}</span>${isSel ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>' : ''}</button>`;
-  }).join('');
+  const kmMonthNames = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+  if (isMonthGrid) {
+    menu.innerHTML = '<div class="grid grid-cols-3 gap-1">' + opts.map(o => {
+      const isSel = o.value === sel.value;
+      const n = parseInt(o.value, 10);
+      const cls = isSel
+        ? 'text-white bg-orange-500/20 border border-orange-500/45 font-bold shadow-sm'
+        : 'text-slate-300 border border-transparent hover:bg-white/10 font-semibold';
+      return `<button type="button" onclick="selectStock2027DropdownOption('${key}', '${o.value}', event)" class="py-2 px-1 rounded-xl text-center text-[11.5px] leading-tight transition active:scale-95 flex flex-col items-center justify-center gap-0.5 ${cls}"><span class="font-mono text-[10.5px] leading-tight opacity-75">${String(n).padStart(2, '0')}</span><span class="truncate max-w-full leading-tight">${kmMonthNames[n - 1] || ''}</span></button>`;
+    }).join('') + '</div>';
+  } else {
+    menu.innerHTML = opts.map(o => {
+      const isSel = o.value === sel.value;
+      const safeVal = String(o.value).replace(/'/g, "\\'");
+      const cls = isSel
+        ? 'text-white bg-orange-500/20 border border-orange-500/45 font-bold'
+        : 'text-slate-300 border border-transparent hover:bg-white/10 font-semibold';
+      return `<button type="button" onclick="selectStock2027DropdownOption('${key}', '${safeVal}', event)" class="w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition whitespace-nowrap ${cls}"><span>${o.textContent}</span>${isSel ? '<i data-lucide="check" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>' : ''}</button>`;
+    }).join('');
+  }
 
   document.body.appendChild(menu);
   if (window.lucide) window.lucide.createIcons();
@@ -41612,10 +42100,10 @@ function copyStock2027InvoiceCaption(stage) {
 window.copyStock2027InvoiceCaption = copyStock2027InvoiceCaption;
 
 // =========================================================
-// 🔍 BOSTARAPPS ORDER VERIFICATION MODAL (Manager+ Only — 5-Day Cycles)
+// 🔍 BOSTARAPPS ORDER VERIFICATION MODAL (Manager+ Only)
 // =========================================================
 const stock2027VerifyState = {
-  mode: 'cycle',
+  mode: 'cycle', // 'daily' | 'cycle' | 'monthly'
   dateIso: '',
   year: new Date().getFullYear(),
   month: new Date().getMonth() + 1,
@@ -41641,8 +42129,10 @@ function getStock2027VerifyManagerMembers() {
     const clean = cleanKhmerTitlePrefix(nm);
     if (!clean) return;
     const key = clean.toLowerCase();
+    // Prefer full clean Khmer name without honorary prefix for crisp dropdown display
     if (!byClean.has(key)) byClean.set(key, clean);
   });
+  // Also include any member present in currentSummary.rows (already scoped to this Manager)
   const rows = (stock2027State.currentSummary && stock2027State.currentSummary.rows) || [];
   rows.forEach(r => {
     if (r && r.member) {
@@ -41658,6 +42148,7 @@ function openStock2027VerifyModal() {
   const modal = document.getElementById('stock-2027-verify-modal');
   if (!modal) return;
 
+  // Inherit current period selections from Stock modal on open
   stock2027VerifyState.mode = stock2027State.mode || 'cycle';
   stock2027VerifyState.dateIso = document.getElementById('stock-2027-date-input')?.value || stock2027State.dateIso || getLocalIsoDate(new Date());
   stock2027VerifyState.year = Number(document.getElementById('stock-2027-year-select')?.value || stock2027State.year || new Date().getFullYear());
@@ -41679,6 +42170,7 @@ function openStock2027VerifyModal() {
   const clearBtn = document.getElementById('stock-2027-verify-clear');
   if (clearBtn) clearBtn.classList.add('hidden');
 
+  // Populate Manager's full team member list (clean 'សមាជិកទាំងអស់' without count)
   const memSel = document.getElementById('stock-2027-vmember-select');
   if (memSel) {
     const members = getStock2027VerifyManagerMembers();
@@ -41741,7 +42233,7 @@ function onStock2027VerifyPeriodChange() {
   stock2027VerifyState.dateIso = document.getElementById('stock-2027-vdate-input')?.value || stock2027VerifyState.dateIso;
   stock2027VerifyState.year = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year);
   stock2027VerifyState.month = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month);
-  stock2027VerifyState.cycle = Math.min(6, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle));
+  stock2027VerifyState.cycle = Math.min(6, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle || 1));
   syncStock2027DropdownLabels();
   renderStock2027VerifyList();
 }
@@ -41785,6 +42277,7 @@ function highlightMatchedPhoneHtml(rawPhone, qDigits) {
   const safe = escapeHtml(rawPhone || '—');
   if (!qDigits || qDigits.length < 3 || !rawPhone) return safe;
   const str = String(rawPhone);
+  // Build regex matching qDigits across spaces/dashes
   const pattern = qDigits.split('').map(d => d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-\\.]*');
   try {
     const re = new RegExp(`(${pattern})`);
@@ -41824,6 +42317,7 @@ function renderStock2027VerifyList() {
   const selectedLeader = stock2027State.selectedLeader || document.getElementById('stock-2027-leader-select')?.value || '';
   const leaderDisplay = selectedLeader ? `ក្រុម ${cleanKhmerTitlePrefix(selectedLeader)}` : ((stock2027State.currentSummary && stock2027State.currentSummary.leaderLabel) || 'ក្រុម');
 
+  // Strict Manager-group scoping across ALL buttons/modes (never show members outside Manager's group)
   const rawScoped = getStock2027ScopedMembers(selectedLeader, 'manager');
   const scopedCleanSet = new Set();
   rawScoped.forEach(nm => {
@@ -41831,6 +42325,7 @@ function renderStock2027VerifyList() {
     if (c) scopedCleanSet.add(c);
   });
 
+  // Compute active period bounds & label
   let startIso = '', endIso = '', periodDesc = '';
   const mode = stock2027VerifyState.mode || 'cycle';
   if (mode === 'daily') {
@@ -41859,11 +42354,13 @@ function renderStock2027VerifyList() {
     subEl.textContent = `${leaderDisplay} · ${periodDesc}`;
   }
 
+  // Pull raw Master Data orders from DataService.masterDataSalesCache
   const allSales = (window.DataService && Array.isArray(window.DataService.masterDataSalesCache))
     ? window.DataService.masterDataSalesCache
     : ((window.DataService && window.DataService.data && Array.isArray(window.DataService.data.bostarTrackSales))
         ? window.DataService.data.bostarTrackSales : []);
 
+  // First filter to Manager's group + active period so duplicate phone detection works across the period
   const groupPeriodOrders = allSales.filter(o => {
     if (!o) return false;
     const iso = String(o.isoDate || '').slice(0, 10);
@@ -41874,6 +42371,7 @@ function renderStock2027VerifyList() {
     return true;
   });
 
+  // Detect same-day duplicate customer phone numbers inside BostarApps
   const dayPhoneCounts = new Map();
   groupPeriodOrders.forEach(o => {
     const digits = String(o.phone || '').replace(/\D/g, '');
@@ -41883,6 +42381,7 @@ function renderStock2027VerifyList() {
     }
   });
 
+  // Apply member dropdown + search query (Phone digits, Seller Name, Location, Row/Order ID, Date — NO customer name)
   const filtered = groupPeriodOrders.filter(o => {
     const sellerRaw = String(o.seller || '').trim();
     const sellerClean = cleanKhmerTitlePrefix(sellerRaw).toLowerCase();
@@ -41913,6 +42412,7 @@ function renderStock2027VerifyList() {
     return true;
   });
 
+  // Sort newest first (by isoDate desc, then sheetRow desc)
   filtered.sort((a, b) => {
     const cmp = String(b.isoDate || '').localeCompare(String(a.isoDate || ''));
     if (cmp !== 0) return cmp;

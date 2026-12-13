@@ -1,5 +1,5 @@
 {
-  "version": "67.72",
+  "version": "67.73",
   "buildTime": "2026-12-12T17:08:00+07:00",
-  "notes": "v67.72: Synced all BostarApps Order Verification improvements from SD Nova 4.1 v68.68 across Mobile & Desktop (keeping 5-day cycles / 6 cycles per month): unified Dynamic Type typography, box-under-date layout, compact inline colored product text, product code search, iOS search bar ('លេខ, ទីតាំង, Row ID, ...'), tap-to-scroll-top, pull-to-refresh, system back nav, fixed reload spinner, and full Desktop BostarApps Order Verification modal + dataService fields."
+  "notes": "v67.73: Synced Nova 4.1 (v68.69–v68.86) into SD Dashboard (Mobile & Desktop, preserving 5-day / 6 cycles/month) — 17-lesson Gynecology Handbook & Learning Library Modal, Drawer/Customer/Header/Shadow/Search standards, iOS Text Size, Interactive Range Calendar, Unified Dropdown & Date Pickers, and Customer plain scope tags."
 }

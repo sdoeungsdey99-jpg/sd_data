@@ -525,6 +525,29 @@
     }
     .modal-header-safe {
       padding-top: max(env(safe-area-inset-top, 0px), 12px) !important;
+      box-shadow: none !important;
+    }
+    /* Unified Zero-Shadow 1px Hairline Bar Standard across all Modal Headers, Header Buttons/Icons & Sub-Bars */
+    .stock-2027-header,
+    .lb-header,
+    .lb-header > div,
+    [id$="-modal"] > div > div.border-b,
+    #expenses-modal-date-filter-bar,
+    #cod-modal-tabs-bar,
+    #daily-report-top-tabs,
+    #expense-category-pills-sticky-bar,
+    #team-member-locked-bar {
+      box-shadow: none !important;
+    }
+    .modal-header-safe div.w-8.h-8,
+    .modal-header-safe img.w-8.h-8,
+    .modal-header-safe button.w-8.h-8,
+    .stock-2027-header div.w-8.h-8,
+    .stock-2027-header button.w-8.h-8,
+    [id$="-modal"] > div > div.border-b div.w-8.h-8,
+    [id$="-modal"] > div > div.border-b img.w-8.h-8,
+    [id$="-modal"] > div > div.border-b button.w-8.h-8 {
+      box-shadow: none !important;
     }
     #app-container {
       overflow-x: hidden !important;
@@ -706,6 +729,56 @@
       height: 0 !important;
       box-sizing: content-box !important;
     }
+    #top-header.learning-header-standard {
+      background-color: rgba(11, 21, 40, 0.95) !important;
+      backdrop-filter: blur(20px) !important;
+      -webkit-backdrop-filter: blur(20px) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+      padding-top: max(env(safe-area-inset-top, 0px), 12px) !important;
+      padding-bottom: 0.75rem !important;
+      padding-left: 0.75rem !important;
+      padding-right: 0.75rem !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+    }
+    #main-content.learning-view-active {
+      padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 12px)) !important;
+    }
+    #top-header.learning-header-standard button {
+      background-color: rgba(255, 255, 255, 0.05) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    }
+    #top-header.learning-header-standard button:hover {
+      background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    html.light-theme #top-header.learning-header-standard,
+    body.light-theme #top-header.learning-header-standard {
+      background-color: #FFFFFF !important;
+      border-bottom-color: #E2E8F0 !important;
+    }
+    html.light-theme #top-header.learning-header-standard button,
+    body.light-theme #top-header.learning-header-standard button {
+      background-color: #F1F5F9 !important;
+      border: 1px solid #E2E8F0 !important;
+    }
+    html.light-theme #top-header.learning-header-standard .text-white,
+    body.light-theme #top-header.learning-header-standard .text-white {
+      color: #0F172A !important;
+    }
+    html.light-theme #top-header.learning-header-standard .text-amber-400,
+    body.light-theme #top-header.learning-header-standard .text-amber-400 {
+      color: #B45309 !important;
+    }
+    html.light-theme #top-header.learning-header-standard .text-slate-400,
+    body.light-theme #top-header.learning-header-standard .text-slate-400 {
+      color: #64748B !important;
+    }
+    html.light-theme #top-header.learning-header-standard .bg-white\/5,
+    body.light-theme #top-header.learning-header-standard .bg-white\/5 {
+      background-color: #F1F5F9 !important;
+      border-color: #CBD5E1 !important;
+    }
     html.light-theme #top-header,
     body.light-theme #top-header,
     html.light-theme #customer-view-header,
@@ -795,54 +868,71 @@
     }
     html.light-theme #customer-view-title-heading .followup-days-pill,
     body.light-theme #customer-view-title-heading .followup-days-pill {
-      background-color: #FFE4E6 !important;
-      color: #BE123C !important;
-      border-color: #FDA4AF !important;
+      background-color: transparent !important;
+      color: #E11D48 !important;
+      border: none !important;
       font-weight: 700 !important;
+    }
+    .light-theme .cust-plain-scope {
+      color: #2563EB !important;
+    }
+    .light-theme .cust-plain-scope-master {
+      color: #D97706 !important;
     }
     html.light-theme #customer-view-title-heading .followup-subtitle,
     body.light-theme #customer-view-title-heading .followup-subtitle {
       color: #0369A1 !important;
+    }
+    html.light-theme #customer-header-title-block .customer-header-icon-box,
+    body.light-theme #customer-header-title-block .customer-header-icon-box {
+      background-color: #EFF6FF !important;
+      border-color: #BFDBFE !important;
     }
     html.light-theme #customer-header-title-block [data-lucide="users"],
     body.light-theme #customer-header-title-block [data-lucide="users"] {
       color: #2563EB !important;
       stroke: #2563EB !important;
     }
-    #sticky-filter-bar > div {
+    .date-filter-pills-track,
+    #sticky-filter-bar #filter-pills-bar {
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
       border-radius: 14px;
     }
-    html.light-theme #sticky-filter-bar > div,
-    body.light-theme #sticky-filter-bar > div {
+    .light-theme .date-filter-pills-track,
+    html.light-theme #sticky-filter-bar #filter-pills-bar,
+    body.light-theme #sticky-filter-bar #filter-pills-bar {
       background-color: #F1F5F9 !important;
       border-color: #E2E8F0 !important;
       box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
     }
-    html.light-theme #sticky-filter-bar #filter-pills-bar button:not(.accent-solid-btn),
-    body.light-theme #sticky-filter-bar #filter-pills-bar button:not(.accent-solid-btn) {
+    .light-theme .date-filter-pills-track > button:not(.accent-solid-btn),
+    .light-theme .date-filter-pills-track > div > button:not(.accent-solid-btn),
+    html.light-theme #sticky-filter-bar #filter-pills-bar > button:not(.accent-solid-btn),
+    body.light-theme #sticky-filter-bar #filter-pills-bar > button:not(.accent-solid-btn),
+    html.light-theme #sticky-filter-bar #filter-pills-bar > div > button:not(.accent-solid-btn),
+    body.light-theme #sticky-filter-bar #filter-pills-bar > div > button:not(.accent-solid-btn) {
+      background-color: transparent !important;
+      border-color: transparent !important;
       color: #64748B !important;
     }
-    html.light-theme #sticky-filter-bar #filter-pills-bar button:not(.accent-solid-btn):hover,
-    body.light-theme #sticky-filter-bar #filter-pills-bar button:not(.accent-solid-btn):hover {
+    .light-theme .date-filter-pills-track > button:not(.accent-solid-btn):hover,
+    .light-theme .date-filter-pills-track > div > button:not(.accent-solid-btn):hover,
+    html.light-theme #sticky-filter-bar #filter-pills-bar > button:not(.accent-solid-btn):hover,
+    body.light-theme #sticky-filter-bar #filter-pills-bar > button:not(.accent-solid-btn):hover,
+    html.light-theme #sticky-filter-bar #filter-pills-bar > div > button:not(.accent-solid-btn):hover,
+    body.light-theme #sticky-filter-bar #filter-pills-bar > div > button:not(.accent-solid-btn):hover {
       background-color: #E2E8F0 !important;
       color: #0F172A !important;
-    }
-    html.light-theme #custom-date-container input,
-    body.light-theme #custom-date-container input {
-      background-color: #FFFFFF !important;
-      color: #0F172A !important;
-      border: 1px solid #CBD5E1 !important;
     }
     html.light-theme #custom-date-cancel-btn,
     body.light-theme #custom-date-cancel-btn {
-      background-color: #E2E8F0 !important;
+      background-color: #F1F5F9 !important;
       color: #475569 !important;
-      border: 1px solid #CBD5E1 !important;
+      border: 1px solid #E2E8F0 !important;
     }
     html.light-theme #custom-date-cancel-btn:hover,
     body.light-theme #custom-date-cancel-btn:hover {
-      background-color: #CBD5E1 !important;
+      background-color: #E2E8F0 !important;
       color: #0F172A !important;
     }
     #main-content.settings-view-active {
@@ -1509,6 +1599,83 @@
     .light-theme .text-size-slider-box button:not(.accent-solid-btn):hover {
       background-color: #F1F5F9 !important;
     }
+    /* v68.80: iOS Text Size Standard (A ——|——|—— A) */
+    .text-size-slider-box button.ios-textsize-active,
+    .light-theme .text-size-slider-box button.ios-textsize-active:not(.accent-solid-btn) {
+      color: var(--accent-solid) !important;
+    }
+    .light-theme .ios-textsize-box {
+      background-color: #FFFFFF !important;
+      border-color: #E2E8F0 !important;
+    }
+    .light-theme .ios-textsize-track {
+      background-color: #CBD5E1 !important;
+    }
+    .light-theme .ios-textsize-tick {
+      background-color: #94A3B8 !important;
+    }
+    .light-theme .ios-textsize-box span.text-slate-300 {
+      color: #475569 !important;
+    }
+    .light-theme .ios-textsize-box span.text-slate-100 {
+      color: #0F172A !important;
+    }
+    /* v68.86 Unified Picker Standard (select-style + date popovers) */
+    .sd-unified-trigger { -webkit-tap-highlight-color: transparent; }
+    .light-theme .sd-unified-trigger {
+      background-color: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+    }
+    .light-theme .sd-unified-trigger span { color: #0F172A !important; }
+    .light-theme #sd-unified-floating-menu,
+    .light-theme #stock-2027-floating-menu {
+      background-color: #FFFFFF !important;
+      background: #FFFFFF !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid #E2E8F0 !important;
+      box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.18) !important;
+      color: #0F172A !important;
+    }
+    .light-theme #sd-unified-floating-menu button:not([class*="bg-orange-500"]):not([class*="border-orange-500"]) { color: #1E293B !important; }
+    .light-theme #sd-unified-floating-menu button:not([class*="bg-orange-500"]):hover { background-color: #F1F5F9 !important; }
+    .light-theme #sd-unified-floating-menu button[class*="bg-orange-500/20"] { background-color: #FFF7ED !important; border-color: #FB923C !important; color: #C2410C !important; }
+    .light-theme #sd-unified-floating-menu button.bg-orange-500 { background-color: #EA580C !important; color: #FFFFFF !important; }
+    .light-theme #sd-unified-floating-menu button[class*="border-orange-500/60"] { color: #EA580C !important; border: 1.5px solid #EA580C !important; }
+    .light-theme #sd-unified-floating-menu span { color: inherit; }
+    .light-theme #sd-unified-floating-menu .border-b { border-color: #E2E8F0 !important; }
+    .light-theme #sd-unified-floating-menu .text-white { color: #0F172A !important; }
+    .light-theme #sd-unified-floating-menu .text-slate-400 { color: #64748B !important; }
+    .light-theme #stock-2027-floating-menu button[class*="bg-orange-500/20"] { background-color: #FFF7ED !important; border-color: #FB923C !important; color: #C2410C !important; }
+    .light-theme #boost-year-dropdown-menu button[class*="bg-orange-500/20"],
+    .light-theme #menu-thai-cod-phase button.bg-orange-500\/20 { background-color: #FFF7ED !important; border-color: #FB923C !important; color: #C2410C !important; }
+    .light-theme #boost-year-dropdown-menu,
+    .light-theme #cust-sort-dropdown-menu,
+    .light-theme #customer-view-sort-dropdown,
+    .light-theme #menu-thai-cod-phase,
+    .light-theme #payables-month-popover,
+    .light-theme #payables-year-popover {
+      background-color: #FFFFFF !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.18) !important;
+    }
+    .light-theme #customer-view-sort-dropdown button,
+    .light-theme #cust-sort-dropdown-menu button,
+    .light-theme #menu-thai-cod-phase button:not([class*="bg-orange-500"]) { color: #0F172A !important; }
+    .light-theme #payables-month-popover button:not([class*="border-orange-500"]):not([class*="bg-orange-500"]),
+    .light-theme #payables-year-popover button:not([class*="border-orange-500"]):not([class*="bg-orange-500"]) { color: #1E293B !important; }
+    .light-theme #payables-month-popover .border-b span { color: #0F172A !important; }
+    .light-theme #team-sets-date-dropdown-menu {
+      background-color: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      color: #0F172A !important;
+    }
+    .light-theme #team-sets-date-dropdown-menu button:not([class*="bg-orange"]) { color: #1E293B !important; }
+    .light-theme #team-sets-date-dropdown-menu .text-white { color: #0F172A !important; }
     /* Context Dropdown Menus (Save to PDF, Share, Copy) */
     .light-theme #modal-menu-cod,
     .light-theme [id^="modal-menu-"] {
@@ -1600,6 +1767,15 @@
     .light-theme #all-customers-title-heading,
     .light-theme #team-members-title-heading {
       color: #0F172A !important;
+    }
+    .light-theme #all-customers-top-header-container p.text-slate-400,
+    .light-theme #team-members-header p.text-slate-400 {
+      color: #64748B !important;
+    }
+    .light-theme #all-customers-top-header-container button.bg-white\/5,
+    .light-theme #team-members-header button.bg-white\/5 {
+      background-color: #F1F5F9 !important;
+      border-color: #E2E8F0 !important;
     }
     .light-theme #all-customers-count-text,
     .light-theme #team-members-count-badge {
@@ -2148,13 +2324,20 @@
     .light-theme #stock-2027-verify-modal .text-pink-300 { color: #BE185D !important; }
     .light-theme #stock-2027-modal .text-teal-300,
     .light-theme #stock-2027-verify-modal .text-teal-300 { color: #0F766E !important; }
-    .light-theme #stock-2027-modal .bg-sky-500\/15 { background-color: #E0F2FE !important; }
-    .light-theme #stock-2027-modal .bg-indigo-500\/15 { background-color: #E0E7FF !important; }
-    .light-theme #stock-2027-modal .bg-amber-500\/15 { background-color: #FEF3C7 !important; }
-    .light-theme #stock-2027-modal .bg-orange-500\/15 { background-color: #FFEDD5 !important; }
-    .light-theme #stock-2027-modal .bg-pink-500\/15 { background-color: #FCE7F3 !important; }
-    .light-theme #stock-2027-modal .bg-teal-500\/15 { background-color: #CCFBF1 !important; }
-    .light-theme #stock-2027-modal .bg-emerald-500\/15 { background-color: #D1FAE5 !important; }
+    .light-theme #stock-2027-modal .bg-sky-500\/15,
+    .light-theme #stock-2027-verify-modal .bg-sky-500\/15 { background-color: #E0F2FE !important; }
+    .light-theme #stock-2027-modal .bg-indigo-500\/15,
+    .light-theme #stock-2027-verify-modal .bg-indigo-500\/15 { background-color: #E0E7FF !important; }
+    .light-theme #stock-2027-modal .bg-amber-500\/15,
+    .light-theme #stock-2027-verify-modal .bg-amber-500\/15 { background-color: #FEF3C7 !important; }
+    .light-theme #stock-2027-modal .bg-orange-500\/15,
+    .light-theme #stock-2027-verify-modal .bg-orange-500\/15 { background-color: #FFEDD5 !important; }
+    .light-theme #stock-2027-modal .bg-pink-500\/15,
+    .light-theme #stock-2027-verify-modal .bg-pink-500\/15 { background-color: #FCE7F3 !important; }
+    .light-theme #stock-2027-modal .bg-teal-500\/15,
+    .light-theme #stock-2027-verify-modal .bg-teal-500\/15 { background-color: #CCFBF1 !important; }
+    .light-theme #stock-2027-modal .bg-emerald-500\/15,
+    .light-theme #stock-2027-verify-modal .bg-emerald-500\/15 { background-color: #D1FAE5 !important; }
     .light-theme #stock-2027-modal .bg-black\/25,
     .light-theme #stock-2027-modal .bg-black\/20,
     .light-theme #stock-2027-modal .bg-white\/5,
@@ -2434,6 +2617,45 @@
       background-color: #F8FAFC !important;
       color: #0F172A !important;
     }
+    .light-theme #learning-modal {
+      background-color: #F8FAFC !important;
+      color: #0F172A !important;
+    }
+    html.light-theme:has(#learning-modal:not(.hidden)),
+    html.light-theme body:has(#learning-modal:not(.hidden)),
+    body.light-theme:has(#learning-modal:not(.hidden)) {
+      background-color: #FFFFFF !important;
+    }
+    .light-theme #learning-modal-header {
+      background-color: #FFFFFF !important;
+      border-bottom: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    /* v68.80: Title Bar + Sub-Tab Bar fused into one seamless surface (zero gap, zero hairline between) */
+    #learning-modal #study-sticky-header {
+      position: relative !important;
+      top: auto !important;
+      box-shadow: 0 -1px 0 #0B1528 !important;
+      background-color: #0B1528 !important;
+      padding-top: 0 !important;
+      padding-bottom: 8px !important;
+    }
+    html.light-theme #learning-modal #study-sticky-header,
+    body.light-theme #learning-modal #study-sticky-header {
+      background-color: #FFFFFF !important;
+      box-shadow: 0 -1px 0 #FFFFFF !important;
+    }
+    .light-theme #learning-modal-header h3 {
+      color: #0F172A !important;
+    }
+    .light-theme #learning-modal-header p {
+      color: #64748B !important;
+    }
+    .light-theme #learning-modal-header button.bg-white\/5 {
+      background-color: #F1F5F9 !important;
+      border-color: #E2E8F0 !important;
+    }
     .light-theme #attendance-modal [class*="bg-[#0B1528]"] {
       background-color: #FFFFFF !important;
       border-color: #E2E8F0 !important;
@@ -2483,12 +2705,25 @@
     .light-theme #profile-settings-search-input::placeholder {
       color: #94A3B8 !important;
     }
-    .light-theme #global-search-modal button[onclick="closeSearchBar()"] {
+    .light-theme #global-search-modal button[onclick="closeSearchBar()"],
+    .light-theme .ios-search-close-btn {
       background-color: #E2E8F0 !important;
       border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+      box-shadow: none !important;
     }
-    .light-theme #global-search-modal button[onclick="closeSearchBar()"] svg {
+    .light-theme #global-search-modal button[onclick="closeSearchBar()"] svg,
+    .light-theme .ios-search-close-btn svg {
       stroke: #0F172A !important;
+      color: #0F172A !important;
+    }
+    .light-theme .ios-search-clear-btn {
+      background-color: #E2E8F0 !important;
+      color: #475569 !important;
+    }
+    .light-theme .ios-search-clear-btn:hover {
+      background-color: #CBD5E1 !important;
+      color: #0F172A !important;
     }
 
     /* Notifications Modal Light Theme Overrides */
@@ -2719,6 +2954,7 @@
     .light-theme #day-dropdown-menu,
     .light-theme #month-dropdown-menu,
     .light-theme #year-dropdown-menu,
+    .light-theme #custom-dropdown-menu,
     .light-theme #expenses-day-dropdown-menu,
     .light-theme #expenses-month-dropdown-menu,
     .light-theme #expenses-year-dropdown-menu,
@@ -2740,30 +2976,59 @@
       color: #0F172A !important;
       z-index: 70 !important;
     }
+    /* Unified iOS Soft Scrim for all Date/Filter Backdrops in Light Mode */
+    .light-theme #filter-dropdown-backdrop,
+    .light-theme #expenses-dropdown-backdrop,
+    .light-theme #team-dropdown-backdrop,
+    .light-theme #exec-dropdown-backdrop {
+      background-color: rgba(15, 23, 42, 0.16) !important;
+      backdrop-filter: blur(3px) !important;
+      -webkit-backdrop-filter: blur(3px) !important;
+    }
     .light-theme #stock-2027-floating-menu {
       z-index: 99999 !important;
     }
-    .light-theme #stock-2027-floating-menu button[class*="bg-orange"] {
-      background: #FFF7ED !important;
-      border-color: #FDBA74 !important;
+    .light-theme #stock-2027-floating-menu button[class*="bg-orange"],
+    .light-theme #month-dropdown-menu button[class*="bg-orange"],
+    .light-theme #year-dropdown-menu button[class*="bg-orange"],
+    .light-theme #expenses-month-dropdown-menu button[class*="bg-orange"],
+    .light-theme #expenses-year-dropdown-menu button[class*="bg-orange"],
+    .light-theme #team-month-dropdown-menu button[class*="bg-orange"],
+    .light-theme #team-year-dropdown-menu button[class*="bg-orange"],
+    .light-theme #exec-month-dropdown-menu button[class*="bg-orange"],
+    .light-theme #exec-year-dropdown-menu button[class*="bg-orange"] {
+      background-color: #FFF7ED !important;
+      border-color: #FB923C !important;
       color: #C2410C !important;
     }
+    .light-theme #month-dropdown-menu .border-orange-500\/55,
+    .light-theme #year-dropdown-menu .border-orange-500\/55,
+    .light-theme #expenses-month-dropdown-menu .border-orange-500\/55,
+    .light-theme #expenses-year-dropdown-menu .border-orange-500\/55,
+    .light-theme #team-month-dropdown-menu .border-orange-500\/55,
+    .light-theme #team-year-dropdown-menu .border-orange-500\/55,
+    .light-theme #exec-month-dropdown-menu .border-orange-500\/55,
+    .light-theme #exec-year-dropdown-menu .border-orange-500\/55 {
+      border: 1.5px solid #FB923C !important;
+      color: #EA580C !important;
+      background-color: transparent !important;
+    }
     .light-theme #day-dropdown-menu span,
-    .light-theme #day-dropdown-menu button:not([class*="bg-orange"]),
-    .light-theme #month-dropdown-menu button:not([class*="bg-orange"]),
-    .light-theme #year-dropdown-menu button:not([class*="bg-orange"]),
+    .light-theme #day-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/60),
+    .light-theme #month-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
+    .light-theme #year-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
     .light-theme #team-day-dropdown-menu span,
-    .light-theme #team-day-dropdown-menu button:not([class*="bg-orange"]),
-    .light-theme #team-month-dropdown-menu button:not([class*="bg-orange"]),
-    .light-theme #team-year-dropdown-menu button:not([class*="bg-orange"]),
+    .light-theme #team-day-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/60),
+    .light-theme #team-month-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
+    .light-theme #team-year-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
     .light-theme #expenses-day-dropdown-menu span,
-    .light-theme #expenses-day-dropdown-menu button:not([class*="bg-orange"]),
-    .light-theme #expenses-month-dropdown-menu button:not([class*="bg-orange"]),
-    .light-theme #expenses-year-dropdown-menu button:not([class*="bg-orange"]),
+    .light-theme #expenses-day-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/60),
+    .light-theme #expenses-month-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
+    .light-theme #expenses-year-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
     .light-theme #exec-day-dropdown-menu span,
-    .light-theme #exec-day-dropdown-menu button:not([class*="bg-amber"]),
-    .light-theme #exec-month-dropdown-menu button:not([class*="bg-amber"]),
-    .light-theme #exec-year-dropdown-menu button:not([class*="bg-amber"]),
+    .light-theme #exec-day-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/60),
+    .light-theme #exec-month-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
+    .light-theme #exec-year-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
     .light-theme #order-mini-calendar-popup span,
     .light-theme #order-mini-calendar-popup button:not([class*="bg-orange"]),
     .light-theme #expense-mini-calendar-popup span,
@@ -2774,53 +3039,100 @@
     .light-theme #stock-2027-floating-menu button:not([class*="bg-orange"]):hover {
       background: #F1F5F9 !important;
     }
-    .light-theme #day-dropdown-menu button:hover,
-    .light-theme #month-dropdown-menu button:hover,
-    .light-theme #year-dropdown-menu button:hover,
-    .light-theme #team-day-dropdown-menu button:hover,
-    .light-theme #team-month-dropdown-menu button:hover,
-    .light-theme #team-year-dropdown-menu button:hover,
-    .light-theme #expenses-day-dropdown-menu button:hover,
-    .light-theme #expenses-month-dropdown-menu button:hover,
-    .light-theme #expenses-year-dropdown-menu button:hover,
-    .light-theme #exec-day-dropdown-menu button:hover,
-    .light-theme #exec-month-dropdown-menu button:hover,
-    .light-theme #exec-year-dropdown-menu button:hover,
+    .light-theme #day-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #month-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #year-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #custom-dropdown-menu button:not([class*="bg-orange"]):not(.accent-solid-btn):not(.custom-range-chip):hover,
+    .light-theme #team-day-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #team-month-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #team-year-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #expenses-day-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #expenses-month-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #expenses-year-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #exec-day-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #exec-month-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #exec-year-dropdown-menu button:not([class*="bg-orange"]):hover,
     .light-theme #order-mini-calendar-popup button:not([class*="bg-orange"]):hover,
     .light-theme #expense-mini-calendar-popup button:not([class*="bg-rose"]):hover {
       background-color: #F1F5F9 !important;
     }
 
-    /* Datepicker Month Title & Header Nav */
+    /* Datepicker Month Title & Header Nav (Day + Month + Custom Popovers) */
     .light-theme #day-dropdown-menu .border-b,
+    .light-theme #month-dropdown-menu .border-b,
+    .light-theme #custom-dropdown-menu .border-b,
+    .light-theme #custom-dropdown-menu .border-t,
     .light-theme #expenses-day-dropdown-menu .border-b,
+    .light-theme #expenses-month-dropdown-menu .border-b,
     .light-theme #team-day-dropdown-menu .border-b,
+    .light-theme #team-month-dropdown-menu .border-b,
     .light-theme #exec-day-dropdown-menu .border-b,
+    .light-theme #exec-month-dropdown-menu .border-b,
     .light-theme #order-mini-calendar-popup .border-b,
     .light-theme #expense-mini-calendar-popup .border-b {
+      background-color: transparent !important;
       border-color: #E2E8F0 !important;
     }
     .light-theme #day-dropdown-menu .border-b span,
+    .light-theme #month-dropdown-menu .border-b span,
+    .light-theme #custom-dropdown-menu .border-b > span,
     .light-theme #expenses-day-dropdown-menu .border-b span,
+    .light-theme #expenses-month-dropdown-menu .border-b span,
     .light-theme #team-day-dropdown-menu .border-b span,
-    .light-theme #exec-day-dropdown-menu .border-b span {
+    .light-theme #team-month-dropdown-menu .border-b span,
+    .light-theme #exec-day-dropdown-menu .border-b span,
+    .light-theme #exec-month-dropdown-menu .border-b span {
       color: #0F172A !important;
       font-weight: 700 !important;
     }
     .light-theme #day-dropdown-menu .border-b button,
+    .light-theme #month-dropdown-menu .border-b button,
+    .light-theme #custom-dropdown-menu .border-b button:not(.custom-range-chip),
     .light-theme #expenses-day-dropdown-menu .border-b button,
+    .light-theme #expenses-month-dropdown-menu .border-b button,
     .light-theme #team-day-dropdown-menu .border-b button,
-    .light-theme #exec-day-dropdown-menu .border-b button {
+    .light-theme #team-month-dropdown-menu .border-b button,
+    .light-theme #exec-day-dropdown-menu .border-b button,
+    .light-theme #exec-month-dropdown-menu .border-b button {
       background-color: #F1F5F9 !important;
       border: 1px solid #E2E8F0 !important;
       color: #475569 !important;
     }
     .light-theme #day-dropdown-menu .border-b button:hover,
+    .light-theme #month-dropdown-menu .border-b button:hover,
+    .light-theme #custom-dropdown-menu .border-b button:not(.custom-range-chip):hover,
     .light-theme #expenses-day-dropdown-menu .border-b button:hover,
+    .light-theme #expenses-month-dropdown-menu .border-b button:hover,
     .light-theme #team-day-dropdown-menu .border-b button:hover,
-    .light-theme #exec-day-dropdown-menu .border-b button:hover {
+    .light-theme #team-month-dropdown-menu .border-b button:hover,
+    .light-theme #exec-day-dropdown-menu .border-b button:hover,
+    .light-theme #exec-month-dropdown-menu .border-b button:hover {
       background-color: #E2E8F0 !important;
       color: #0F172A !important;
+    }
+    /* Custom Range Calendar Endpoint Chips & Mid-Range Days in Light Mode */
+    .light-theme #custom-dropdown-menu .custom-range-chip:not(.custom-range-chip-active) {
+      background-color: #F8FAFC !important;
+      border: 1px solid #E2E8F0 !important;
+    }
+    .light-theme #custom-dropdown-menu .custom-range-chip-active {
+      background-color: #FFF7ED !important;
+      border: 1.5px solid #FB923C !important;
+    }
+    .light-theme #custom-dropdown-menu .custom-range-chip span.text-white {
+      color: #0F172A !important;
+    }
+    .light-theme #custom-dropdown-menu .custom-range-chip span.text-slate-400 {
+      color: #64748B !important;
+    }
+    .light-theme #custom-dropdown-menu .custom-range-chip span.text-orange-400,
+    .light-theme #custom-dropdown-menu .custom-range-chip span.text-orange-300 {
+      color: #EA580C !important;
+    }
+    .light-theme #custom-dropdown-menu .custom-range-mid {
+      background-color: #FFEDD5 !important;
+      color: #C2410C !important;
+      font-weight: 700 !important;
     }
 
     /* Quick Shortcut Pills (Today / Yesterday) */
@@ -2843,6 +3155,7 @@
 
     /* Calendar Weekday Names (អា, ច, អ...) */
     .light-theme #day-dropdown-menu .text-slate-400,
+    .light-theme #custom-dropdown-menu .text-slate-400,
     .light-theme #expenses-day-dropdown-menu .text-slate-400,
     .light-theme #team-day-dropdown-menu .text-slate-400,
     .light-theme #exec-day-dropdown-menu .text-slate-400 {
@@ -2852,6 +3165,7 @@
 
     /* Calendar Grid Days */
     .light-theme #day-dropdown-menu .text-slate-200,
+    .light-theme #custom-dropdown-menu .text-slate-200,
     .light-theme #expenses-day-dropdown-menu .text-slate-200,
     .light-theme #team-day-dropdown-menu .text-slate-200,
     .light-theme #exec-day-dropdown-menu .text-slate-200 {
@@ -2859,6 +3173,7 @@
       font-weight: 600 !important;
     }
     .light-theme #day-dropdown-menu .border-orange-500\/60,
+    .light-theme #custom-dropdown-menu .border-orange-500\/60,
     .light-theme #expenses-day-dropdown-menu .border-orange-500\/60,
     .light-theme #team-day-dropdown-menu .border-orange-500\/60,
     .light-theme #exec-day-dropdown-menu .border-orange-500\/60 {
@@ -2867,20 +3182,24 @@
       font-weight: 700 !important;
     }
     .light-theme #day-dropdown-menu .border-orange-500\/60:hover,
+    .light-theme #custom-dropdown-menu .border-orange-500\/60:hover,
     .light-theme #expenses-day-dropdown-menu .border-orange-500\/60:hover,
     .light-theme #team-day-dropdown-menu .border-orange-500\/60:hover,
     .light-theme #exec-day-dropdown-menu .border-orange-500\/60:hover {
       background-color: #FFF7ED !important;
     }
     #day-dropdown-menu .bg-orange-500,
+    #custom-dropdown-menu .bg-orange-500,
     #expenses-day-dropdown-menu .bg-orange-500,
     #team-day-dropdown-menu .bg-orange-500,
     #exec-day-dropdown-menu .bg-orange-500,
     .light-theme #day-dropdown-menu .bg-orange-500,
+    .light-theme #custom-dropdown-menu .bg-orange-500,
     .light-theme #expenses-day-dropdown-menu .bg-orange-500,
     .light-theme #team-day-dropdown-menu .bg-orange-500,
     .light-theme #exec-day-dropdown-menu .bg-orange-500,
     .light-theme #day-dropdown-menu button.bg-orange-500,
+    .light-theme #custom-dropdown-menu button.bg-orange-500,
     .light-theme #expenses-day-dropdown-menu button.bg-orange-500,
     .light-theme #team-day-dropdown-menu button.bg-orange-500,
     .light-theme #exec-day-dropdown-menu button.bg-orange-500 {
@@ -2908,6 +3227,7 @@
     .light-theme #executive-hierarchy-modal,
     .light-theme #member-daily-breakdown-modal,
     .light-theme #attendance-modal,
+    .light-theme #learning-modal,
     .light-theme #attendance-late-modal,
     .light-theme #attendance-office-verify-modal,
     .light-theme #attendance-pin-modal,
@@ -2921,7 +3241,6 @@
     .light-theme #new-expense-modal,
     .light-theme #edit-order-modal,
     .light-theme #edit-profile-modal,
-    .light-theme #profile-drawer-modal,
     .light-theme #profile-drawer-panel,
     .light-theme #notif-modal,
     .light-theme #honors-modal,
@@ -2970,10 +3289,21 @@
     .light-theme .modal-context-backdrop,
     .light-theme #stock-2027-menu-backdrop,
     .light-theme #thai-cod-schedule-modal,
-    .light-theme #profile-drawer-modal > div:first-child,
     .light-theme .fixed.inset-0[class*="bg-black/"],
     .light-theme .absolute.inset-0[class*="bg-black/"] {
       background-color: rgba(15, 23, 42, 0.38) !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+    /* Profile Drawer Right-Edge Backdrop: Soft 4px blur (Dark) & crisp transparent 16% scrim + 3px blur (Light) */
+    #profile-drawer-modal > div:first-child {
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .light-theme #profile-drawer-modal > div:first-child {
+      background-color: rgba(15, 23, 42, 0.16) !important;
+      backdrop-filter: blur(3px) !important;
+      -webkit-backdrop-filter: blur(3px) !important;
       border-color: transparent !important;
       box-shadow: none !important;
     }
@@ -3012,6 +3342,7 @@
     .light-theme #customer-view-search-input,
     .light-theme #all-customers-search-input,
     .light-theme #team-members-search-input,
+    .light-theme #expenses-modal-search-input,
     .light-theme #global-search-input,
     .light-theme #profile-settings-search-input,
     .light-theme #stock-2027-verify-search {
@@ -3022,6 +3353,7 @@
     .light-theme #customer-view-search-bar > div.rounded-full,
     .light-theme #all-customers-search-bar > div.rounded-full,
     .light-theme #team-members-search-bar > div.rounded-full,
+    .light-theme #expenses-modal-search-container > div.rounded-full,
     .light-theme #global-search-modal .rounded-full.bg-white\/10,
     .light-theme #profile-settings-search-modal .rounded-full.bg-white\/10,
     .light-theme #stock-2027-verify-modal .rounded-full.bg-white\/10 {
@@ -3331,11 +3663,18 @@
 
     /* 13.2. ផ្ទាំងសិក្សា (Study / Learning Hub View) - Full Dual-Mode Support (Light & Dark) */
     .light-theme #study-sticky-header > div {
-      background-color: #FFFFFF !important;
+      background-color: #F1F5F9 !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       border-color: #E2E8F0 !important;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05) !important;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+    }
+    .light-theme #study-sticky-header > div button:not([class*="from-orange-"]) {
+      color: #64748B !important;
+    }
+    .light-theme #study-sticky-header > div button:not([class*="from-orange-"]):hover {
+      background-color: #E2E8F0 !important;
+      color: #0F172A !important;
     }
 
     /* 1. Promo Hero Announcement Card in Light Mode */
@@ -3669,6 +4008,28 @@
     .light-theme #trainer-carousel [class*="bg-sky-500/10"] h3 { color: #075985 !important; }
     .light-theme #trainer-carousel [class*="bg-sky-500/10"] p { color: #0369A1 !important; }
 
+    /* Gynecology Handbook (#health-topic-list) Color-Coded Sections in Light Mode */
+    .light-theme #health-topic-list .bg-sky-500\/10,
+    .light-theme #gynecology-book-cover { background-color: #F0F9FF !important; border-color: #BAE6FD !important; }
+    .light-theme #health-topic-list .bg-amber-500\/10 { background-color: #FFFBEB !important; border-color: #FDE68A !important; }
+    .light-theme #health-topic-list .bg-rose-500\/10 { background-color: #FFF1F2 !important; border-color: #FECDD3 !important; }
+    .light-theme #health-topic-list .bg-pink-500\/10,
+    .light-theme #gynecology-book-cover.bg-gradient-to-r { background: linear-gradient(135deg, #FDF2F8, #FFF1F2) !important; border-color: #FBCFE8 !important; }
+    .light-theme #health-topic-list .bg-emerald-500\/10 { background-color: #ECFDF5 !important; border-color: #A7F3D0 !important; }
+    .light-theme #health-topic-list .text-sky-300 { color: #0369A1 !important; }
+    .light-theme #health-topic-list .text-amber-300 { color: #B45309 !important; }
+    .light-theme #health-topic-list .text-rose-300,
+    .light-theme #gynecology-book-cover .text-rose-300,
+    .light-theme #gynecology-book-cover .text-rose-400 { color: #BE123C !important; }
+    .light-theme #health-topic-list .text-pink-300,
+    .light-theme #gynecology-book-cover .text-pink-300 { color: #9D174D !important; }
+    .light-theme #health-topic-list .text-emerald-300 { color: #047857 !important; }
+    .light-theme #gynecology-book-cover .text-white { color: #0F172A !important; }
+    .light-theme #gynecology-book-cover .text-slate-300,
+    .light-theme #gynecology-book-cover .text-slate-400 { color: #475569 !important; }
+    .light-theme #health-search-box { background-color: #FFFFFF !important; border-color: #CBD5E1 !important; }
+    .light-theme #health-search-input { color: #0F172A !important; }
+
     /* Trainer Dots & Pills in Light Mode */
     .light-theme #trainer-dots-row .w-1\.5 {
       background-color: #CBD5E1 !important;
@@ -3798,11 +4159,6 @@
     /* 13.3. ផ្ទាំងបញ្ជីចំណាយ (Master Expenses Modal) */
     .light-theme #expenses-modal-date-filter-bar {
       background-color: rgba(255, 255, 255, 0.96) !important;
-      border-color: #E2E8F0 !important;
-    }
-    .light-theme #expenses-modal-date-filter-bar button:not(.accent-solid-btn) {
-      background-color: #F1F5F9 !important;
-      color: #334155 !important;
       border-color: #E2E8F0 !important;
     }
     .light-theme #expense-category-pills-sticky-bar {
@@ -4974,7 +5330,7 @@
     body:not(.light-theme) #expenses-modal-list .ios-glass-card {
       background: linear-gradient(135deg, rgba(20, 36, 61, 0.96) 0%, rgba(10, 20, 36, 0.98) 100%);
     }
-    /* Complete Dock & Blur Backdrop Suppression when Daily Report, Profile Drawer, or Attendance Modal is open */
+    /* Complete Dock & Blur Backdrop Suppression across all 6 Profile Drawer screens & Profile Drawer */
     body.report-modal-open #bottom-dock,
     body.report-modal-open #dock-blur-backdrop,
     body:has(#daily-report-modal:not(.hidden)) #bottom-dock,
@@ -4982,7 +5338,29 @@
     body:has(#profile-drawer-modal:not(.hidden)) #bottom-dock,
     body:has(#profile-drawer-modal:not(.hidden)) #dock-blur-backdrop,
     body:has(#attendance-modal:not(.hidden)) #bottom-dock,
-    body:has(#attendance-modal:not(.hidden)) #dock-blur-backdrop {
+    body:has(#attendance-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#all-customers-modal:not(.hidden)) #bottom-dock,
+    body:has(#all-customers-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#team-members-modal:not(.hidden)) #bottom-dock,
+    body:has(#team-members-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#expenses-modal:not(.hidden)) #bottom-dock,
+    body:has(#expenses-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#sales-modal:not(.hidden)) #bottom-dock,
+    body:has(#sales-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#boost-modal:not(.hidden)) #bottom-dock,
+    body:has(#boost-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#cod-modal:not(.hidden)) #bottom-dock,
+    body:has(#cod-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#bank-modal:not(.hidden)) #bottom-dock,
+    body:has(#bank-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#team-sets-modal:not(.hidden)) #bottom-dock,
+    body:has(#team-sets-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#notif-modal:not(.hidden)) #bottom-dock,
+    body:has(#notif-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#learning-modal:not(.hidden)) #bottom-dock,
+    body:has(#learning-modal:not(.hidden)) #dock-blur-backdrop,
+    body:has(#main-content.learning-view-active) #bottom-dock,
+    body:has(#main-content.learning-view-active) #dock-blur-backdrop {
       display: none !important;
       opacity: 0 !important;
       visibility: hidden !important;
@@ -5597,6 +5975,25 @@
       
       <!-- Normal Header Bar -->
       <div id="header-normal" class="w-full flex items-center justify-between">
+        <!-- Standard Header Bar for Documents & Study (ឯកសារ និងមេរៀន — Matches all standard sub-modal headers 100%) -->
+        <div id="header-learning-bar" class="hidden items-center justify-between gap-2 w-full">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="handleLearningHeaderBack()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+              <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
+            </button>
+            <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0 shadow-md">
+              <i data-lucide="book-open" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div class="min-w-0 truncate">
+              <h2 class="font-bold text-sm text-white leading-tight truncate">ឯកសារ និងមេរៀន</h2>
+              <p class="text-[11px] text-slate-400 leading-tight truncate mt-0.5">បណ្ណាល័យចំណេះដឹង & វគ្គបណ្តុះបណ្តាល</p>
+            </div>
+          </div>
+          <button type="button" onclick="openSearchBar()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-orange-400 flex items-center justify-center shrink-0 transition" title="ស្វែងរកក្នុងបណ្ណាល័យ">
+            <i data-lucide="search" class="w-4 h-4 text-orange-400"></i>
+          </button>
+        </div>
+
         <!-- Back Button shown only when inside Profile View -->
         <button id="header-profile-back" onclick="switchView('dashboard')" 
                 class="hidden items-center gap-1.5 py-1.5 px-3 rounded-xl bg-[#0F1B2E] hover:bg-[#16253D] active:scale-95 border border-white/10 text-xs font-bold text-slate-200 transition shadow-sm">
@@ -5622,7 +6019,7 @@
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div id="header-right-actions" class="flex items-center gap-1.5 shrink-0">
           <!-- PC-only Switch back to Desktop ERP (0% visible on iPhone / Mobile < 1024px) -->
           <button type="button" onclick="try{sessionStorage.removeItem('sd_prefer_mobile');}catch(_){} window.location.href='./desktop/';"
                   class="hidden lg:inline-flex h-9 px-2.5 rounded-xl bg-[#0F1B2E] hover:bg-[#16253D] active:scale-95 border border-orange-500/35 text-xs font-bold text-orange-400 items-center gap-1.5 transition shadow-sm"
@@ -5639,7 +6036,7 @@
           </button>
 
           <!-- Daily Report Quick Header Button (Direct 1-Tap Access - Icon Only) -->
-          <button onclick="openDailyReportModal()" 
+          <button id="header-daily-report-btn" onclick="openDailyReportModal()" 
                   class="w-9 h-9 rounded-xl bg-[#0F1B2E] hover:bg-[#16253D] active:scale-95 border border-emerald-500/30 text-emerald-400 flex items-center justify-center transition shadow-sm"
                   title="របាយការណ៍លក់ប្រចាំថ្ងៃ ៩:០០ យប់">
             <i data-lucide="clipboard-check" class="w-4 h-4"></i>
@@ -5676,68 +6073,35 @@
     </div>
 
     <!-- ======================================================== -->
-    <!-- iOS 17 Pro Fullscreen Heavy Blur Floating Search Modal    -->
-    <!-- Z-Index 70 Floating Overlay blurs everything behind it    -->
-    <!-- ======================================================== -->
-    <div id="global-search-modal" class="fixed inset-0 z-[70] bg-[#070D18]/90 backdrop-blur-3xl hidden flex flex-col p-4 pt-6 transition-all duration-300">
-      
-      <!-- Top iOS Capsule Search Bar & Independent Circular ✕ Button -->
-      <div onclick="handleHeaderScrollToTop(event, 'search-results-container')" class="w-full max-w-md mx-auto flex items-center gap-3 mb-4 shrink-0 cursor-pointer">
-        <!-- Elongated iOS Capsule Input (Pill style matching user reference photo) -->
-        <div class="flex-1 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-white shadow-xl focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
-          <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
-          </svg>
-          <input type="text" id="global-search-input" 
-                 oninput="handleGlobalSearch(this.value)"
-                 placeholder="ស្វែងរកអតិថិជន, Order, ចំណាយ..." 
-                 class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none font-medium">
-        </div>
-        <!-- Independent Circular ✕ Button -->
-        <button onclick="closeSearchBar()" 
-                class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 shadow-xl transition-all"
-                title="បិទ (Close)">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18"></path>
-            <path d="m6 6 12 12"></path>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Live Search Results (Directly on blurred background) -->
-      <div id="search-results-container" class="w-full max-w-md mx-auto flex-1 overflow-y-auto no-scrollbar space-y-2 pb-16">
-        <!-- Search cards inserted here -->
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
     <!-- iOS Settings Style Search Modal (Profile Dashboard & Settings) -->
     <!-- ======================================================== -->
-    <div id="profile-settings-search-modal" class="fixed inset-0 z-[70] bg-[#070D18]/92 backdrop-blur-3xl hidden flex flex-col p-4 pt-6 transition-all duration-300">
+    <div id="profile-settings-search-modal" class="fixed inset-0 z-[95] bg-[#070D18]/92 backdrop-blur-3xl hidden flex flex-col p-4 pt-6 transition-all duration-300">
       <!-- Top iOS Capsule Search Bar & Cancel Button -->
-      <div onclick="handleHeaderScrollToTop(event, 'profile-settings-search-results')" class="w-full max-w-md mx-auto flex items-center gap-3 mb-4 shrink-0 cursor-pointer">
+      <div onclick="handleHeaderScrollToTop(event, 'profile-settings-search-results')" class="w-full max-w-md mx-auto flex items-center gap-2.5 mb-4 shrink-0 cursor-pointer modal-header-safe">
         <!-- iOS Pill Search Input -->
-        <div class="flex-1 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-white shadow-xl focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
-          <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="flex-1 min-w-0 flex items-center gap-2.5 px-4 h-10 rounded-full bg-white/10 border border-white/15 text-white focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
+          <svg class="w-4 h-4 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <path d="m21 21-4.3-4.3"></path>
           </svg>
-          <input type="text" id="profile-settings-search-input" 
+          <input type="search" id="profile-settings-search-input" 
                  oninput="handleProfileSettingsSearch(this.value)"
+                 onkeydown="if(event.key==='Enter'){this.blur();}"
+                 enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
                  placeholder="ស្វែងរកក្នុង Settings & Profile Dashboard..." 
-                 class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none font-medium">
-          <button id="profile-settings-search-clear-btn" 
+                 class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium [&::-webkit-search-cancel-button]:hidden">
+          <button type="button" id="profile-settings-search-clear-btn" 
                   onclick="clearProfileSettingsSearch()" 
-                  class="hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-xs shrink-0 active:scale-95 transition">
+                  title="សម្អាត"
+                  class="ios-search-clear-btn hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] shrink-0 active:scale-95 transition">
             ✕
           </button>
         </div>
         <!-- Independent Circular ✕ Button outside -->
-        <button onclick="closeProfileSettingsSearch()" 
-                class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 shadow-xl transition-all"
+        <button type="button" onclick="closeProfileSettingsSearch()" 
+                class="ios-search-close-btn w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 transition-all"
                 title="បិទ (Close)">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 6 6 18"></path>
             <path d="m6 6 12 12"></path>
           </svg>
@@ -5881,7 +6245,7 @@
       <!-- Backdrop Blur Overlay for Context Menu -->
       <div onclick="closeAllModalContextMenus()" class="modal-context-backdrop hidden absolute inset-0 z-40 bg-black/50 backdrop-blur-sm transition-all duration-200"></div>
 
-      <div onclick="handleHeaderScrollToTop(event, 'sales-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer shadow-md shadow-black/20">
+      <div onclick="handleHeaderScrollToTop(event, 'sales-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
         <div class="flex items-center gap-2.5 min-w-0">
           <button onclick="closeSalesModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
@@ -5945,18 +6309,18 @@
           </div>
         </div>
 
-        <!-- Year Dropdown Selector in Header (Clean & Spacious) -->
+        <!-- Year Dropdown Selector in Header (Unified Standard) -->
         <div class="relative shrink-0" onclick="event.stopPropagation();">
-          <button onclick="toggleBoostYearDropdown(event)" 
-                  class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-white font-mono font-bold text-xs flex items-center gap-1.5 transition shadow-sm" 
+          <button id="boost-year-btn" onclick="toggleBoostYearDropdown(event)" 
+                  class="h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" 
                   title="ជ្រើសរើសឆ្នាំ">
-            <span id="boost-modal-year-display">2027</span>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span id="boost-modal-year-display">ឆ្នាំ 2027</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-orange-400 transition-transform duration-200"></i>
           </button>
           
           <!-- Dropdown Menu -->
           <div id="boost-year-dropdown-menu" 
-               class="hidden absolute right-0 top-full mt-1.5 w-32 bg-[#0B1528]/95 backdrop-blur-2xl border border-white/15 shadow-2xl rounded-2xl p-1.5 z-50 divide-y divide-white/5 animate-fade-in font-sans">
+               class="hidden absolute right-0 top-full mt-1.5 w-36 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 shadow-2xl rounded-2xl p-1.5 z-50 flex flex-col gap-0.5 animate-fade-in font-sans">
             <!-- Rendered dynamically -->
           </div>
         </div>
@@ -6026,130 +6390,139 @@
       <!-- Backdrop Blur Overlay for Context Menu -->
       <div onclick="closeAllModalContextMenus()" class="modal-context-backdrop hidden absolute inset-0 z-40 bg-black/50 backdrop-blur-sm transition-all duration-200"></div>
 
-      <div onclick="handleHeaderScrollToTop(event, 'expenses-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528] shrink-0 cursor-pointer shadow-md shadow-black/20">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="closeExpensesModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
-            <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
-          </button>
-          <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
-            <i data-lucide="receipt" class="w-4 h-4"></i>
-          </div>
-          <div class="min-w-0 truncate">
-            <h3 id="expenses-modal-title" class="font-bold text-sm text-white leading-tight truncate">បញ្ជីចំណាយពេញ</h3>
-            <p id="expenses-modal-subtitle" class="text-[11px] text-slate-400 mt-0.5 truncate">រៀបចំតាមកាលបរិច្ឆេទចុងក្រោយ</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <!-- Search Toggle Button (iPhone / Telegram style) -->
-          <button id="expenses-modal-search-toggle-btn" onclick="toggleExpensesSearch()" 
-                  class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-orange-400 flex items-center justify-center transition shadow-sm" 
-                  title="ស្វែងរកចំណាយ">
-            <i data-lucide="search" class="w-4 h-4"></i>
-          </button>
-
-          <!-- New Expense Icon Button (matching Grid 1 style: pencil-line icon only) -->
-          <button onclick="openNewExpenseModal()" 
-                  class="w-8 h-8 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 flex items-center justify-center active:scale-95 transition shadow-sm shrink-0" 
-                  title="កត់ត្រាចំណាយថ្មី">
-            <i data-lucide="pencil-line" class="w-4 h-4"></i>
-          </button>
-
-          <!-- Context Menu Button -->
-          <div class="relative shrink-0 z-50">
-            <button onclick="toggleModalContextMenu('expenses', event)" class="w-8 h-8 rounded-xl text-slate-400 hover:text-white bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition" title="ជម្រើស">
-              <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+      <div onclick="handleHeaderScrollToTop(event, 'expenses-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
+        <div id="expenses-normal-nav" class="w-full flex items-center justify-between gap-2 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="closeExpensesModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
+              <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
             </button>
-            <div id="modal-menu-expenses" class="hidden absolute right-0 top-full mt-1.5 w-48 bg-[#0A1222]/85 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] ring-1 ring-white/10 p-1.5 rounded-2xl z-50 divide-y divide-white/10 animate-fade-in font-sans">
-              <button onclick="handleModalMenuAction('expenses', 'pdf')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
-                <i data-lucide="file-text" class="w-4 h-4 text-orange-400"></i>
-                <span class="action-label-pdf">រក្សាទុកជា PDF</span>
+            <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
+              <i data-lucide="receipt" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0 truncate">
+              <h3 id="expenses-modal-title" class="font-bold text-sm text-white leading-tight truncate">បញ្ជីចំណាយសរុប</h3>
+              <p id="expenses-modal-subtitle" class="text-[11px] text-slate-400 leading-tight mt-0.5 truncate">រៀបចំតាមកាលបរិច្ឆេទចុងក្រោយ</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Search Toggle Button -->
+            <button id="expenses-modal-search-toggle-btn" onclick="toggleExpensesSearch()" 
+                    class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-orange-400 flex items-center justify-center transition" 
+                    title="ស្វែងរកចំណាយ">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+
+            <!-- New Expense Icon Button -->
+            <button onclick="openNewExpenseModal()" 
+                    class="w-8 h-8 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 flex items-center justify-center active:scale-95 transition shrink-0" 
+                    title="កត់ត្រាចំណាយថ្មី">
+              <i data-lucide="pencil-line" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Context Menu Button -->
+            <div class="relative shrink-0 z-50">
+              <button onclick="toggleModalContextMenu('expenses', event)" class="w-8 h-8 rounded-xl text-slate-400 hover:text-white bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition" title="ជម្រើស">
+                <i data-lucide="more-horizontal" class="w-5 h-5"></i>
               </button>
-              <button onclick="handleModalMenuAction('expenses', 'share')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
-                <i data-lucide="share-2" class="w-4 h-4 text-blue-400"></i>
-                <span class="action-label-share">ចែករំលែក</span>
-              </button>
-              <button onclick="handleModalMenuAction('expenses', 'copy')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
-                <i data-lucide="copy" class="w-4 h-4 text-emerald-400"></i>
-                <span class="action-label-copy">ចម្លង</span>
-              </button>
+              <div id="modal-menu-expenses" class="hidden absolute right-0 top-full mt-1.5 w-48 bg-[#0A1222]/85 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] ring-1 ring-white/10 p-1.5 rounded-2xl z-50 divide-y divide-white/10 animate-fade-in font-sans">
+                <button onclick="handleModalMenuAction('expenses', 'pdf')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
+                  <i data-lucide="file-text" class="w-4 h-4 text-orange-400"></i>
+                  <span class="action-label-pdf">រក្សាទុកជា PDF</span>
+                </button>
+                <button onclick="handleModalMenuAction('expenses', 'share')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
+                  <i data-lucide="share-2" class="w-4 h-4 text-blue-400"></i>
+                  <span class="action-label-share">ចែករំលែក</span>
+                </button>
+                <button onclick="handleModalMenuAction('expenses', 'copy')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 transition active:scale-95">
+                  <i data-lucide="copy" class="w-4 h-4 text-emerald-400"></i>
+                  <span class="action-label-copy">ចម្លង</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Floating iOS Heavy Blur Search Bar (Clear inside, Circular ✕ outside) -->
-      <div id="expenses-modal-search-container" class="hidden absolute top-0 inset-x-0 z-50 p-3 sm:p-3.5 bg-[#070D18]/95 backdrop-blur-3xl border-b border-white/15 shadow-2xl animate-fade-in">
-        <div class="w-full max-w-md mx-auto flex items-center gap-2.5 shrink-0">
-          <div class="flex-1 flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 border border-white/15 text-white shadow-lg focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
-            <i data-lucide="search" class="w-4 h-4 text-orange-400 shrink-0"></i>
-            <input type="text" id="expenses-modal-search-input" oninput="filterExpensesModalList()" placeholder="ស្វែងរកមុខចំណាយ, ប្រភព, កាលបរិច្ឆេទ..." 
-                   class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none font-medium">
+        <!-- Unified In-Header Capsule Search Bar (Zero height jump, crisp Dark & Light Mode) -->
+        <div id="expenses-modal-search-container" class="hidden w-full flex items-center gap-2.5 min-w-0 animate-fade-in" onclick="event.stopPropagation();">
+          <div class="flex-1 min-w-0 flex items-center gap-2 px-3.5 h-[34px] rounded-full bg-white/10 border border-white/15 text-white focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
+            <svg class="w-4 h-4 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input type="search" id="expenses-modal-search-input" oninput="filterExpensesModalList()"
+                   onkeydown="if(event.key==='Enter'){this.blur();}"
+                   enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
+                   placeholder="ស្វែងរកមុខចំណាយ, ប្រភព, កាលបរិច្ឆេទ..." 
+                   class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium [&::-webkit-search-cancel-button]:hidden">
             <button type="button" id="expenses-modal-clear-search" onclick="clearExpensesModalSearch()" 
-                    class="hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] shrink-0 active:scale-95 transition" title="សម្អាត">
+                    class="ios-search-clear-btn hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] shrink-0 active:scale-95 transition" title="សម្អាត">
               ✕
             </button>
           </div>
           <button type="button" onclick="toggleExpensesSearch()" 
-                  class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 shadow-xl transition-all" title="បិទ (Close)">
-            <i data-lucide="x" class="w-4 h-4"></i>
+                  class="ios-search-close-btn w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 transition-all" title="បិទ (Close)">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
           </button>
         </div>
       </div>
 
       <!-- Backdrop Blur Overlay for Expenses Filter Dropdowns -->
-      <div id="expenses-dropdown-backdrop" onclick="closeAllExpensesDropdowns()" class="hidden absolute inset-0 z-30 bg-black/60 backdrop-blur-sm transition-opacity duration-200"></div>
+      <div id="expenses-dropdown-backdrop" onclick="closeAllExpensesDropdowns()" class="hidden absolute inset-0 z-30 bg-black/30 backdrop-blur-[3px] transition-opacity duration-200"></div>
 
-      <!-- Date Filter Bar (Pills matching Image 3 with relative z-40) -->
+      <!-- Date Filter Bar (Unified Standard matching Home Page) -->
       <div id="expenses-modal-date-filter-bar" class="relative z-40 px-3 py-2 border-b border-white/10 bg-[#050B14] shrink-0">
-        <div class="flex items-center gap-1 bg-black/40 p-1 rounded-2xl border border-white/5 w-full relative">
+        <div class="date-filter-pills-track flex items-center gap-1 bg-[#050B14] p-1 rounded-2xl border border-white/5 w-full relative">
           
-          <!-- 1. Day Popover Pill (ថ្ងៃ ⌄) -> Opens Mini Calendar -->
-          <div class="relative flex-1">
+          <!-- 1. Day Popover Pill (ថ្ងៃទី ⌄) -> Opens Mini Calendar -->
+          <div class="relative flex-1 min-w-0">
             <button onclick="toggleExpensesDayDropdown(event)" id="expenses-filter-btn-day" 
-                    class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn accent-solid-btn shadow-md flex items-center justify-center gap-1">
-              <span id="expenses-day-pill-label">ថ្ងៃទី</span>
-              <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                    class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn accent-solid-btn shadow-md flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="expenses-day-pill-label" class="truncate">ថ្ងៃទី</span>
+              <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
             </button>
 
             <!-- Mini Calendar Dropdown Popover -->
             <div id="expenses-day-dropdown-menu" 
-                 class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans ring-1 ring-white/10 animate-fade-in">
+                 class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
             </div>
           </div>
 
           <!-- 2. Month Popover Pill (ខែ ⌄) -->
-          <div class="relative flex-1">
+          <div class="relative flex-1 min-w-0">
             <button onclick="toggleExpensesMonthDropdown(event)" id="expenses-filter-btn-month" 
-                    class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1">
-              <span id="expenses-month-pill-label">ខែ</span>
-              <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                    class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="expenses-month-pill-label" class="truncate">ខែ</span>
+              <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
             </button>
 
             <!-- Month Dropdown Menu -->
             <div id="expenses-month-dropdown-menu" 
-                 class="hidden absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-2 w-48 bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans ring-1 ring-white/10 animate-fade-in">
+                 class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3 z-50 font-sans animate-fade-in">
             </div>
           </div>
 
           <!-- 3. Year Popover Pill (ឆ្នាំ ⌄) -->
-          <div class="relative flex-1">
+          <div class="relative flex-1 min-w-0">
             <button onclick="toggleExpensesYearDropdown(event)" id="expenses-filter-btn-year" 
-                    class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1">
-              <span id="expenses-year-pill-label">ឆ្នាំ</span>
-              <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                    class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="expenses-year-pill-label" class="truncate">ឆ្នាំ</span>
+              <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
             </button>
 
             <!-- Year Dropdown Menu -->
             <div id="expenses-year-dropdown-menu" 
-                 class="hidden absolute top-full right-0 mt-2 w-36 bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans ring-1 ring-white/10 animate-fade-in">
+                 class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-36 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans animate-fade-in">
             </div>
           </div>
 
           <!-- 4. All Expenses / Reset Button (ទាំងអស់) -->
           <button onclick="setExpensesPeriodFilter('all', null, event)" id="expenses-filter-btn-all" 
-                  class="flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-0.5">
-            <span>ទាំងអស់</span>
-            <i data-lucide="layers" class="w-3 h-3 opacity-80"></i>
+                  class="flex-1 py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1 whitespace-nowrap">
+            <span class="truncate">ទាំងអស់</span>
+            <i data-lucide="layers" class="w-3 h-3 opacity-80 shrink-0"></i>
           </button>
         </div>
       </div>
@@ -6287,37 +6660,37 @@
 
               <button type="button" id="btn-thai-cod-dropdown" onclick="toggleThaiCodPhaseDropdown(event)" 
                       class="w-full h-9 px-3 rounded-xl text-xs font-bold transition active:scale-95 bg-white/5 text-slate-200 hover:text-white border border-white/10 flex items-center justify-center gap-1.5 shadow-sm relative z-50">
-                <span id="label-thai-cod-active-phase" class="truncate">🟡 ជើងទី ១ (1st)</span>
+                <span id="label-thai-cod-active-phase" class="truncate">ជើងទី ១ (1st)</span>
                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200" id="icon-thai-cod-dropdown-arrow"></i>
               </button>
 
-              <!-- Dropdown Menu (Strictly bounded to button width with left-0 right-0) -->
+              <!-- Dropdown Menu (Unified Surface & Checkmark Standard) -->
               <div id="menu-thai-cod-phase" 
-                   class="hidden dropdown-popover absolute left-0 right-0 top-full mt-1.5 w-full bg-[#0B1528]/98 backdrop-blur-2xl border border-white/15 shadow-2xl rounded-2xl p-1 z-50 font-sans animate-fade-in select-none">
+                   class="hidden dropdown-popover absolute left-0 right-0 top-full mt-1.5 w-full bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 shadow-2xl rounded-2xl p-1.5 z-50 font-sans animate-fade-in select-none">
                 <div class="space-y-0.5">
                   <button type="button" id="btn-thai-cod-item-1st" onclick="selectThaiCodPhase('1st')" 
-                          class="w-full px-2.5 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between transition active:scale-[0.98] text-slate-200 hover:bg-white/10 hover:text-white whitespace-nowrap">
-                    <span class="flex items-center gap-1.5 min-w-0">
-                      <span>🟡</span>
+                          class="w-full px-2.5 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between transition active:scale-[0.98] text-slate-200 border border-transparent hover:bg-white/10 hover:text-white whitespace-nowrap">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
                       <span class="truncate">ជើងទី ១ (1st)</span>
                     </span>
-                    <span id="check-thai-cod-1st" class="text-amber-400 font-bold ml-1 shrink-0 hidden">✓</span>
+                    <span id="check-thai-cod-1st" class="text-orange-400 ml-1 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                   </button>
                   <button type="button" id="btn-thai-cod-item-2nd" onclick="selectThaiCodPhase('2nd')" 
-                          class="w-full px-2.5 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between transition active:scale-[0.98] text-slate-200 hover:bg-white/10 hover:text-white whitespace-nowrap">
-                    <span class="flex items-center gap-1.5 min-w-0">
-                      <span>🟠</span>
+                          class="w-full px-2.5 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between transition active:scale-[0.98] text-slate-200 border border-transparent hover:bg-white/10 hover:text-white whitespace-nowrap">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <span class="w-2 h-2 rounded-full bg-orange-400 shrink-0"></span>
                       <span class="truncate">ជើងទី ២ (2nd)</span>
                     </span>
-                    <span id="check-thai-cod-2nd" class="text-orange-400 font-bold ml-1 shrink-0 hidden">✓</span>
+                    <span id="check-thai-cod-2nd" class="text-orange-400 ml-1 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                   </button>
                   <button type="button" id="btn-thai-cod-item-3rd" onclick="selectThaiCodPhase('3rd')" 
-                          class="w-full px-2.5 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between transition active:scale-[0.98] text-slate-200 hover:bg-white/10 hover:text-white whitespace-nowrap">
-                    <span class="flex items-center gap-1.5 min-w-0">
-                      <span>🔵</span>
+                          class="w-full px-2.5 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between transition active:scale-[0.98] text-slate-200 border border-transparent hover:bg-white/10 hover:text-white whitespace-nowrap">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
                       <span class="truncate">ជើងទី ៣ (3rd)</span>
                     </span>
-                    <span id="check-thai-cod-3rd" class="text-blue-400 font-bold ml-1 shrink-0 hidden">✓</span>
+                    <span id="check-thai-cod-3rd" class="text-orange-400 ml-1 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                   </button>
                 </div>
               </div>
@@ -6715,9 +7088,9 @@
   <!-- PROFILE DASHBOARD DRAWER (82% Width - Facebook Style)   -->
   <!-- ======================================================== -->
   <div id="profile-drawer-modal" class="fixed inset-0 z-50 hidden overflow-hidden">
-    <!-- Blurred Backdrop on the Right (Leaves 18% Right Area Blurred) -->
+    <!-- Blurred Backdrop on the Right (Leaves 16% Right Area Softly Blurred) -->
     <div onclick="closeProfileDrawer()" 
-         class="absolute inset-0 bg-black/40 backdrop-blur-md transition-opacity duration-300"></div>
+         class="absolute inset-0 bg-black/40 transition-opacity duration-300"></div>
 
     <!-- Drawer Panel (Covers ~82% of screen width from left, full height) -->
     <div id="profile-drawer-panel" 
@@ -6793,9 +7166,9 @@
   <div id="all-customers-modal" class="fixed inset-0 z-50 bg-[#070D18] hidden flex flex-col overflow-hidden font-kantumruy">
     <div class="w-full max-w-md mx-auto flex flex-col h-full overflow-hidden">
       <!-- Top Bar -->
-      <div id="all-customers-top-header-container" onclick="handleHeaderScrollToTop(event, 'all-customers-list')" class="modal-header-safe relative z-30 p-3 border-b border-white/10 bg-[#0B1528] shrink-0 space-y-2 shadow-md shadow-black/20 cursor-pointer transition-all duration-200">
+      <div id="all-customers-top-header-container" onclick="handleHeaderScrollToTop(event, 'all-customers-list')" class="modal-header-safe relative z-30 p-3 border-b border-white/10 bg-[#0B1528]/95 backdrop-blur-xl shrink-0 space-y-2 cursor-pointer transition-all duration-200">
         <!-- Morphing Header: Default Bar vs Search Expanded Bar -->
-        <div id="all-customers-header-bar" class="flex items-center justify-between gap-2">
+        <div id="all-customers-header-bar" class="flex items-center justify-between gap-2.5">
           <!-- Minimalist Back Button (32x32) -->
           <button id="all-customers-back-btn" onclick="closeAllCustomersModal()" 
                   class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition"
@@ -6803,15 +7176,19 @@
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           
-          <!-- Normal Header Content (Title + Search Icon + Sort Trigger) -->
+          <!-- Normal Header Content (Icon + Title/Subtitle + Search Icon + Sort Trigger) -->
           <div id="all-customers-normal-nav" class="flex items-center justify-between gap-2 flex-1 min-w-0 transition-all duration-200">
-            <!-- Title with Count merged in single line -->
-            <div class="min-w-0 flex-1 truncate">
-              <h3 id="all-customers-title-heading" class="font-bold text-xs sm:text-sm text-white truncate flex items-center gap-1.5 leading-normal">
-                <span>បញ្ជីអតិថិជន</span>
-                <span class="inline-flex items-center px-2 pt-0.5 pb-1 rounded-lg bg-blue-500/20 text-blue-300 text-[10.5px] font-medium leading-normal border border-blue-500/30">Sheet ផ្ទាល់ខ្លួន</span>
-                <span id="all-customers-count-text" class="text-blue-400 font-mono text-[11px] font-semibold">(0 នាក់)</span>
-              </h3>
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center shrink-0">
+                <i data-lucide="users" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1 truncate">
+                <h3 id="all-customers-title-heading" class="font-bold text-sm text-white truncate flex items-center gap-1.5 leading-tight">
+                  <span class="truncate">បញ្ជីអតិថិជន</span>
+                  <span class="cust-plain-scope text-xs font-semibold text-blue-400 shrink-0">(Sheet ផ្ទាល់ខ្លួន)</span>
+                </h3>
+                <p class="text-[11px] text-slate-400 leading-tight truncate mt-0.5">ឈ្មោះ លេខទូរស័ព្ទ & ប្រវត្តិទិញ • <span id="all-customers-count-text" class="font-mono text-blue-400 font-semibold">0 នាក់</span></p>
+              </div>
             </div>
 
             <!-- Action Buttons Group (Search Button + Sort Dropdown Trigger) -->
@@ -6820,7 +7197,7 @@
               <button id="btn-cust-search-toggle" onclick="toggleCustomersSearch()" 
                       class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center transition shadow-sm shrink-0"
                       title="ស្វែងរកអតិថិជន">
-                <i data-lucide="search" class="w-3.5 h-3.5 text-orange-400"></i>
+                <i data-lucide="search" class="w-4 h-4 text-orange-400"></i>
               </button>
 
               <!-- Sort Option Dropdown Trigger (3 lines / Menu icon) -->
@@ -6828,12 +7205,12 @@
                 <button id="btn-cust-sort-trigger" onclick="toggleCustomersSortMenu(event)" 
                         class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center transition shadow-sm shrink-0"
                         title="ជម្រើស និងការតម្រៀប">
-                  <i data-lucide="menu" class="w-3.5 h-3.5 text-orange-400"></i>
+                  <i data-lucide="menu" class="w-4 h-4 text-orange-400"></i>
                 </button>
                 
-                <!-- Dropdown Menu (Newest -> Oldest [Default], Top Buyer, Name + Scope Master Data) -->
+                <!-- Dropdown Menu (Unified Surface & Checkmark Standard) -->
                 <div id="cust-sort-dropdown-menu" 
-                     class="hidden absolute right-0 top-full mt-1.5 w-52 bg-[#0D1829] backdrop-blur-2xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-[100] divide-y divide-white/10 animate-fade-in select-none">
+                     class="hidden absolute right-0 top-full mt-1.5 w-52 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-[100] divide-y divide-white/10 animate-fade-in select-none">
                   <div class="space-y-0.5 pb-1">
                     <button onclick="setAllCustomersSort('latest'); toggleCustomersSortMenu();" 
                             class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
@@ -6841,7 +7218,7 @@
                         <i data-lucide="clock" class="w-3.5 h-3.5 text-orange-400"></i>
                         <span>ថ្មីបំផុត (31 ➔ 01)</span>
                       </span>
-                      <span id="cust-check-latest" class="text-orange-400 text-xs font-bold">✓</span>
+                      <span id="cust-check-latest" class="text-orange-400 shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                     <button onclick="setAllCustomersSort('top'); toggleCustomersSortMenu();" 
                             class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
@@ -6849,7 +7226,7 @@
                         <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-400"></i>
                         <span>ទិញច្រើនបំផុត</span>
                       </span>
-                      <span id="cust-check-top" class="text-emerald-400 text-xs font-bold hidden">✓</span>
+                      <span id="cust-check-top" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                     <button onclick="setAllCustomersSort('name'); toggleCustomersSortMenu();" 
                             class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
@@ -6857,7 +7234,7 @@
                         <i data-lucide="arrow-down-a-z" class="w-3.5 h-3.5 text-sky-400"></i>
                         <span>ឈ្មោះ (ក ➔ អ)</span>
                       </span>
-                      <span id="cust-check-name" class="text-sky-400 text-xs font-bold hidden">✓</span>
+                      <span id="cust-check-name" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                   </div>
 
@@ -6875,7 +7252,7 @@
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-400 group-hover:scale-110 transition"></i>
                         <span class="font-medium text-slate-200">Sheet ផ្ទាល់ខ្លួន</span>
                       </span>
-                      <span id="cust-check-scope-personal" class="text-blue-400 text-xs font-bold">✓</span>
+                      <span id="cust-check-scope-personal" class="text-orange-400 shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
 
                     <!-- Master Data Option (Auto-verified without code prompt) -->
@@ -6885,7 +7262,7 @@
                         <i data-lucide="database" class="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition"></i>
                         <span class="font-bold text-amber-300">អតិថិជនទាំងអស់</span>
                       </span>
-                      <span id="cust-check-scope-all" class="text-amber-400 text-xs font-bold hidden">✓</span>
+                      <span id="cust-check-scope-all" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                     </button>
                   </div>
                 </div>
@@ -6893,28 +7270,30 @@
             </div>
           </div>
 
-          <!-- Full-Width Search Bar matching Profile Settings Search in Profile Drawer -->
-          <div id="all-customers-search-bar" class="hidden w-full flex items-center gap-3 min-w-0 animate-fade-in py-0.5">
-            <div class="flex-1 min-w-0 flex items-center gap-2.5 px-4 h-10 rounded-full bg-white/10 border border-white/15 text-white shadow-xl focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
+          <!-- Unified In-Header Capsule Search Bar (Zero height jump, crisp Dark & Light Mode) -->
+          <div id="all-customers-search-bar" class="hidden w-full flex items-center gap-2.5 min-w-0 animate-fade-in">
+            <div class="flex-1 min-w-0 flex items-center gap-2 px-3.5 h-[34px] rounded-full bg-white/10 border border-white/15 text-white focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
               <svg class="w-4 h-4 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="8"></circle>
                 <path d="m21 21-4.3-4.3"></path>
               </svg>
-              <input type="text" id="all-customers-search-input" 
+              <input type="search" id="all-customers-search-input" 
                      oninput="onCustomerSearchInput()"
+                     onkeydown="if(event.key==='Enter'){this.blur();}"
+                     enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
                      placeholder="ស្វែងរកឈ្មោះ, ទូរសព្ទ..." 
-                     class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium">
+                     class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium [&::-webkit-search-cancel-button]:hidden">
               <button type="button" id="all-customers-clear-btn" onclick="clearCustomerSearchInput()" 
                       title="សម្អាត"
-                      class="hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-xs shrink-0 active:scale-95 transition">
+                      class="ios-search-clear-btn hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] shrink-0 active:scale-95 transition">
                 ✕
               </button>
             </div>
-            <!-- Independent Circular ✕ Button matching Profile Settings Search (w-10 h-10) -->
+            <!-- Unified Circular ✕ Button (w-8 h-8 matching modal header) -->
             <button type="button" onclick="clearAndHideCustomerSearch()" 
-                    class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 shadow-xl transition-all"
+                    class="ios-search-close-btn w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 transition-all"
                     title="បិទ (Close)">
-              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 6 6 18"></path>
                 <path d="m6 6 12 12"></path>
               </svg>
@@ -7111,7 +7490,12 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="text-[10px] text-slate-400 block mb-1">🚚 សេវាដឹក (Delivery)</label>
-              <select id="edit-order-delivery" class="w-full bg-[#0D1829] border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500">
+              <button type="button" id="edit-order-delivery-btn" onclick="toggleUnifiedSelectDropdown('edit-order-delivery', 'edit-order-delivery-btn', event)"
+                      class="sd-unified-trigger w-full h-9 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white flex items-center justify-between gap-1.5 text-left transition">
+                <span id="edit-order-delivery-label" class="truncate">VET (COD)</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"></i>
+              </button>
+              <select id="edit-order-delivery" class="hidden">
                 <option value="VET Express">VET Express</option>
                 <option value="VET (COD)">VET (COD)</option>
                 <option value="J&T Cambodia">J&T Cambodia</option>
@@ -7124,7 +7508,12 @@
             </div>
             <div>
               <label class="text-[10px] text-slate-400 block mb-1">🟡 ស្ថានភាព COD Status</label>
-              <select id="edit-order-cod-status" class="w-full bg-[#0D1829] border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500">
+              <button type="button" id="edit-order-cod-status-btn" onclick="toggleUnifiedSelectDropdown('edit-order-cod-status', 'edit-order-cod-status-btn', event)"
+                      class="sd-unified-trigger w-full h-9 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white flex items-center justify-between gap-1.5 text-left transition">
+                <span id="edit-order-cod-status-label" class="truncate">បានដាក់ការកុម្ម៉ង់</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"></i>
+              </button>
+              <select id="edit-order-cod-status" class="hidden">
                 <option value="បានដាក់ការកុម្ម៉ង់">បានដាក់ការកុម្ម៉ង់</option>
                 <option value="បានរៀបចំ">បានរៀបចំ</option>
                 <option value="ដល់អតិថិជន 1st">ដល់អតិថិជន 1st</option>
@@ -7162,7 +7551,7 @@
   <!-- ======================================================== -->
   <div id="executive-hierarchy-modal" class="fixed inset-0 z-[75] bg-[#070D18] hidden flex flex-col overflow-hidden font-kantumruy">
     <!-- Backdrop Blur Overlay for Exec Filter Dropdowns -->
-    <div id="exec-dropdown-backdrop" onclick="closeAllExecDropdowns()" class="hidden absolute inset-0 z-30 bg-black/60 backdrop-blur-sm transition-opacity duration-200"></div>
+    <div id="exec-dropdown-backdrop" onclick="closeAllExecDropdowns()" class="hidden absolute inset-0 z-30 bg-black/30 backdrop-blur-[3px] transition-opacity duration-200"></div>
 
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden relative">
       <!-- Top Sticky Bar -->
@@ -7226,28 +7615,34 @@
   <!-- ======================================================== -->
   <div id="team-members-modal" class="fixed inset-0 z-[70] bg-[#070D18] hidden flex flex-col overflow-hidden font-kantumruy">
     <!-- Backdrop Blur Overlay for Team Filter Dropdowns -->
-    <div id="team-dropdown-backdrop" onclick="closeAllTeamDropdowns()" class="hidden absolute inset-0 z-30 bg-black/60 backdrop-blur-sm transition-opacity duration-200"></div>
+    <div id="team-dropdown-backdrop" onclick="closeAllTeamDropdowns()" class="hidden absolute inset-0 z-30 bg-black/30 backdrop-blur-[3px] transition-opacity duration-200"></div>
 
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden relative">
       <!-- Top Bar -->
       <div id="team-members-header" onclick="handleHeaderScrollToTop(event, 'team-members-list')" 
-           class="relative z-30 px-3 pt-3 pb-2.5 border-b border-white/10 bg-[#0B1528]/95 backdrop-blur-xl shrink-0 space-y-2 cursor-pointer select-none">
+           class="modal-header-safe relative z-30 p-3 border-b border-white/10 bg-[#0B1528]/95 backdrop-blur-xl shrink-0 space-y-2 cursor-pointer select-none">
         <!-- Morphing Header: Default Bar vs Search Expanded Bar -->
-        <div id="team-members-header-bar" class="flex items-center justify-between gap-2">
+        <div id="team-members-header-bar" class="flex items-center justify-between gap-2.5">
           <!-- Minimalist Back Button (32x32) -->
-          <button onclick="closeTeamMembersModal()" 
+          <button id="team-members-back-btn" onclick="closeTeamMembersModal()" 
                   class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition"
                   title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
           
-          <!-- Normal Nav Content (Title + Count + Search Toggle) -->
+          <!-- Normal Nav Content (Icon + Title/Subtitle + Count + Search Toggle) -->
           <div id="team-members-normal-nav" class="flex items-center justify-between gap-2 flex-1 min-w-0 transition-all duration-200">
-            <div class="min-w-0 flex-1 truncate">
-              <h3 id="team-members-title-heading" class="font-bold text-xs sm:text-sm text-white truncate leading-tight flex items-center gap-1.5">
-                <span>បញ្ជីសមាជិកក្រុម</span>
-                <span id="team-members-count-badge" class="text-orange-400 font-mono text-[11px] font-semibold">(44 នាក់)</span>
-              </h3>
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center shrink-0">
+                <i data-lucide="contact-round" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1 truncate">
+                <h3 id="team-members-title-heading" class="font-bold text-sm text-white truncate leading-tight flex items-center gap-1.5">
+                  <span>សមាជិកក្រុម</span>
+                  <span id="team-members-count-badge" class="text-orange-400 font-mono text-[11px] font-semibold">(44 នាក់)</span>
+                </h3>
+                <p class="text-[11px] text-slate-400 leading-tight truncate mt-0.5">រចនាសម្ព័ន្ធ និងតួនាទីសមាជិក</p>
+              </div>
             </div>
 
             <!-- Action Buttons Group (Search Button) -->
@@ -7255,82 +7650,90 @@
               <button id="btn-team-search-toggle" onclick="toggleTeamMembersSearch()" 
                       class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center transition shadow-sm shrink-0"
                       title="ស្វែងរកសមាជិក">
-                <i data-lucide="search" class="w-3.5 h-3.5 text-orange-400"></i>
+                <i data-lucide="search" class="w-4 h-4 text-orange-400"></i>
               </button>
             </div>
           </div>
 
-          <!-- Floating iOS Capsule Search Bar -->
-          <div id="team-members-search-bar" class="hidden flex items-center gap-2 flex-1 min-w-0">
-            <div class="flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-white shadow-lg focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
-              <input type="text" id="team-members-search-input" 
-                     oninput="renderTeamMembersList()"
+          <!-- Unified In-Header Capsule Search Bar (Zero height jump, crisp Dark & Light Mode) -->
+          <div id="team-members-search-bar" class="hidden w-full flex items-center gap-2.5 min-w-0 animate-fade-in">
+            <div class="flex-1 min-w-0 flex items-center gap-2 px-3.5 h-[34px] rounded-full bg-white/10 border border-white/15 text-white focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
+              <svg class="w-4 h-4 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <input type="search" id="team-members-search-input" 
+                     oninput="onTeamMembersSearchInput()"
+                     onkeydown="if(event.key==='Enter'){this.blur();}"
+                     enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
                      placeholder="ស្វែងរកឈ្មោះសមាជិក (ខ្មែរ / English)..." 
-                     class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium">
-              <button onclick="clearTeamMembersSearch()" 
+                     class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium [&::-webkit-search-cancel-button]:hidden">
+              <button type="button" id="team-members-clear-btn" onclick="clearTeamMembersSearch()" 
                       title="សម្អាត"
-                      class="text-slate-400 hover:text-white w-4 h-4 rounded-full bg-white/10 flex items-center justify-center text-[10px] transition shrink-0">✕</button>
+                      class="ios-search-clear-btn hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] transition shrink-0 active:scale-95">✕</button>
             </div>
-            <button onclick="toggleTeamMembersSearch()" 
-                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 shadow-md transition-all"
+            <button type="button" onclick="toggleTeamMembersSearch()" 
+                    class="ios-search-close-btn w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 transition-all"
                     title="បិទ (Close)">
-              <i data-lucide="x" class="w-4 h-4"></i>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
             </button>
           </div>
         </div>
 
-        <!-- Date Filter Bar (Interactive iOS Pills matching Home Page) -->
+        <!-- Date Filter Bar (Unified Standard matching Home Page) -->
         <div id="team-modal-date-filter-bar" class="relative z-40">
-          <div class="flex items-center gap-1 bg-black/40 p-1 rounded-2xl border border-white/5 w-full relative">
+          <div class="date-filter-pills-track flex items-center gap-1 bg-[#050B14] p-1 rounded-2xl border border-white/5 w-full relative">
             
-            <!-- 1. Day Popover Pill (ថ្ងៃ ⌄) -> Opens Mini Calendar -->
-            <div class="relative flex-1">
+            <!-- 1. Day Popover Pill (ថ្ងៃទី ⌄) -> Opens Mini Calendar -->
+            <div class="relative flex-1 min-w-0">
               <button onclick="toggleTeamDayDropdown(event)" id="team-filter-btn-day" 
-                      class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn accent-solid-btn shadow-md flex items-center justify-center gap-1">
-                <span id="team-day-pill-label">ថ្ងៃទី</span>
-                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                      class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn accent-solid-btn shadow-md flex items-center justify-center gap-1 whitespace-nowrap">
+                <span id="team-day-pill-label" class="truncate">ថ្ងៃទី</span>
+                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
               </button>
 
               <!-- Mini Calendar Dropdown Popover -->
               <div id="team-day-dropdown-menu" 
-                   class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans ring-1 ring-white/10 animate-fade-in">
+                   class="hidden absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
               </div>
             </div>
 
             <!-- 2. Month Popover Pill (ខែ ⌄) -->
-            <div class="relative flex-1">
+            <div class="relative flex-1 min-w-0">
               <button onclick="toggleTeamMonthDropdown(event)" id="team-filter-btn-month" 
-                      class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1">
-                <span id="team-month-pill-label">ខែ</span>
-                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                      class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1 whitespace-nowrap">
+                <span id="team-month-pill-label" class="truncate">ខែ</span>
+                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
               </button>
 
               <!-- Month Dropdown Menu -->
               <div id="team-month-dropdown-menu" 
-                   class="hidden absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-2 w-48 bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans ring-1 ring-white/10 animate-fade-in">
+                   class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3 z-50 font-sans animate-fade-in">
               </div>
             </div>
 
             <!-- 3. Year Popover Pill (ឆ្នាំ ⌄) -->
-            <div class="relative flex-1">
+            <div class="relative flex-1 min-w-0">
               <button onclick="toggleTeamYearDropdown(event)" id="team-filter-btn-year" 
-                      class="w-full py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1">
-                <span id="team-year-pill-label">ឆ្នាំ</span>
-                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+                      class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1 whitespace-nowrap">
+                <span id="team-year-pill-label" class="truncate">ឆ្នាំ</span>
+                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
               </button>
 
               <!-- Year Dropdown Menu -->
               <div id="team-year-dropdown-menu" 
-                   class="hidden absolute top-full right-0 mt-2 w-36 bg-[#0C1425]/98 backdrop-blur-3xl border border-white/20 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans ring-1 ring-white/10 animate-fade-in">
+                   class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-36 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 font-sans animate-fade-in">
               </div>
             </div>
 
             <!-- 4. All Period Button (ទាំងអស់) -->
             <button onclick="setTeamPeriodFilter('all', null, event)" id="team-filter-btn-all" 
-                    class="flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-0.5">
-              <span>ទាំងអស់</span>
-              <i data-lucide="layers" class="w-3 h-3 opacity-80"></i>
+                    class="flex-1 py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn text-slate-400 hover:text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span class="truncate">ទាំងអស់</span>
+              <i data-lucide="layers" class="w-3 h-3 opacity-80 shrink-0"></i>
             </button>
           </div>
         </div>
@@ -7362,29 +7765,30 @@
     <div class="w-full max-w-lg lg:max-w-xl mx-auto flex flex-col h-full overflow-hidden">
       <!-- Top Bar -->
       <div onclick="handleHeaderScrollToTop(event, 'attendance-modal-body')" 
-           class="relative z-30 px-3 pt-3 pb-2.5 border-b border-white/10 bg-[#0B1528]/95 backdrop-blur-2xl shrink-0 flex items-center justify-between gap-2 cursor-pointer select-none transition">
+           class="modal-header-safe relative z-30 p-3 border-b border-white/10 bg-[#0B1528]/95 backdrop-blur-xl shrink-0 flex items-center justify-between gap-2 cursor-pointer select-none transition">
         <div class="flex items-center gap-2.5 min-w-0">
           <button onclick="closeAttendanceModal()" 
                   class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition"
                   title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
-          <div class="min-w-0">
-            <h3 class="font-bold text-xs sm:text-sm text-white leading-tight">
-              <span>កត់ត្រាវត្តមាន</span>
-            </h3>
-            <p class="text-[10px] text-slate-400">Bostar HR & Operations System</p>
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+            <i data-lucide="fingerprint" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0 truncate">
+            <h3 class="font-bold text-sm text-white leading-tight truncate">កត់ត្រាវត្តមាន</h3>
+            <p class="text-[11px] text-slate-400 leading-tight truncate mt-0.5">Bostar HR & Operations System</p>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="checkAttendanceAdminAccess('manager')" title="Manager & Admin Portal (PIN Protected)"
                   class="h-8 px-2.5 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 hover:from-orange-500/30 hover:to-amber-500/30 active:scale-95 border border-orange-500/30 text-amber-300 text-[11px] font-bold flex items-center gap-1.5 transition">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-orange-400"></i>
             <span>Manager 🔒</span>
           </button>
           <button onclick="checkAttendanceAdminAccess('reset')" title="កំណត់ឡើងវិញសម្រាប់ថ្ងៃនេះ (Admin PIN)"
-                  class="h-8 px-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-300 text-[11px] flex items-center gap-1 transition">
-            <i data-lucide="rotate-ccw" class="w-3 h-3 text-orange-400"></i>
+                  class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-300 flex items-center justify-center transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4 text-orange-400"></i>
           </button>
         </div>
       </div>
@@ -7393,6 +7797,78 @@
       <div id="attendance-modal-body" class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-2.5 pb-28" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;">
         <!-- Injected dynamically by renderAttendanceContent() -->
       </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- DOCUMENTS & STUDY DIGITAL LIBRARY MODAL (FULL-SCREEN)    -->
+  <!-- ======================================================== -->
+  <div id="learning-modal" class="fixed inset-0 z-[70] bg-[#070D18] hidden flex flex-col overflow-hidden font-kantumruy transition-all duration-300 ease-out">
+    <div class="w-full max-w-lg lg:max-w-xl mx-auto flex flex-col h-full overflow-hidden">
+      <!-- Top Bar (100% Full-Screen Fixed Modal Standard — Zero iOS Safari Top Scroll-Pocket Blur) -->
+      <div id="learning-modal-header" onclick="handleHeaderScrollToTop(event, 'learning-modal-body')" 
+           class="modal-header-safe relative z-30 p-3 bg-[#0B1528] shrink-0 flex items-center justify-between gap-2 cursor-pointer select-none transition">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="event.stopPropagation(); closeLearningModal();" 
+                  class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition"
+                  title="ត្រឡប់">
+            <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
+          </button>
+          <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+            <i data-lucide="book-open" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div class="min-w-0 truncate">
+            <h3 class="font-bold text-sm text-white leading-tight truncate">ឯកសារ និងមេរៀន</h3>
+            <p class="text-[11px] text-slate-400 leading-tight truncate mt-0.5">បណ្ណាល័យចំណេះដឹង & វគ្គបណ្តុះបណ្តាល</p>
+          </div>
+        </div>
+        <button type="button" onclick="event.stopPropagation(); openSearchBar();" 
+                class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-orange-400 flex items-center justify-center shrink-0 transition"
+                title="ស្វែងរកក្នុងបណ្ណាល័យ">
+          <i data-lucide="search" class="w-4 h-4 text-orange-400"></i>
+        </button>
+      </div>
+
+      <!-- v68.80: Fixed Sub-Tab Bar slot (outside scroll area → fused to Title Bar, zero gap while scrolling) -->
+      <div id="learning-modal-tabs-slot" class="shrink-0 relative z-20"></div>
+
+      <!-- Scrollable Library Body -->
+      <div id="learning-modal-body" class="flex-1 overflow-y-auto no-scrollbar p-0 pb-10" style="-webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;">
+        <!-- Injected dynamically via getLearningViewHTML() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- iOS Fullscreen Heavy Blur Floating Search Modal (z-[95]) -->
+  <!-- ======================================================== -->
+  <div id="global-search-modal" class="fixed inset-0 z-[95] bg-[#070D18]/90 backdrop-blur-3xl hidden flex flex-col p-4 pt-6 transition-all duration-300">
+    <div onclick="handleHeaderScrollToTop(event, 'search-results-container')" class="w-full max-w-md mx-auto flex items-center gap-2.5 mb-4 shrink-0 cursor-pointer modal-header-safe">
+      <div class="flex-1 min-w-0 flex items-center gap-2.5 px-4 h-10 rounded-full bg-white/10 border border-white/15 text-white focus-within:border-orange-500/60 focus-within:bg-white/15 transition-all">
+        <svg class="w-4 h-4 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="search" id="global-search-input" 
+               oninput="handleGlobalSearch(this.value)"
+               onkeydown="if(event.key==='Enter'){this.blur();}"
+               enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
+               placeholder="ស្វែងរកអតិថិជន, Order, ចំណាយ..." 
+               class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none min-w-0 font-medium [&::-webkit-search-cancel-button]:hidden">
+        <button type="button" id="global-search-clear-btn" onclick="clearGlobalSearchInput()"
+                title="សម្អាត"
+                class="ios-search-clear-btn hidden w-5 h-5 rounded-full bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] shrink-0 active:scale-95 transition">✕</button>
+      </div>
+      <button type="button" onclick="closeSearchBar()" 
+              class="ios-search-close-btn w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 border border-white/15 transition-all"
+              title="បិទ (Close)">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div id="search-results-container" class="w-full max-w-md mx-auto flex-1 overflow-y-auto no-scrollbar space-y-2 pb-16">
     </div>
   </div>
 
@@ -7636,31 +8112,46 @@
           <input type="hidden" id="att-leave-duration-type" value="full_day">
         </div>
 
-        <!-- Date Range Pickers -->
+        <!-- Date Range Pickers (Unified Khmer Calendar Standard) -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
             <label class="block text-[11px] font-bold text-slate-300">ចាប់ពីថ្ងៃ (Start Date) ៖</label>
-            <input type="date" id="att-leave-start-date" 
-                   class="w-full text-xs font-mono bg-black/40 border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-blue-500">
+            <button type="button" id="att-leave-start-date-btn" onclick="toggleUnifiedDateDropdown('att-leave-start-date', 'att-leave-start-date-btn', event)"
+                    class="sd-unified-trigger w-full h-10 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold font-mono text-white flex items-center justify-between gap-1.5 transition">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+                <span id="att-leave-start-date-label" class="truncate">—</span>
+              </span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"></i>
+            </button>
+            <input type="hidden" id="att-leave-start-date" onchange="if(document.getElementById('att-leave-duration-type')?.value!=='multi_days'){const e=document.getElementById('att-leave-end-date');if(e){e.value=this.value;syncUnifiedDateLabel('att-leave-end-date');}}">
           </div>
           <div class="space-y-1" id="att-leave-end-date-wrapper">
             <label class="block text-[11px] font-bold text-slate-300">រហូតដល់ថ្ងៃ (End Date) ៖</label>
-            <input type="date" id="att-leave-end-date" 
-                   class="w-full text-xs font-mono bg-black/40 border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-blue-500">
+            <button type="button" id="att-leave-end-date-btn" onclick="toggleUnifiedDateDropdown('att-leave-end-date', 'att-leave-end-date-btn', event)"
+                    class="sd-unified-trigger w-full h-10 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold font-mono text-white flex items-center justify-between gap-1.5 transition">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+                <span id="att-leave-end-date-label" class="truncate">—</span>
+              </span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"></i>
+            </button>
+            <input type="hidden" id="att-leave-end-date">
           </div>
         </div>
 
-        <!-- Respective Manager/Leader Dropdown (Pure Khmer Only) -->
+        <!-- Respective Manager/Leader Dropdown (Unified Custom Popover Standard) -->
         <div class="space-y-1.5">
           <label class="block text-xs font-bold text-slate-300">ជ្រើសរើស Manager / Leader ទទួលបន្ទុកអនុម័ត (ក្រុម Bostar) ៖</label>
           <div class="relative">
-            <select id="att-leave-leader-select" 
-                    class="w-full text-xs bg-black/40 border border-blue-500/40 rounded-xl p-3 pr-8 text-white focus:outline-none focus:border-blue-400 appearance-none font-kantumruy">
+            <button type="button" id="att-leave-leader-select-btn" onclick="toggleUnifiedSelectDropdown('att-leave-leader-select', 'att-leave-leader-select-btn', event)"
+                    class="sd-unified-trigger w-full h-10 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white flex items-center justify-between gap-2 text-left transition font-kantumruy">
+              <span id="att-leave-leader-select-label" class="truncate">ជ្រើសរើសថ្នាក់ដឹកនាំ</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-orange-400 shrink-0 transition-transform duration-200"></i>
+            </button>
+            <select id="att-leave-leader-select" class="hidden">
               <!-- Populated dynamically with 6 Bostar leaders in pure Khmer -->
             </select>
-            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-blue-400">
-              <i data-lucide="chevron-down" class="w-4 h-4"></i>
-            </div>
           </div>
           <p class="text-[10px] text-slate-400 italic">Leader របស់អ្នកនឹងទទួលបានការជូនដំណឹងតាម Telegram ភ្លាមៗដើម្បីពិនិត្យ និងអនុម័ត។</p>
         </div>
@@ -8140,7 +8631,7 @@
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden shadow-2xl animate-fade-in relative">
       
       <!-- Top Modal Header -->
-      <div onclick="handleHeaderScrollToTop(event, 'honors-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
+      <div onclick="handleHeaderScrollToTop(event, 'honors-modal-body')" class="modal-header-safe p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
           <!-- Minimalist Back Button (32x32) exactly like All Customers (បញ្ជីអតិថិជន) -->
           <button type="button" onclick="closeHonorsModal()" 
@@ -8233,7 +8724,7 @@
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden shadow-2xl animate-fade-in relative">
       
       <!-- Top Modal Header -->
-      <div onclick="handleHeaderScrollToTop(event, 'tutorial-modal-body')" class="p-3.5 sm:p-4 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
+      <div onclick="handleHeaderScrollToTop(event, 'tutorial-modal-body')" class="modal-header-safe p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="closeTutorialModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
@@ -8273,7 +8764,7 @@
       
       <!-- Top Modal Header -->
       <div onclick="handleHeaderScrollToTop(event, 'daily-report-body-content')" 
-           class="p-3 sm:p-3.5 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
+           class="modal-header-safe p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="closeDailyReportModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
@@ -8282,14 +8773,14 @@
             <i data-lucide="layout-grid" id="daily-report-header-icon" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0 truncate">
-            <h3 id="daily-report-header-title" class="font-bold text-sm sm:text-base text-white leading-tight truncate">របាយការណ៍ Pages</h3>
-            <p id="daily-report-header-subtitle" class="text-[10px] text-slate-400 mt-0.5 truncate">ស្រង់ទិន្នន័យជាក់ស្តែងតាមផេក និងក្រុមការងារ</p>
+            <h3 id="daily-report-header-title" class="font-bold text-sm text-white leading-tight truncate">របាយការណ៍ Pages</h3>
+            <p id="daily-report-header-subtitle" class="text-[11px] text-slate-400 leading-tight mt-0.5 truncate">ស្រង់ទិន្នន័យជាក់ស្តែងតាមផេក និងក្រុមការងារ</p>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0" id="daily-report-header-actions">
           <button type="button" id="btn-daily-report-refresh" onclick="refreshDailyReportData()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-emerald-400 border border-white/10 flex items-center justify-center active:scale-95 transition" title="Refresh">
-            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
           </button>
           <button type="button" id="btn-daily-report-reset" onclick="resetDailyReportFields()" class="hidden px-2.5 py-1.5 rounded-full text-slate-400 hover:text-emerald-400 bg-white/5 border border-white/10 text-[11px] font-semibold active:scale-95 transition flex items-center gap-1.5" title="កំណត់ឡើងវិញ">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -8321,7 +8812,7 @@
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden shadow-2xl animate-fade-in relative">
       
       <!-- Top Modal Header -->
-      <div onclick="handleHeaderScrollToTop(event, 'new-order-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
+      <div onclick="handleHeaderScrollToTop(event, 'new-order-modal-body')" class="modal-header-safe p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="closeNewOrderModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
@@ -9178,7 +9669,7 @@
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden shadow-2xl animate-fade-in">
       
       <!-- Top Modal Header -->
-      <div onclick="handleHeaderScrollToTop(event, 'new-expense-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
+      <div onclick="handleHeaderScrollToTop(event, 'new-expense-modal-body')" class="modal-header-safe p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="closeNewExpenseModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
@@ -9436,7 +9927,7 @@
     <div class="w-full max-w-md mx-auto flex flex-col h-full overflow-hidden shadow-2xl animate-fade-in">
       
       <!-- Top Modal Header -->
-      <div onclick="handleHeaderScrollToTop(event, 'seller-reward-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none shadow-md shadow-black/20" style="padding-top: max(env(safe-area-inset-top, 0px), 12px);">
+      <div onclick="handleHeaderScrollToTop(event, 'seller-reward-modal-body')" class="modal-header-safe p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="event.stopPropagation(); closeSellerRewardModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
@@ -9465,7 +9956,12 @@
             </span>
             <div class="flex items-center gap-1.5">
               <span id="seller-reward-name-disp" class="text-white font-bold text-xs truncate max-w-[180px]">ឆេង រ៉ាស៊ុង</span>
-              <select id="seller-reward-member-select" onchange="onSellerRewardMemberChange(this.value)" class="hidden text-xs bg-slate-800 text-white rounded-lg px-2 py-1 border border-white/10 focus:outline-none focus:border-amber-500/50">
+              <button type="button" id="seller-reward-member-btn" onclick="toggleUnifiedSelectDropdown('seller-reward-member-select', 'seller-reward-member-btn', event)"
+                      class="sd-unified-trigger hidden h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white items-center justify-between gap-1.5 transition">
+                <span id="seller-reward-member-select-label" class="truncate max-w-[140px]">ជ្រើសរើស</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-orange-400 shrink-0 transition-transform duration-200"></i>
+              </button>
+              <select id="seller-reward-member-select" onchange="onSellerRewardMemberChange(this.value)" class="hidden">
               </select>
             </div>
           </div>
@@ -9630,7 +10126,7 @@
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden shadow-2xl relative">
       
       <!-- Top Modal Header (Standard Bostar Navigation Bar) -->
-      <div onclick="handleHeaderScrollToTop(event, 'bostargift-modal-body')" class="p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
+      <div onclick="handleHeaderScrollToTop(event, 'bostargift-modal-body')" class="modal-header-safe p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer select-none">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="closeBostarGiftModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
@@ -9969,7 +10465,7 @@
     <div id="stock-2027-menu-backdrop" onclick="closeStock2027MoreMenu()" class="hidden absolute inset-0 z-40 bg-black/50 backdrop-blur-sm transition-all duration-200"></div>
 
     <!-- Sticky Top Header (Tap to Scroll Top) -->
-    <div onclick="scrollStock2027ToTop(event)" class="stock-2027-header relative z-50 shrink-0 bg-[#0B1528]/95 backdrop-blur-xl border-b border-white/10 px-3.5 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)] cursor-pointer">
+    <div onclick="scrollStock2027ToTop(event)" class="stock-2027-header modal-header-safe relative z-50 shrink-0 bg-[#0B1528]/95 backdrop-blur-xl border-b border-white/10 p-3 cursor-pointer">
       <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="event.stopPropagation(); closeStock2027Modal();" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
@@ -10043,24 +10539,33 @@
         <!-- Period Inputs -->
         <div id="stock-2027-filter-daily" class="hidden flex items-center gap-2">
           <label class="text-[11px] font-bold text-slate-400 shrink-0">រើសថ្ងៃ:</label>
-          <input type="date" id="stock-2027-date-input" onchange="renderStock2027Dashboard()" class="flex-1 h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white outline-none">
+          <button type="button" id="stock-2027-date-btn" onclick="toggleUnifiedDateDropdown('stock-2027-date-input', 'stock-2027-date-btn', event)"
+                  class="sd-unified-trigger flex-1 h-9 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold font-mono text-white flex items-center justify-between gap-2 transition">
+            <span class="flex items-center gap-1.5 min-w-0">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+              <span id="stock-2027-date-input-label" class="truncate">—</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"></i>
+          </button>
+          <input type="hidden" id="stock-2027-date-input" onchange="renderStock2027Dashboard()">
         </div>
 
-        <div id="stock-2027-filter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.78fr 0.92fr 1.3fr;">
+        <div id="stock-2027-filter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.85fr 0.9fr 1.25fr;">
           <div class="relative min-w-0" data-stock27-dropdown="year">
-            <button type="button" id="stock-2027-year-btn" onclick="toggleStock2027Dropdown('year', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
-              <span id="stock-2027-year-label">2026</span>
-              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            <button type="button" id="stock-2027-year-btn" onclick="toggleStock2027Dropdown('year', event)" class="sd-unified-trigger w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="stock-2027-year-label">ឆ្នាំ 2026</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-year-select" onchange="renderStock2027Dashboard()" class="hidden">
-              <option value="2026">2026</option>
-              <option value="2027">2027</option>
+              <option value="2027">ឆ្នាំ 2027</option>
+              <option value="2026" selected>ឆ្នាំ 2026</option>
+              <option value="2025">ឆ្នាំ 2025</option>
             </select>
           </div>
           <div class="relative min-w-0" data-stock27-dropdown="month">
-            <button type="button" id="stock-2027-month-btn" onclick="toggleStock2027Dropdown('month', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+            <button type="button" id="stock-2027-month-btn" onclick="toggleStock2027Dropdown('month', event)" class="sd-unified-trigger w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
               <span id="stock-2027-month-label">ខែ 12</span>
-              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+              <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-month-select" onchange="onStock2027MonthChange()" class="hidden">
               <option value="1">ខែ 01</option><option value="2">ខែ 02</option><option value="3">ខែ 03</option>
@@ -10133,7 +10638,7 @@
   <!-- ========================================================= -->
   <div id="stock-2027-invoice-modal" class="fixed inset-0 z-[99] bg-[#070D18]/95 backdrop-blur-md hidden flex flex-col overflow-hidden font-kantumruy select-none">
     <!-- Top Action Bar -->
-    <div class="stock-2027-header shrink-0 bg-[#0B1528] border-b border-white/10 px-3.5 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)]">
+    <div class="stock-2027-header modal-header-safe shrink-0 bg-[#0B1528] border-b border-white/10 p-3">
       <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
         <div class="flex items-center gap-2 min-w-0">
           <button type="button" onclick="closeStock2027InvoiceModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0">
@@ -10180,7 +10685,7 @@
   <!-- ========================================================= -->
   <div id="stock-2027-verify-modal" class="fixed inset-0 z-[97] bg-[#070D18] hidden flex flex-col overflow-hidden select-none transition-all duration-300">
     <!-- Sticky Header (Tap to Scroll Top) -->
-    <div onclick="handleHeaderScrollToTop(event, 'stock-2027-verify-body')" class="stock-2027-header shrink-0 bg-[#0B1528]/95 backdrop-blur-xl border-b border-white/10 px-3.5 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)] cursor-pointer">
+    <div onclick="handleHeaderScrollToTop(event, 'stock-2027-verify-body')" class="stock-2027-header modal-header-safe shrink-0 bg-[#0B1528]/95 backdrop-blur-xl border-b border-white/10 p-3 cursor-pointer">
       <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="closeStock2027VerifyModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
@@ -10215,25 +10720,34 @@
         <!-- Daily Date Input -->
         <div id="stock-2027-vfilter-daily" class="hidden flex items-center gap-2">
           <label class="text-[11px] font-bold text-slate-400 shrink-0">រើសថ្ងៃ:</label>
-          <input type="date" id="stock-2027-vdate-input" onchange="onStock2027VerifyPeriodChange()" class="flex-1 h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white outline-none">
+          <button type="button" id="stock-2027-vdate-btn" onclick="toggleUnifiedDateDropdown('stock-2027-vdate-input', 'stock-2027-vdate-btn', event)"
+                  class="sd-unified-trigger flex-1 h-9 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold font-mono text-white flex items-center justify-between gap-2 transition">
+            <span class="flex items-center gap-1.5 min-w-0">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+              <span id="stock-2027-vdate-input-label" class="truncate">—</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"></i>
+          </button>
+          <input type="hidden" id="stock-2027-vdate-input" onchange="onStock2027VerifyPeriodChange()">
         </div>
 
-        <!-- Year · Month · Cycle Custom Glass Dropdowns (5-Day Cycles) -->
-        <div id="stock-2027-vfilter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.78fr 0.92fr 1.3fr;">
+        <!-- Year · Month · Cycle Custom Glass Dropdowns -->
+        <div id="stock-2027-vfilter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.85fr 0.9fr 1.25fr;">
           <div class="relative min-w-0" data-stock27-dropdown="vyear">
-            <button type="button" id="stock-2027-vyear-btn" onclick="toggleStock2027Dropdown('vyear', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
-              <span id="stock-2027-vyear-label">2026</span>
-              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            <button type="button" id="stock-2027-vyear-btn" onclick="toggleStock2027Dropdown('vyear', event)" class="sd-unified-trigger w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+              <span id="stock-2027-vyear-label">ឆ្នាំ 2026</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-vyear-select" onchange="onStock2027VerifyPeriodChange()" class="hidden">
-              <option value="2026">2026</option>
-              <option value="2027">2027</option>
+              <option value="2027">ឆ្នាំ 2027</option>
+              <option value="2026" selected>ឆ្នាំ 2026</option>
+              <option value="2025">ឆ្នាំ 2025</option>
             </select>
           </div>
           <div class="relative min-w-0" data-stock27-dropdown="vmonth">
-            <button type="button" id="stock-2027-vmonth-btn" onclick="toggleStock2027Dropdown('vmonth', event)" class="w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
+            <button type="button" id="stock-2027-vmonth-btn" onclick="toggleStock2027Dropdown('vmonth', event)" class="sd-unified-trigger w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
               <span id="stock-2027-vmonth-label">ខែ 12</span>
-              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+              <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-vmonth-select" onchange="onStock2027VerifyMonthChange()" class="hidden">
               <option value="1">ខែ 01</option><option value="2">ខែ 02</option><option value="3">ខែ 03</option>
@@ -10261,9 +10775,9 @@
         <!-- Member Custom Glass Dropdown + Capsule Search Input -->
         <div class="grid grid-cols-[132px_1fr] gap-2 items-center">
           <div class="relative min-w-0" data-stock27-dropdown="vmember">
-            <button type="button" id="stock-2027-vmember-btn" onclick="toggleStock2027Dropdown('vmember', event)" class="w-full h-9 px-2.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-between gap-1 text-left">
+            <button type="button" id="stock-2027-vmember-btn" onclick="toggleStock2027Dropdown('vmember', event)" class="sd-unified-trigger w-full h-9 px-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-between gap-1 text-left">
               <span id="stock-2027-vmember-label" class="truncate">សមាជិកទាំងអស់</span>
-              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+              <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-vmember-select" onchange="renderStock2027VerifyList()" class="hidden">
               <option value="">សមាជិកទាំងអស់</option>
@@ -10306,7 +10820,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="shared/bostarCore.js?v=67.68"></script>
+  <script src="shared/gynecologyBook.js?v=67.73"></script>
   <script src="dataService.js?v=67.71"></script>
-  <script src="app.js?v=67.72"></script>
+  <script src="app.js?v=67.73"></script>
 </body>
 </html>
