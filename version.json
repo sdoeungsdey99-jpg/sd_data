@@ -1,5 +1,5 @@
 {
-  "version": "67.73",
-  "buildTime": "2026-12-12T17:08:00+07:00",
-  "notes": "v67.73: Synced Nova 4.1 (v68.69–v68.86) into SD Dashboard (Mobile & Desktop, preserving 5-day / 6 cycles/month) — 17-lesson Gynecology Handbook & Learning Library Modal, Drawer/Customer/Header/Shadow/Search standards, iOS Text Size, Interactive Range Calendar, Unified Dropdown & Date Pickers, and Customer plain scope tags."
+  "version": "67.74",
+  "buildTime": "2026-12-13T10:08:00+07:00",
+  "notes": "v67.74: Khmer 3-tier vertical clipping fix (padding-block: 4px; margin-block: -4px; line-height: 1.55) on Mobile & Desktop truncated text and picker labels so stacked glyphs like ធ្នូ never clip at 0px layout shift (5-day cycles preserved)."
 }
