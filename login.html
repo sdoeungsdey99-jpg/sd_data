@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SD Dashboard — ចូលប្រើប្រាស់ប្រព័ន្ធ</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: rgba(15, 23, 42, 0.85);
+      --border: rgba(245, 196, 81, 0.22);
+      --gold: #f5c451;
+      --gold-strong: #eab308;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #fb7185;
+      --danger-bg: rgba(244, 63, 94, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Battambang", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(245, 196, 81, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.10), transparent 45%),
+        var(--bg);
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 26px;
+    }
+    .logo-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: rgba(245, 196, 81, 0.1);
+      border: 1px solid rgba(245, 196, 81, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .logo-wrap img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .input-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 46px 13px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(2, 6, 23, 0.7);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.15);
+    }
+    .toggle-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .toggle-btn:hover { color: var(--text); }
+    .error-box {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: var(--danger);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+    .error-box.visible { display: block; }
+    .submit-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f5c451, #d97706);
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.2s;
+    }
+    .submit-btn:hover { opacity: 0.94; }
+    .submit-btn:active { transform: scale(0.99); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .footer-note {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="logo-wrap">
+        <img src="/bostar-logo.png" alt="SD Dashboard" onerror="this.style.display='none'">
+      </div>
+      <h1>SD Dashboard</h1>
+      <p class="subtitle">សូមបញ្ចូលពាក្យសម្ងាត់ ដើម្បីចូលប្រើប្រាស់ប្រព័ន្ធ</p>
+    </div>
+
+    <div id="error-box" class="error-box" role="alert"></div>
+
+    <form id="login-form" autocomplete="off">
+      <label class="field-label" for="password-input">ពាក្យសម្ងាត់ (Password)</label>
+      <div class="input-wrap">
+        <input
+          id="password-input"
+          name="password"
+          type="password"
+          placeholder="បញ្ចូលពាក្យសម្ងាត់..."
+          required
+          autofocus
+        >
+        <button type="button" id="toggle-password" class="toggle-btn">បង្ហាញ</button>
+      </div>
+      <button type="submit" id="submit-btn" class="submit-btn">ចូលប្រើប្រាស់</button>
+    </form>
+
+    <p class="footer-note">ការពារដោយ Server Session Authentication</p>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('login-form');
+      const input = document.getElementById('password-input');
+      const toggleBtn = document.getElementById('toggle-password');
+      const submitBtn = document.getElementById('submit-btn');
+      const errorBox = document.getElementById('error-box');
+
+      const params = new URLSearchParams(window.location.search);
+      const isUnconfigured = params.get('error') === 'unconfigured';
+      if (isUnconfigured) {
+        errorBox.textContent = 'មិនទាន់បានកំណត់ DASHBOARD_PASSWORD នៅក្នុង Vercel Environment Variables ទេ។';
+        errorBox.classList.add('visible');
+      }
+
+      function getSafeNextUrl() {
+        const next = params.get('next') || '/desktop/';
+        if (next.startsWith('/') && !next.startsWith('//')) {
+          return next;
+        }
+        return '/desktop/';
+      }
+
+      const nextUrl = getSafeNextUrl();
+      const isDesktopTarget = nextUrl.startsWith('/desktop');
+
+      // Existing Mobile users who already connected their Sheet ID/Link bypass password automatically.
+      // Desktop (/desktop) and new Mobile users always require the password.
+      if (!isUnconfigured && !isDesktopTarget) {
+        try {
+          const existingSheetId = (localStorage.getItem('sd_custom_sheet_id') || '').trim();
+          if (existingSheetId.length > 15 && existingSheetId !== 'DEMO_MODE') {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'កំពុងបើកគណនីរបស់អ្នក...';
+            fetch('/api/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ existingSheetId: existingSheetId, isDesktop: false })
+            })
+              .then(function (r) { return r.json().catch(function () { return {}; }); })
+              .then(function (d) {
+                if (d && d.ok) {
+                  window.location.replace(nextUrl);
+                } else {
+                  submitBtn.disabled = false;
+                  submitBtn.textContent = 'ចូលប្រើប្រាស់';
+                }
+              })
+              .catch(function () {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'ចូលប្រើប្រាស់';
+              });
+          }
+        } catch (_) {}
+      }
+
+      toggleBtn.addEventListener('click', function () {
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        toggleBtn.textContent = isPassword ? 'លាក់' : 'បង្ហាញ';
+      });
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        errorBox.classList.remove('visible');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'កំពុងផ្ទៀងផ្ទាត់...';
+
+        try {
+          const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: input.value })
+          });
+          const data = await res.json().catch(function () { return {}; });
+          if (!res.ok || !data.ok) {
+            errorBox.textContent = data.error || 'ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ!';
+            errorBox.classList.add('visible');
+            input.select();
+            return;
+          }
+          window.location.replace(getSafeNextUrl());
+        } catch (_) {
+          errorBox.textContent = 'មានបញ្ហាក្នុងការភ្ជាប់ទៅកាន់ Server។ សូមព្យាយាមម្តងទៀត។';
+          errorBox.classList.add('visible');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'ចូលប្រើប្រាស់';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
