@@ -1,5 +1,5 @@
 {
-  "version": "67.75",
-  "buildTime": "2026-12-13T15:58:00+07:00",
-  "notes": "v67.75: Synced Nova 4.1 v68.88–v68.90 (preserving 5-day / 6 cycles/month) — New pure-white 3D BostarGift iOS icon, Option A single trophy w-8 h-8 header button, single-hairline Leaderboard header, unified 14px/11px Title-Subtitle vertical gap & 16px icons across all 23 modals, Light Mode soft BostarGift shadows, removed Quick Launch badge, unified Khmer subtitles across 5 remaining modals, and Desktop ERP standards (20px view titles, 16px topbar icons, Khmer Sync label)."
+  "version": "67.76",
+  "released": "2026-12-17",
+  "notes": "v67.76: ដាក់បញ្ចូលមុខងារ និងស្តង់ដារ UI/UX ទាំងអស់ពី SD Nova 4.1 v69.56 (Compiled Tailwind CSS & app.min.js, iOS Liquid Glass Dock + Opacity Fade, Zero-Flicker Status Bar & Auto Mode, Settings-style compact cards, Thai COD $5.50 & រូបមន្តគណនាផ្ទាល់, Verify Master Data ជួរ E #B***, English Title Case ពេញលេញ, ៦ ពុម្ពអក្សរ Battambang មិនដាច់សក់, និងសិទ្ធិ Manager លើ Apps Assistant ត្រឹមក្រុមខ្លួន) ដោយរក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ និងប្រព័ន្ធចាក់សោ /desktop ១០០%។"
 }

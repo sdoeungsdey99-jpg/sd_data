@@ -12,13 +12,13 @@
   </script>
   <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
   <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/main.css?v=67.75">
+  <link rel="stylesheet" href="css/main.css?v=67.76">
 
   <!-- Early Theme Initialization (Zero Flash, Shared with SD Dashboard sd_theme: dark | light | auto) -->
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('sd_theme') || 'dark';
+        var t = localStorage.getItem('sd_theme') || 'auto';
         var isLight = (t === 'light') || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
         if (isLight) {
           document.documentElement.classList.add('light-mode');
@@ -163,6 +163,12 @@
       </div>
     </header>
 
+    <!-- GLOBAL OFFLINE / ONLINE STATUS STRIP -->
+    <div id="erp-network-banner" class="erp-network-banner hidden" style="display:none;" role="status" aria-live="polite">
+      <span class="erp-net-dot"></span>
+      <span id="erp-network-text">គ្មានការភ្ជាប់អ៊ីនធឺណិត · កំពុងបង្ហាញទិន្នន័យចុងក្រោយ</span>
+    </div>
+
     <!-- GLOBAL DATE / PERIOD FILTER BAR -->
     <div id="global-filter-bar" class="global-filter-bar">
       <div class="filter-bar-inner">
@@ -256,27 +262,61 @@
 
 <!-- ==================== SCRIPTS (CLEAN MODULAR ORDER) ==================== -->
 <script src="js/lucide.min.js"></script>
-<script src="js/charts.js?v=67.73"></script>
-<script src="js/dataService.js?v=67.73"></script>
-<script src="js/state.js?v=67.73"></script>
-<script src="js/views/dashboard.js?v=67.73"></script>
-<script src="js/views/analytics.js?v=67.73"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="../shared/bostarCore.js?v=67.73"></script>
-<script src="../shared/gynecologyBook.js?v=67.73"></script>
-<script src="js/views/customers.js?v=67.73"></script>
-<script src="js/views/stock2027.js?v=67.73"></script>
-<script src="js/views/hierarchy.js?v=67.73"></script>
-<script src="js/views/desktopActions.js?v=67.73"></script>
-<script src="js/views/expenses.js?v=67.73"></script>
+<script>
+  // v68.91: Fast Scoped Lucide Icon Renderer (Desktop)
+  (function () {
+    if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+    var origCreate = window.lucide.createIcons;
+    window.lucide.createIcons = function (opts) {
+      try {
+        var o = opts || {};
+        var attr = o.nameAttr || 'data-lucide';
+        var root = o.root || document;
+        if (!root || typeof root.querySelectorAll !== 'function') return origCreate(opts);
+        var pending = root.querySelectorAll('i[' + attr + '], span[' + attr + ']');
+        if (!pending.length) {
+          if (root.querySelector('[icon-name]')) return origCreate(opts);
+          return;
+        }
+        if (!o.root) {
+          var parents = new Set();
+          for (var i = 0; i < pending.length; i++) {
+            var p = pending[i].parentNode;
+            if (p && p.querySelectorAll) parents.add(p);
+          }
+          if (parents.size > 0 && parents.size <= 32) {
+            parents.forEach(function (parentEl) {
+              origCreate(Object.assign({}, o, { root: parentEl }));
+            });
+            return;
+          }
+        }
+        return origCreate(opts);
+      } catch (_) {
+        return origCreate(opts);
+      }
+    };
+  })();
+</script>
+<script src="js/charts.js?v=67.76"></script>
+<script src="js/dataService.js?v=67.76"></script>
+<script src="js/state.js?v=67.76"></script>
+<script src="js/views/dashboard.js?v=67.76"></script>
+<script src="js/views/analytics.js?v=67.76"></script>
+<script src="../shared/bostarCore.js?v=67.76"></script>
+<script src="../shared/gynecologyBook.js?v=67.76"></script>
+<script src="js/views/customers.js?v=67.76"></script>
+<script src="js/views/stock2027.js?v=67.76"></script>
+<script src="js/views/hierarchy.js?v=67.76"></script>
+<script src="js/views/desktopActions.js?v=67.76"></script>
+<script src="js/views/expenses.js?v=67.76"></script>
 <script src="js/views/dailyReport.js?v=2.0.0"></script>
-<script src="js/views/attendance.js?v=67.73"></script>
-<script src="js/views/learning.js?v=67.73"></script>
-<script src="js/views/honors.js?v=67.73"></script>
-<script src="js/views/settings.js?v=67.73"></script>
-<script src="js/unifiedPickers.js?v=67.73"></script>
-<script src="js/app.js?v=67.73"></script>
+<script src="js/views/attendance.js?v=67.76"></script>
+<script src="js/views/learning.js?v=67.76"></script>
+<script src="js/views/honors.js?v=67.76"></script>
+<script src="js/views/settings.js?v=67.76"></script>
+<script src="js/unifiedPickers.js?v=67.76"></script>
+<script src="js/app.js?v=67.76"></script>
 
 </body>
 </html>
