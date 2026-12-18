@@ -110,7 +110,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="bostar-icon-512.png">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="shortcut icon" href="bostar-touch-icon-180.png">
-  <link rel="manifest" href="manifest.json?v=67.76">
+  <link rel="manifest" href="manifest.json?v=67.77">
   <meta name="screen-orientation" content="portrait">
   <meta name="x5-orientation" content="portrait">
 
@@ -125,7 +125,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Hanuman:wght@400;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Compiled Tailwind CSS (Zero CDN Runtime Overhead) -->
-  <link rel="stylesheet" href="styles.tailwind.css?v=67.76">
+  <link rel="stylesheet" href="styles.tailwind.css?v=67.77">
 
   <!-- Lucide Icons (Offline-first local bundle with multi-CDN fallbacks) -->
   <script src="lucide.min.js?v=0.469.0"></script>
@@ -2821,16 +2821,36 @@
       background-color: #F8FAFC !important;
       border-color: #E2E8F0 !important;
     }
+    .light-theme #boost-modal-list .ios-glass-card {
+      background-color: #FFFFFF !important;
+      border-color: #E2E8F0 !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    }
+    .light-theme #boost-modal-list .ios-glass-card.is-expanded {
+      border-color: #FDBA74 !important;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+    }
+    #boost-modal-list .ios-glass-card.is-expanded:active {
+      transform: none !important;
+    }
+    #boost-year-dropdown-menu button {
+      white-space: nowrap;
+      gap: 0.5rem;
+    }
     .light-theme #sales-modal .bg-black\/20,
     .light-theme #expenses-modal .bg-black\/20,
     .light-theme #cod-modal .bg-black\/20,
     .light-theme #bank-modal .bg-black\/20,
     .light-theme #team-sets-modal .bg-black\/20,
     .light-theme #boost-modal .bg-black\/30,
+    .light-theme #boost-modal .bg-black\/25,
     .light-theme #quick-boost-modal .bg-black\/30 {
       background-color: #F8FAFC !important;
+      border-color: #E2E8F0 !important;
     }
     .light-theme #quick-boost-input,
+    .light-theme #device-boost-add-month,
+    .light-theme #device-boost-add-amount,
     .light-theme [id^="inline-boost-input-"] {
       background-color: #FFFFFF !important;
       color: #0F172A !important;
@@ -3350,6 +3370,7 @@
     .light-theme #day-dropdown-menu,
     .light-theme #month-dropdown-menu,
     .light-theme #year-dropdown-menu,
+    .light-theme #boost-year-dropdown-menu,
     .light-theme #custom-dropdown-menu,
     .light-theme #expenses-day-dropdown-menu,
     .light-theme #expenses-month-dropdown-menu,
@@ -3362,6 +3383,7 @@
     .light-theme #exec-year-dropdown-menu,
     .light-theme #order-mini-calendar-popup,
     .light-theme #expense-mini-calendar-popup,
+    .light-theme #ads-record-mini-calendar-popup,
     .light-theme #stock-2027-floating-menu {
       background-color: #FFFFFF !important;
       background: #FFFFFF !important;
@@ -3372,14 +3394,15 @@
       color: #0F172A !important;
       z-index: 70 !important;
     }
-    /* Unified iOS Soft Scrim for all Date/Filter Backdrops in Light Mode */
+    /* Unified iOS Crisp Light Scrim (6% + 2.5px blur) for all Date/Filter & 3-Dot Menu Backdrops */
     .light-theme #filter-dropdown-backdrop,
     .light-theme #expenses-dropdown-backdrop,
     .light-theme #team-dropdown-backdrop,
-    .light-theme #exec-dropdown-backdrop {
-      background-color: rgba(15, 23, 42, 0.16) !important;
-      backdrop-filter: blur(3px) !important;
-      -webkit-backdrop-filter: blur(3px) !important;
+    .light-theme #exec-dropdown-backdrop,
+    .light-theme #boost-dropdown-backdrop {
+      background-color: rgba(15, 23, 42, 0.06) !important;
+      backdrop-filter: blur(2.5px) !important;
+      -webkit-backdrop-filter: blur(2.5px) !important;
     }
     .light-theme #stock-2027-floating-menu {
       z-index: 99999 !important;
@@ -3387,6 +3410,7 @@
     .light-theme #stock-2027-floating-menu button[class*="bg-orange"],
     .light-theme #month-dropdown-menu button[class*="bg-orange"],
     .light-theme #year-dropdown-menu button[class*="bg-orange"],
+    .light-theme #boost-year-dropdown-menu button[class*="bg-orange"],
     .light-theme #expenses-month-dropdown-menu button[class*="bg-orange"],
     .light-theme #expenses-year-dropdown-menu button[class*="bg-orange"],
     .light-theme #team-month-dropdown-menu button[class*="bg-orange"],
@@ -3399,6 +3423,7 @@
     }
     .light-theme #month-dropdown-menu .border-orange-500\/55,
     .light-theme #year-dropdown-menu .border-orange-500\/55,
+    .light-theme #boost-year-dropdown-menu .border-orange-500\/55,
     .light-theme #expenses-month-dropdown-menu .border-orange-500\/55,
     .light-theme #expenses-year-dropdown-menu .border-orange-500\/55,
     .light-theme #team-month-dropdown-menu .border-orange-500\/55,
@@ -3413,6 +3438,7 @@
     .light-theme #day-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/60),
     .light-theme #month-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
     .light-theme #year-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
+    .light-theme #boost-year-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
     .light-theme #team-day-dropdown-menu span,
     .light-theme #team-day-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/60),
     .light-theme #team-month-dropdown-menu button:not([class*="bg-orange"]):not(.border-orange-500\/55),
@@ -3429,6 +3455,8 @@
     .light-theme #order-mini-calendar-popup button:not([class*="bg-orange"]),
     .light-theme #expense-mini-calendar-popup span,
     .light-theme #expense-mini-calendar-popup button:not([class*="bg-rose"]),
+    .light-theme #ads-record-mini-calendar-popup span,
+    .light-theme #ads-record-mini-calendar-popup button:not([class*="bg-orange"]):not([class*="bg-rose"]),
     .light-theme #stock-2027-floating-menu button:not([class*="bg-orange"]) {
       color: #1E293B !important;
     }
@@ -3438,6 +3466,7 @@
     .light-theme #day-dropdown-menu button:not([class*="bg-orange"]):hover,
     .light-theme #month-dropdown-menu button:not([class*="bg-orange"]):hover,
     .light-theme #year-dropdown-menu button:not([class*="bg-orange"]):hover,
+    .light-theme #boost-year-dropdown-menu button:not([class*="bg-orange"]):hover,
     .light-theme #custom-dropdown-menu button:not([class*="bg-orange"]):not(.accent-solid-btn):not(.custom-range-chip):hover,
     .light-theme #team-day-dropdown-menu button:not([class*="bg-orange"]):hover,
     .light-theme #team-month-dropdown-menu button:not([class*="bg-orange"]):hover,
@@ -3680,12 +3709,20 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05) !important;
     }
 
-    /* 3b. Translucent Dimmed Scrim for Context-Menu Backdrops (Never opaque white!) */
+    /* 3b. Dialog Modal Scrims (38%) vs Crisp Menu/Dropdown Backdrops (6% + 2.5px blur) */
+    .light-theme .fixed.inset-0[class*="bg-black/"]:not(.modal-context-backdrop):not([id$="-dropdown-backdrop"]):not([id$="-menu-backdrop"]):not([id$="-context-backdrop"]),
+    .light-theme .absolute.inset-0[class*="bg-black/"]:not(.modal-context-backdrop):not([id$="-dropdown-backdrop"]):not([id$="-menu-backdrop"]):not([id$="-context-backdrop"]) {
+      background-color: rgba(15, 23, 42, 0.38) !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
     .light-theme .modal-context-backdrop,
     .light-theme #stock-2027-menu-backdrop,
-    .light-theme .fixed.inset-0[class*="bg-black/"],
-    .light-theme .absolute.inset-0[class*="bg-black/"] {
-      background-color: rgba(15, 23, 42, 0.38) !important;
+    .light-theme #member-daily-context-backdrop,
+    .light-theme [id$="-dropdown-backdrop"] {
+      background-color: rgba(15, 23, 42, 0.06) !important;
+      backdrop-filter: blur(2.5px) !important;
+      -webkit-backdrop-filter: blur(2.5px) !important;
       border-color: transparent !important;
       box-shadow: none !important;
     }
@@ -3851,19 +3888,46 @@
       background-color: #F8FAFC !important;
     }
 
-    /* 9. Context Menus, Dropdown Menus, Popovers */
+    /* 9. Unified Crisp Light Mode Standard (v67.77) for ALL 3-Dot Menus, Date/Year/Month/Sort Dropdowns & Popovers */
+    .light-theme .modal-header-safe[class*="bg-[#0B1528]"],
+    .light-theme #member-daily-breakdown-modal [class*="bg-[#0B1528]"] {
+      background-color: #FFFFFF !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
     .light-theme [id^="modal-menu-"],
+    .light-theme #stock-2027-more-menu,
+    .light-theme #stock-2027-floating-menu,
+    .light-theme #sd-unified-floating-menu,
+    .light-theme .sd-unified-menu,
     .light-theme [id$="-dropdown-menu"],
     .light-theme [id$="-dropdown"],
-    .light-theme .dropdown-popover {
+    .light-theme .dropdown-popover,
+    .light-theme .payables-popover,
+    .light-theme [id$="-mini-calendar-popup"] {
+      background: #FFFFFF !important;
       background-color: #FFFFFF !important;
-      border-color: #CBD5E1 !important;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid #E2E8F0 !important;
+      box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.04) !important;
+      --tw-ring-color: transparent !important;
+      color: #0F172A !important;
+    }
+    .light-theme [id^="modal-menu-"] > button + button,
+    .light-theme #stock-2027-more-menu > button + button {
+      border-top-color: #F1F5F9 !important;
+    }
+    .light-theme [id^="modal-menu-"] button,
+    .light-theme #stock-2027-more-menu button {
       color: #0F172A !important;
     }
     .light-theme [id^="modal-menu-"] button:hover,
-    .light-theme [id$="-dropdown-menu"] button:hover,
-    .light-theme [id$="-dropdown"] button:hover {
+    .light-theme #stock-2027-more-menu button:hover,
+    .light-theme [id$="-dropdown-menu"] button:not([class*="bg-orange"]):not([class*="from-orange-"]):not(.accent-solid-btn):not(.custom-range-chip):hover,
+    .light-theme [id$="-dropdown"] button:not([class*="bg-orange"]):hover,
+    .light-theme .dropdown-popover button:not([class*="bg-orange"]):hover,
+    .light-theme .payables-popover button:not([class*="bg-orange"]):hover {
       background-color: #F1F5F9 !important;
       color: #0F172A !important;
     }
@@ -6745,10 +6809,13 @@
   </div>
 
   <!-- Boost Amount & Expense Plan Modal -->
-  <div id="boost-modal" class="fixed inset-0 z-50 bg-[#070D18] hidden flex flex-col overflow-hidden transition-all duration-300">
+  <div id="boost-modal" onclick="if(typeof closeBoostYearDropdown==='function') closeBoostYearDropdown();" class="fixed inset-0 z-50 bg-[#070D18] hidden flex flex-col overflow-hidden transition-all duration-300">
     <div class="w-full max-w-lg mx-auto flex flex-col h-full overflow-hidden shadow-2xl animate-fade-in relative">
       <!-- Backdrop Blur Overlay for Context Menu -->
       <div onclick="closeAllModalContextMenus()" class="modal-context-backdrop hidden absolute inset-0 z-40 bg-black/50 backdrop-blur-sm transition-all duration-200"></div>
+
+      <!-- Backdrop Blur Overlay for Year Dropdown -->
+      <div id="boost-dropdown-backdrop" onclick="closeBoostYearDropdown()" class="hidden absolute inset-0 z-40 bg-black/45 backdrop-blur-[4px] transition-opacity duration-200"></div>
 
       <!-- Header -->
       <div onclick="handleHeaderScrollToTop(event, 'boost-modal-list')" class="modal-header-safe relative z-50 p-3 border-b border-white/10 flex items-center justify-between bg-[#0B1528]/95 backdrop-blur-xl shrink-0 cursor-pointer">
@@ -6760,30 +6827,54 @@
             <i data-lucide="flame" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0 truncate">
-            <h3 id="boost-modal-title" class="font-bold text-sm text-white leading-tight truncate">ចំនួនលុយ Boost & ផែនការ</h3>
-            <p id="boost-modal-subtitle" class="text-[11px] text-slate-400 mt-0.5 truncate">ចុចលើជួរខែដើម្បីកែប្រែ ឬដាក់ផែនការ</p>
+            <h3 id="boost-modal-title" class="font-bold text-sm text-white leading-tight truncate">Ads Payments</h3>
+            <p id="boost-modal-subtitle" class="text-[11px] text-slate-400 mt-0.5 truncate">ចំណាយ Boost ប្រចាំខែ</p>
           </div>
         </div>
 
-        <!-- Year Dropdown Selector in Header (Unified Standard) -->
-        <div class="relative shrink-0" onclick="event.stopPropagation();">
-          <button id="boost-year-btn" onclick="toggleBoostYearDropdown(event)" 
-                  class="h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm" 
-                  title="ជ្រើសរើសឆ្នាំ">
-            <span id="boost-modal-year-display">ឆ្នាំ 2027</span>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-orange-400 transition-transform duration-200"></i>
-          </button>
-          
-          <!-- Dropdown Menu -->
-          <div id="boost-year-dropdown-menu" 
-               class="hidden absolute right-0 top-full mt-1.5 w-36 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 shadow-2xl rounded-2xl p-1.5 z-50 flex flex-col gap-0.5 animate-fade-in font-sans">
-            <!-- Rendered dynamically -->
+        <!-- Top-Right Actions: Year Dropdown + 3-Dot Context Menu (Matching Bank Modal) -->
+        <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation();">
+          <div class="relative shrink-0">
+            <button id="boost-year-btn" type="button" onclick="toggleBoostYearDropdown(event)" 
+                    class="h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm whitespace-nowrap" 
+                    title="ជ្រើសរើសឆ្នាំ">
+              <span id="boost-modal-year-display">ឆ្នាំ 2026</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-orange-400 transition-transform duration-200"></i>
+            </button>
+            
+            <!-- Dropdown Menu (Compact fit-to-text, Solid Opaque + High Z-Index) -->
+            <div id="boost-year-dropdown-menu" 
+                 class="hidden absolute right-0 top-full mt-1.5 w-max min-w-[96px] bg-[#0C1425] border border-white/20 shadow-2xl rounded-2xl p-1.5 z-[70] flex flex-col gap-0.5 animate-fade-in font-sans">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <div class="relative shrink-0 z-50">
+            <button type="button" onclick="toggleBoostContextMenu(event)"
+                    class="w-8 h-8 rounded-xl text-slate-400 hover:text-white bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition"
+                    title="ជម្រើស">
+              <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+            </button>
+            <div id="modal-menu-boost" class="hidden absolute right-0 top-full mt-1.5 w-max bg-[#0A1222]/85 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] ring-1 ring-white/10 p-1.5 rounded-2xl z-50 divide-y divide-white/10 animate-fade-in font-sans">
+              <button type="button" onclick="handleBoostMenuAction('note')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 whitespace-nowrap transition active:scale-95">
+                <i data-lucide="notebook-pen" class="w-4 h-4 text-rose-400 shrink-0"></i>
+                <span id="boost-menu-label-note">កត់ត្រា</span>
+              </button>
+              <button type="button" onclick="handleBoostMenuAction('download')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 whitespace-nowrap transition active:scale-95">
+                <i data-lucide="download" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                <span id="boost-menu-label-download">ទាញយក PDF</span>
+              </button>
+              <button type="button" onclick="handleBoostMenuAction('reload')" class="w-full px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl flex items-center gap-2.5 whitespace-nowrap transition active:scale-95">
+                <i id="boost-header-reload-icon" data-lucide="refresh-cw" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                <span id="boost-menu-label-reload">ទាញទិន្នន័យថ្មី</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Top Summary Row: Actual, Planned, Total Year -->
-      <div id="boost-modal-summary" class="px-3 py-2.5 border-b border-white/10 bg-black/40 grid grid-cols-3 gap-2 text-xs shrink-0">
+      <!-- Top Summary Row (Single-Line Standard matching Sales / Expenses / Bank) -->
+      <div id="boost-modal-summary" class="px-3 py-2 border-b border-white/10 bg-black/40 flex items-center justify-between gap-2 text-xs shrink-0">
         <!-- Rendered dynamically -->
       </div>
 
@@ -10160,7 +10251,7 @@
           <button type="button" onclick="closeBostarGiftModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
-          <img src="bostargift-ios.png?v=67.76" alt="BostarGift" class="w-8 h-8 rounded-xl object-cover border border-white/15 bg-white shrink-0">
+          <img src="bostargift-ios.png?v=67.77" alt="BostarGift" class="w-8 h-8 rounded-xl object-cover border border-white/15 bg-white shrink-0">
           <div class="min-w-0 truncate">
             <h3 class="font-bold text-sm text-white leading-tight truncate">BostarGift</h3>
             <p class="text-[11px] text-slate-400 truncate">យុទ្ធនាការចុងខែ ១១ (២០-៣០ វិច្ឆិកា)</p>
@@ -10842,9 +10933,9 @@
     </div>
   </div>
 
-  <script src="shared/bostarCore.js?v=67.76"></script>
-  <script src="shared/gynecologyBook.js?v=67.76"></script>
-  <script src="dataService.js?v=67.76"></script>
-  <script src="app.min.js?v=67.76"></script>
+  <script src="shared/bostarCore.js?v=67.77"></script>
+  <script src="shared/gynecologyBook.js?v=67.77"></script>
+  <script src="dataService.js?v=67.77"></script>
+  <script src="app.min.js?v=67.77"></script>
 </body>
 </html>

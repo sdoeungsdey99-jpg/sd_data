@@ -1442,6 +1442,10 @@ function onDataUpdated(service) {
   if (payM && !payM.classList.contains('hidden') && typeof renderPayablesList === 'function') {
     renderPayablesList();
   }
+  const boostM = document.getElementById('boost-modal');
+  if (boostM && !boostM.classList.contains('hidden') && typeof renderBoostModal === 'function') {
+    renderBoostModal();
+  }
   const codM = document.getElementById('cod-modal');
   if (codM && !codM.classList.contains('hidden')) {
     if (typeof renderCodSummary === 'function') renderCodSummary();
@@ -1648,6 +1652,7 @@ const UNIVERSAL_PULL_REFRESH_TARGETS = [
   'cod-modal-table-container',
   'cod-thai-orders-list',
   'payables-modal-list',
+  'boost-modal-list',
   'all-customers-list',
   'team-sets-modal-table-container',
   'team-members-list',
@@ -1838,7 +1843,7 @@ function handleBackNavigation() {
   }
 
   // 1b. Close any open date filter dropdown (Day / Month / Year)
-  const filterDropdowns = ['day-dropdown-menu', 'month-dropdown-menu', 'year-dropdown-menu'];
+  const filterDropdowns = ['day-dropdown-menu', 'month-dropdown-menu', 'year-dropdown-menu', 'boost-year-dropdown-menu'];
   for (const id of filterDropdowns) {
     const el = document.getElementById(id);
     if (el && !el.classList.contains('hidden')) {
@@ -4612,8 +4617,8 @@ function updateStaticLabels() {
   setTxt('onb-tab-signin-label', 'ចូលប្រើ', 'Sign In');
   setTxt('onb-tab-signup-label', 'ចុះឈ្មោះ', 'Register');
   setTxt('sales-modal-title', 'តារាងការលក់ Personal Sales', 'Sales Orders');
-  setTxt('boost-modal-title', 'ចំនួនលុយ Boost & ផែនការ', 'Boost & Plan');
-  setTxt('boost-modal-subtitle', 'ចុចលើជួរខែដើម្បីកែប្រែ ឬដាក់ផែនការ', 'Tap a month to edit or set plan');
+  setTxt('boost-modal-title', 'Ads Payments', 'Ads Payments');
+  setTxt('boost-modal-subtitle', 'ចំណាយ Boost ប្រចាំខែ', 'Monthly ad spend');
   setTxt('cod-modal-title', 'លុយនៅអតិថិជន / COD មិនទាន់ទូទាត់', 'Pending COD');
   setTxt('cod-modal-subtitle', 'បញ្ជីប្រាក់អតិថិជនមិនទាន់ទូទាត់', 'Pending customer receivables');
   setTxt('cod-tab-summary-label', 'លុយភ្ញៀវមិនទាន់ទូទាត់', 'Receivables');
@@ -17242,19 +17247,85 @@ function saveCustomBoosts(map) {
   } catch (e) {}
 }
 
+function getLocalAdsPaymentEntries() {
+  try {
+    const raw = localStorage.getItem('sd_local_ads_payments');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveLocalAdsPaymentEntry(entry) {
+  try {
+    const list = getLocalAdsPaymentEntries();
+    list.push(entry);
+    localStorage.setItem('sd_local_ads_payments', JSON.stringify(list));
+  } catch (_) {}
+}
+
+function getAdsPaymentsTabMonthData(year, monthNum) {
+  const d = (typeof DataService !== 'undefined' && DataService.data) ? DataService.data : null;
+  const key = `${String(year)}-${String(parseInt(monthNum, 10)).padStart(2, '0')}`;
+  const sheetEntries = (d && Array.isArray(d.adsPaymentsEntries))
+    ? d.adsPaymentsEntries.filter(e => e && e.yearMonth === key)
+    : [];
+  const localEntries = getLocalAdsPaymentEntries().filter(e => e && e.yearMonth === key && !sheetEntries.some(se => se.isoDate === e.isoDate && Math.abs((Number(se.amount) || 0) - (Number(e.amount) || 0)) < 0.01));
+  const entries = [...sheetEntries, ...localEntries];
+  const hasKey = Boolean(d && d.adsPaymentsByMonth && Object.prototype.hasOwnProperty.call(d.adsPaymentsByMonth, key));
+  const sheetTotal = hasKey
+    ? Math.max(0, parseFloat(d.adsPaymentsByMonth[key]) || 0)
+    : sheetEntries.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+  const localTotal = localEntries.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+  const total = sheetTotal + localTotal;
+  return {
+    hasTab: hasKey || sheetEntries.length > 0,
+    hasLocal: localEntries.length > 0,
+    total: Math.round(total * 100) / 100,
+    entries
+  };
+}
+
+function getDailyExpensesBoostMonthData(year, monthNum) {
+  const d = (typeof DataService !== 'undefined' && DataService.data) ? DataService.data : null;
+  const key = `${String(year)}-${String(parseInt(monthNum, 10)).padStart(2, '0')}`;
+  if (!d) return { hasData: false, total: 0, entries: [] };
+  const entries = Array.isArray(d.dailyExpensesBoostEntries)
+    ? d.dailyExpensesBoostEntries.filter(e => e && e.yearMonth === key)
+    : [];
+  const hasKey = Boolean(d.dailyExpensesBoostByMonth && Object.prototype.hasOwnProperty.call(d.dailyExpensesBoostByMonth, key));
+  const total = hasKey
+    ? Math.max(0, parseFloat(d.dailyExpensesBoostByMonth[key]) || 0)
+    : entries.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+  return { hasData: entries.length > 0 || total > 0, total: Math.round(total * 100) / 100, entries };
+}
+
 function getBoostForMonth(year, monthNum) {
-  const d = DataService.data;
+  const d = (typeof DataService !== 'undefined' && DataService.data) ? DataService.data : null;
   const yStr = String(year);
   const mNum = parseInt(monthNum, 10);
   const key = `${yStr}-${String(mNum).padStart(2, '0')}`;
-  const custom = getCustomBoosts();
 
-  // 1. Check if user explicitly customized this month
+  // 1. Priority 1: Ads Payments Tab (and synced local Ads Payment records)
+  const adsTab = getAdsPaymentsTabMonthData(year, mNum);
+  if (adsTab.hasTab || adsTab.hasLocal) {
+    return adsTab.total;
+  }
+
+  // 2. Priority 2: Device-saved entry (for users who haven't created Ads Payments tab yet)
+  const custom = getCustomBoosts();
   if (custom[key] !== undefined && custom[key] !== null && custom[key] !== '') {
     return Math.max(0, parseFloat(custom[key]) || 0);
   }
 
-  // 2. Google Sheet Priority (Default if not customized)
+  // 3. Priority 3: Daily Expenses entries labeled "Boost"
+  const expBoost = getDailyExpensesBoostMonthData(year, mNum);
+  if (expBoost.hasData) {
+    return expBoost.total;
+  }
+
+  // 4. Legacy Team Sales fallback (2026)
   if (yStr === '2026' && d && d.boostByMonth && d.boostByMonth[mNum] !== undefined) {
     return Math.max(0, parseFloat(d.boostByMonth[mNum]) || 0);
   }
@@ -17263,9 +17334,13 @@ function getBoostForMonth(year, monthNum) {
 }
 
 function getSheetBoostForMonth(year, monthNum) {
-  const d = DataService.data;
+  const d = (typeof DataService !== 'undefined' && DataService.data) ? DataService.data : null;
   const yStr = String(year);
   const mNum = parseInt(monthNum, 10);
+  const adsTab = getAdsPaymentsTabMonthData(year, mNum);
+  if (adsTab.hasTab) return adsTab.total;
+  const expBoost = getDailyExpensesBoostMonthData(year, mNum);
+  if (expBoost.hasData) return expBoost.total;
   if (yStr === '2026' && d && d.boostByMonth && d.boostByMonth[mNum] !== undefined) {
     return Math.max(0, parseFloat(d.boostByMonth[mNum]) || 0);
   }
@@ -17413,7 +17488,7 @@ function saveQuickBoostModal() {
   closeQuickBoostModal();
 
   if (typeof showToastNotification === 'function') {
-    showToastNotification(`🎯 បានរក្សាទុក Boost $${val.toFixed(2)} (ខែ ${quickBoostActiveMonth}/${quickBoostActiveYear})`);
+    showToastNotification(appState.language === 'en' ? 'Saved ✓' : 'រក្សាទុករួចរាល់ ✓');
   }
   
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -17428,7 +17503,7 @@ function resetQuickBoostToSheet() {
   closeQuickBoostModal();
   const sheetVal = getSheetBoostForMonth(quickBoostActiveYear, quickBoostActiveMonth);
   if (typeof showToastNotification === 'function') {
-    showToastNotification(`🔄 បានត្រឡប់ទៅប្រើទិន្នន័យដើម ($${sheetVal.toFixed(2)}) វិញ`);
+    showToastNotification(appState.language === 'en' ? 'Restored ✓' : 'ត្រឡប់ដើមរួចរាល់ ✓');
   }
   if (typeof renderCurrentView === 'function') renderCurrentView();
   const boostModal = document.getElementById('boost-modal');
@@ -17476,15 +17551,19 @@ function closeBoostModal() {
 function toggleBoostYearDropdown(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('boost-year-dropdown-menu');
+  const backdrop = document.getElementById('boost-dropdown-backdrop');
   if (!menu) return;
   const isHidden = menu.classList.contains('hidden');
   const boostChev = document.querySelector('#boost-year-btn i, #boost-year-btn svg');
   if (isHidden) {
+    if (typeof closeAllModalContextMenus === 'function') closeAllModalContextMenus();
     renderBoostYearDropdown();
     menu.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
     if (boostChev) boostChev.style.transform = 'rotate(180deg)';
   } else {
     menu.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
     if (boostChev) boostChev.style.transform = '';
   }
 }
@@ -17501,15 +17580,103 @@ function renderBoostYearDropdown() {
 
 function selectBoostYear(y, event) {
   if (event) event.stopPropagation();
-  activeBoostYear = y;
+  const parsed = parseInt(y, 10);
+  if (!isNaN(parsed) && parsed > 2000) {
+    activeBoostYear = parsed;
+  }
   closeBoostYearDropdown();
   inlineEditingMonth = null;
+  isAddingDeviceBoostMonth = false;
   renderBoostModal();
+  const listEl = document.getElementById('boost-modal-list');
+  if (listEl) listEl.scrollTop = 0;
 }
 
 function closeBoostYearDropdown() {
   const menu = document.getElementById('boost-year-dropdown-menu');
   if (menu) menu.classList.add('hidden');
+  const backdrop = document.getElementById('boost-dropdown-backdrop');
+  if (backdrop) backdrop.classList.add('hidden');
+  const boostChev = document.querySelector('#boost-year-btn i, #boost-year-btn svg');
+  if (boostChev) boostChev.style.transform = '';
+}
+
+function toggleBoostContextMenu(event) {
+  if (event) event.stopPropagation();
+  closeBoostYearDropdown();
+  if (typeof toggleModalContextMenu === 'function') {
+    toggleModalContextMenu('boost', event);
+  }
+  const isEn = appState.language === 'en';
+  const noteLbl = document.getElementById('boost-menu-label-note');
+  const dlLbl = document.getElementById('boost-menu-label-download');
+  const reloadLbl = document.getElementById('boost-menu-label-reload');
+  if (noteLbl) noteLbl.textContent = isEn ? 'Record' : 'កត់ត្រា';
+  if (dlLbl) dlLbl.textContent = isEn ? 'Download PDF' : 'ទាញយក PDF';
+  if (reloadLbl) reloadLbl.textContent = isEn ? 'Reload' : 'ទាញទិន្នន័យថ្មី';
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function handleBoostMenuAction(action) {
+  if (typeof closeAllModalContextMenus === 'function') closeAllModalContextMenus();
+  if (action === 'reload') {
+    reloadAdsPaymentsAll();
+    return;
+  }
+  if (action === 'download') {
+    if (inlineEditingMonth) {
+      downloadAdsPaymentsMonthPDF(inlineEditingMonth);
+    } else {
+      downloadAdsPaymentsYearPDF();
+    }
+    return;
+  }
+  if (action === 'note') {
+    const now = new Date();
+    const curY = now.getFullYear();
+    const curM = now.getMonth() + 1;
+    let targetMonth = inlineEditingMonth;
+    if (!targetMonth) {
+      const hasMonths = [];
+      for (let m = 1; m <= 12; m++) {
+        const adsTab = getAdsPaymentsTabMonthData(activeBoostYear, m);
+        const expBoost = getDailyExpensesBoostMonthData(activeBoostYear, m);
+        const isOverridden = isBoostOverridden(activeBoostYear, m);
+        const val = getBoostForMonth(activeBoostYear, m);
+        if (adsTab.hasTab || adsTab.hasLocal || isOverridden || expBoost.hasData || val > 0) {
+          hasMonths.push(m);
+        }
+      }
+      if (activeBoostYear === curY && hasMonths.includes(curM)) {
+        targetMonth = curM;
+      } else if (hasMonths.length > 0) {
+        targetMonth = hasMonths[hasMonths.length - 1];
+      }
+    }
+
+    if (targetMonth) {
+      inlineEditingMonth = targetMonth;
+      isAddingAdsPaymentRecord = targetMonth;
+      const isCur = (activeBoostYear === curY && targetMonth === curM);
+      adsRecordSelectedIso = isCur
+        ? ((typeof getLocalIsoDate === 'function') ? getLocalIsoDate(now) : now.toISOString().slice(0, 10))
+        : `${activeBoostYear}-${String(targetMonth).padStart(2, '0')}-01`;
+    } else {
+      isAddingAdsPaymentRecord = 'top';
+      adsRecordSelectedIso = (activeBoostYear === curY)
+        ? ((typeof getLocalIsoDate === 'function') ? getLocalIsoDate(now) : now.toISOString().slice(0, 10))
+        : `${activeBoostYear}-01-01`;
+    }
+    adsMiniCalYear = parseInt(adsRecordSelectedIso.slice(0, 4), 10);
+    adsMiniCalMonth = parseInt(adsRecordSelectedIso.slice(5, 7), 10) - 1;
+    renderBoostModalList();
+    if (targetMonth) {
+      requestAnimationFrame(() => {
+        const card = document.getElementById(`boost-month-card-${targetMonth}`);
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+  }
 }
 
 function changeBoostModalYear(delta) {
@@ -17518,50 +17685,218 @@ function changeBoostModalYear(delta) {
   renderBoostModal();
 }
 
+let isAddingDeviceBoostMonth = false;
+let isAddingAdsPaymentRecord = false;
+let isReloadingAdsMonth = null;
+let adsMiniCalYear = (new Date()).getFullYear();
+let adsMiniCalMonth = (new Date()).getMonth(); // 0-11
+let adsRecordSelectedIso = '';
+
+function toggleAddAdsPaymentForm(event, targetMonth = null) {
+  if (event) event.stopPropagation();
+  const next = (targetMonth !== null && targetMonth !== undefined)
+    ? ((isAddingAdsPaymentRecord === targetMonth) ? false : targetMonth)
+    : (isAddingAdsPaymentRecord ? false : (inlineEditingMonth || true));
+  isAddingAdsPaymentRecord = next;
+  if (typeof next === 'number') {
+    const now = new Date();
+    const isCur = (activeBoostYear === now.getFullYear() && next === (now.getMonth() + 1));
+    adsRecordSelectedIso = isCur
+      ? ((typeof getLocalIsoDate === 'function') ? getLocalIsoDate(now) : now.toISOString().slice(0, 10))
+      : `${activeBoostYear}-${String(next).padStart(2, '0')}-01`;
+    adsMiniCalYear = parseInt(adsRecordSelectedIso.slice(0, 4), 10);
+    adsMiniCalMonth = parseInt(adsRecordSelectedIso.slice(5, 7), 10) - 1;
+  }
+  renderBoostModalList();
+}
+
+function toggleAdsRecordMiniCalendar(event) {
+  if (event) event.stopPropagation();
+  const popup = document.getElementById('ads-record-mini-calendar-popup');
+  if (!popup) return;
+  const willOpen = popup.classList.contains('hidden');
+  if (willOpen) {
+    renderAdsRecordMiniCalendar();
+    popup.classList.remove('hidden');
+  } else {
+    popup.classList.add('hidden');
+  }
+}
+
+function changeAdsRecordMiniCalMonth(delta, event) {
+  if (event) event.stopPropagation();
+  adsMiniCalMonth += delta;
+  if (adsMiniCalMonth < 0) { adsMiniCalMonth = 11; adsMiniCalYear--; }
+  else if (adsMiniCalMonth > 11) { adsMiniCalMonth = 0; adsMiniCalYear++; }
+  renderAdsRecordMiniCalendar();
+}
+
+function selectAdsRecordMiniCalDate(iso, event) {
+  if (event) event.stopPropagation();
+  adsRecordSelectedIso = iso;
+  const [y, m, d] = iso.split('-');
+  const hiddenIn = document.getElementById('ads-record-date');
+  const lbl = document.getElementById('ads-record-date-label');
+  if (hiddenIn) hiddenIn.value = iso;
+  if (lbl) lbl.textContent = `${d}/${m}/${y}`;
+  const popup = document.getElementById('ads-record-mini-calendar-popup');
+  if (popup) popup.classList.add('hidden');
+}
+
+function selectAdsRecordQuickDay(type, event) {
+  if (event) event.stopPropagation();
+  const iso = type === 'yesterday'
+    ? (typeof getYesterdayIso === 'function' ? getYesterdayIso() : getLocalIsoDate(new Date(Date.now() - 86400000)))
+    : (typeof getLocalIsoDate === 'function' ? getLocalIsoDate(new Date()) : new Date().toISOString().slice(0, 10));
+  adsMiniCalYear = parseInt(iso.slice(0, 4), 10);
+  adsMiniCalMonth = parseInt(iso.slice(5, 7), 10) - 1;
+  selectAdsRecordMiniCalDate(iso, event);
+}
+
+function renderAdsRecordMiniCalendar() {
+  const popup = document.getElementById('ads-record-mini-calendar-popup');
+  if (!popup) return;
+  const isEn = appState.language === 'en';
+  const calMonths = (typeof getCalMonthNames === 'function')
+    ? getCalMonthNames()
+    : ['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
+  const monthName = calMonths[adsMiniCalMonth] || '';
+  const firstDay = new Date(adsMiniCalYear, adsMiniCalMonth, 1).getDay();
+  const daysInMonth = new Date(adsMiniCalYear, adsMiniCalMonth + 1, 0).getDate();
+  const todayIso = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(new Date()) : new Date().toISOString().slice(0, 10);
+  const wDays = isEn ? ['S','M','T','W','T','F','S'] : ['អា','ច','អ','ព','ព្រ','សុ','ស'];
+
+  let cells = '';
+  for (let i = 0; i < firstDay; i++) cells += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${adsMiniCalYear}-${String(adsMiniCalMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isSel = (iso === adsRecordSelectedIso);
+    const isToday = (iso === todayIso);
+    const cls = isSel
+      ? 'bg-orange-500 text-white font-bold shadow'
+      : (isToday
+          ? 'border border-orange-500/60 text-orange-400 font-bold hover:bg-orange-500/15'
+          : 'text-slate-200 hover:bg-white/10 font-medium');
+    cells += `<button type="button" onclick="selectAdsRecordMiniCalDate('${iso}', event)" class="w-7 h-7 mx-auto rounded-lg text-[11px] font-mono flex items-center justify-center transition ${cls}">${d}</button>`;
+  }
+
+  popup.innerHTML = `
+    <div class="flex items-center justify-between mb-2 px-1">
+      <button type="button" onclick="changeAdsRecordMiniCalMonth(-1, event)" class="w-6 h-6 rounded-full hover:bg-white/10 text-slate-300 flex items-center justify-center font-bold">‹</button>
+      <span class="text-xs font-bold text-white">${monthName} ${adsMiniCalYear}</span>
+      <button type="button" onclick="changeAdsRecordMiniCalMonth(1, event)" class="w-6 h-6 rounded-full hover:bg-white/10 text-slate-300 flex items-center justify-center font-bold">›</button>
+    </div>
+    <div class="grid grid-cols-7 gap-0.5 text-center text-[9.5px] text-slate-400 font-bold mb-1">${wDays.map(w => `<div>${w}</div>`).join('')}</div>
+    <div class="grid grid-cols-7 gap-0.5">${cells}</div>
+  `;
+}
+
+function submitNewAdsPayment() {
+  const dateIn = document.getElementById('ads-record-date');
+  const amtIn = document.getElementById('ads-record-amount');
+  const noteIn = document.getElementById('ads-record-note');
+  if (!dateIn || !amtIn) return;
+  const iso = (dateIn.value || '').trim();
+  const val = parseFloat((amtIn.value || '').trim());
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso) || isNaN(val) || val <= 0) {
+    if (typeof showToastNotification === 'function') {
+      showToastNotification(appState.language === 'en' ? '⚠️ Enter valid date & amount' : '⚠️ សូមបញ្ចូលថ្ងៃទី និងទឹកប្រាក់ត្រឹមត្រូវ');
+    }
+    return;
+  }
+  const [yr, mo, dy] = iso.split('-');
+  const ddmmyyyy = `${dy}/${mo}/${yr}`;
+  const note = (noteIn && noteIn.value ? noteIn.value : '').trim();
+
+  // 1. Save locally immediately (so users without Ads Payments tab also keep it cleanly)
+  saveLocalAdsPaymentEntry({
+    date: ddmmyyyy,
+    isoDate: iso,
+    yearMonth: `${yr}-${mo}`,
+    amount: Math.round(val * 100) / 100,
+    note: note || 'Ads Payment',
+    source: 'Local / Sheet'
+  });
+
+  // 2. Dispatch to Google Sheet Apps Script webhook if connected
+  try {
+    const webhookUrl = (typeof getAppsScriptWebhookUrl === 'function' ? getAppsScriptWebhookUrl() : null) || (typeof DEFAULT_APPS_SCRIPT_URL !== 'undefined' ? DEFAULT_APPS_SCRIPT_URL : '');
+    const safeSheetId = (typeof getSafeWebhookSheetId === 'function') ? getSafeWebhookSheetId() : '';
+    if (navigator.onLine && webhookUrl && webhookUrl.startsWith('http') && safeSheetId) {
+      fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'add_ads_payment',
+          sheetId: safeSheetId,
+          date: ddmmyyyy,
+          amount: val,
+          note: note
+        })
+      }).catch(() => {});
+    }
+  } catch (_) {}
+
+  isAddingAdsPaymentRecord = false;
+  activeBoostYear = parseInt(yr, 10);
+  inlineEditingMonth = parseInt(mo, 10);
+  renderBoostModal();
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+  if (typeof showToastNotification === 'function') {
+    showToastNotification(appState.language === 'en' ? 'Saved ✓' : 'រក្សាទុករួចរាល់ ✓');
+  }
+}
+
 function renderBoostModal() {
-  const now = new Date();
-  const curY = now.getFullYear();
-  const curM = now.getMonth() + 1;
+  const isEn = appState.language === 'en';
+  const titleEl = document.getElementById('boost-modal-title');
+  const subEl = document.getElementById('boost-modal-subtitle');
+  if (titleEl) titleEl.textContent = 'Ads Payments';
+  if (subEl) subEl.textContent = isEn ? 'Monthly ad spend' : 'ចំណាយ Boost ប្រចាំខែ';
 
   // 1. Year Display
   const yearDisplay = document.getElementById('boost-modal-year-display');
-  if (yearDisplay) yearDisplay.textContent = `ឆ្នាំ ${activeBoostYear}`;
+  if (yearDisplay) yearDisplay.textContent = isEn ? String(activeBoostYear) : `ឆ្នាំ ${activeBoostYear}`;
 
-  // 2. Compute Summary
-  let actualSpent = 0;
-  let plannedBudget = 0;
+  // 2. Compute Summary from actual months with data
   let totalYear = 0;
+  let activeMonthsCount = 0;
+  let totalTxnsCount = 0;
 
   for (let m = 1; m <= 12; m++) {
+    const adsTab = getAdsPaymentsTabMonthData(activeBoostYear, m);
+    const expBoost = getDailyExpensesBoostMonthData(activeBoostYear, m);
+    const isOverridden = isBoostOverridden(activeBoostYear, m);
     const val = getBoostForMonth(activeBoostYear, m);
-    totalYear += val;
-    if (activeBoostYear < curY || (activeBoostYear === curY && m <= curM)) {
-      actualSpent += val;
-    } else {
-      plannedBudget += val;
+    const hasData = adsTab.hasTab || adsTab.hasLocal || isOverridden || expBoost.hasData || val > 0;
+    if (hasData) {
+      activeMonthsCount++;
+      totalYear += val;
+      if (adsTab.hasTab || adsTab.hasLocal) totalTxnsCount += adsTab.entries.length;
+      else if (expBoost.hasData) totalTxnsCount += expBoost.entries.length;
+      else totalTxnsCount += 1;
     }
   }
 
-  // 3. Render Summary Header
+  // 3. Render Summary Header (Single-Line Standard matching Sales / Expenses / Bank)
+  const avgPerMonth = activeMonthsCount > 0 ? (totalYear / activeMonthsCount) : 0;
   const summaryEl = document.getElementById('boost-modal-summary');
   if (summaryEl) {
     summaryEl.innerHTML = `
-      <div class="p-2.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col justify-between">
-        <span class="text-slate-400 text-[10px] leading-tight mb-1">ចំណាយជាក់ស្តែង</span>
-        <span class="font-mono text-rose-400 font-bold text-sm tracking-tight">${formatUSD(actualSpent)}</span>
+      <div class="flex items-center gap-1.5 text-slate-300 text-[11px] sm:text-xs min-w-0 truncate">
+        <span class="font-semibold">${isEn ? 'Avg:' : 'មធ្យមភាគ:'} <span class="text-white font-mono font-bold">${formatUSD(avgPerMonth)}</span></span>
+        <span class="text-slate-500">|</span>
+        <span class="text-sky-400 font-mono font-bold">${totalTxnsCount} ${isEn ? 'items' : 'ដង'}</span>
       </div>
-      <div class="p-2.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col justify-between">
-        <span class="text-slate-400 text-[10px] leading-tight mb-1">ផែនការទៅមុខ</span>
-        <span class="font-mono text-blue-400 font-bold text-sm tracking-tight">${formatUSD(plannedBudget)}</span>
-      </div>
-      <div class="p-2.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col justify-between">
-        <span class="text-slate-400 text-[10px] leading-tight mb-1">សរុបពេញ ${activeBoostYear}</span>
-        <span class="font-mono text-emerald-400 font-bold text-sm tracking-tight">${formatUSD(totalYear)}</span>
+      <div class="flex items-center gap-1.5 font-mono font-bold text-sm text-rose-400 text-right shrink-0">
+        <span class="text-[11px] text-slate-400 font-sans font-normal">${isEn ? 'Total:' : 'សរុប:'}</span>
+        <span>${formatUSD(totalYear)}</span>
       </div>
     `;
   }
 
-  // 4. Render 12 Months List
+  // 4. Render Months With Data Only
   renderBoostModalList();
 }
 
@@ -17569,126 +17904,492 @@ function renderBoostModalList() {
   const listEl = document.getElementById('boost-modal-list');
   if (!listEl) return;
 
+  const isEn = appState.language === 'en';
   const now = new Date();
   const curY = now.getFullYear();
   const curM = now.getMonth() + 1;
 
-  let html = '';
+  const visibleMonths = [];
+  const missingMonths = [];
 
   for (let m = 1; m <= 12; m++) {
-    const isCur = (activeBoostYear === curY && m === curM);
-    const isPast = (activeBoostYear < curY || (activeBoostYear === curY && m < curM));
-    const isFuture = (activeBoostYear > curY || (activeBoostYear === curY && m > curM));
-    
-    const val = getBoostForMonth(activeBoostYear, m);
-    const sheetVal = getSheetBoostForMonth(activeBoostYear, m);
+    const adsTab = getAdsPaymentsTabMonthData(activeBoostYear, m);
+    const expBoost = getDailyExpensesBoostMonthData(activeBoostYear, m);
     const isOverridden = isBoostOverridden(activeBoostYear, m);
-    const isEditing = (inlineEditingMonth === m);
-
-    let statusBadge = '';
-    if (isCur) {
-      statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-medium text-[10px] border border-emerald-500/30">ខែបច្ចុប្បន្ន</span>';
-    } else if (isPast) {
-      statusBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-400 font-normal text-[10px]">បានកន្លងផុត</span>';
+    const val = getBoostForMonth(activeBoostYear, m);
+    const hasData = adsTab.hasTab || adsTab.hasLocal || isOverridden || expBoost.hasData || val > 0;
+    if (hasData) {
+      visibleMonths.push({ m, adsTab, expBoost, isOverridden, val });
     } else {
-      statusBadge = '<span class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-medium text-[10px] border border-blue-500/30">ផែនការ</span>';
+      missingMonths.push(m);
     }
+  }
 
-    let sourceBadge = '';
-    if (isOverridden) {
-      sourceBadge = '<span class="boost-manual-badge text-[9.5px] text-amber-400 font-semibold">កែប្រែដោយដៃ</span>';
-    } else if (sheetVal > 0) {
-      sourceBadge = '<span class="boost-source-badge text-[9.5px] text-slate-400 font-mono">Backup</span>';
-    }
+  let html = '';
 
-    const monthName = BOOST_KHMER_MONTHS[m];
+  const EN_MONTH_NAMES = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-    html += `
-      <div class="rounded-2xl bg-white/5 border ${isCur ? 'border-orange-500/40 bg-orange-500/5' : (isEditing ? 'border-rose-500/40' : 'border-white/5')} transition overflow-hidden">
-        
-        <!-- Touch Item Row: Standard multi-row card rhythm matching Sales/Expenses/Bank -->
-        <div onclick="toggleInlineMonthBoost(${m})" 
-             class="py-2 px-3 flex items-center justify-between cursor-pointer hover:bg-white/5 active:scale-[0.99] transition ios-touch-item">
-          
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-7 h-7 rounded-lg ${isCur ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : (isFuture ? 'bg-blue-500/15 text-blue-400 border border-blue-500/25' : 'bg-white/5 text-slate-300')} flex items-center justify-center font-bold text-[10.5px] shrink-0 font-mono">
-              ${m < 10 ? '0' + m : m}
-            </div>
-            
-            <div class="min-w-0 leading-tight">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-bold text-xs text-white leading-tight">ខែ${monthName}</span>
-                ${statusBadge}
-              </div>
-              <div class="flex items-center gap-1.5 mt-0.5">
-                <span class="text-[9.5px] text-slate-400 font-mono leading-none">Month ${m}</span>
-                ${sourceBadge ? `<span class="text-slate-600 text-[9px] leading-none">•</span>` + sourceBadge : ''}
-              </div>
-            </div>
-          </div>
-
-          <div class="text-right shrink-0 flex items-center gap-1.5">
-            <span class="font-mono font-bold text-xs sm:text-sm ${val > 0 ? 'text-rose-400' : 'text-slate-400'}">${formatUSD(val)}</span>
-            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500"></i>
-          </div>
-
+  const buildAdsRecordFormHtml = (selIso, selDisplay, closeOnClick) => `
+    <div class="p-2.5 rounded-xl bg-white/5 border border-rose-500/30 space-y-2 animate-fade-in relative">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-rose-400 flex items-center gap-1.5">
+          <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i>
+          ${isEn ? 'New Ads Payment' : 'កត់ត្រាចំណាយថ្មី'}
+        </span>
+        <button type="button" onclick="${closeOnClick}"
+                class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 flex items-center justify-center active:scale-95 transition"
+                title="${isEn ? 'Close' : 'បិទ'}">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="relative">
+          <input type="hidden" id="ads-record-date" value="${selIso}">
+          <button type="button" onclick="toggleAdsRecordMiniCalendar(event)"
+                  class="w-full h-9 px-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono text-xs flex items-center justify-between active:scale-[0.99] transition">
+            <span id="ads-record-date-label">${selDisplay}</span>
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+          </button>
+          <div id="ads-record-mini-calendar-popup"
+               class="hidden absolute left-0 top-full mt-1.5 w-60 bg-[#0C1425] border border-white/20 rounded-2xl shadow-2xl p-2.5 z-[80] animate-fade-in"></div>
         </div>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 font-mono font-bold text-xs">$</span>
+          <input type="number" id="ads-record-amount" step="any" min="0" placeholder="0.00"
+                 class="w-full h-9 pl-7 pr-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono text-xs font-bold focus:outline-none focus:border-rose-500">
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="text" id="ads-record-note" placeholder="${isEn ? 'Note (optional)' : 'កំណត់សម្គាល់ (ស្រេចចិត្ត)'}"
+               class="flex-1 h-9 px-3 rounded-xl bg-black/40 border border-white/15 text-white text-xs focus:outline-none focus:border-rose-500">
+        <button type="button" onclick="submitNewAdsPayment()"
+                class="h-9 px-3.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs active:scale-95 transition shrink-0">
+          ${isEn ? 'Save' : 'រក្សាទុក'}
+        </button>
+      </div>
+    </div>
+  `;
 
-        <!-- Inline Edit Panel (Revealed smoothly on touch) -->
-        ${isEditing ? `
-          <div class="p-3.5 pt-0 border-t border-white/10 bg-black/30 animate-fade-in font-sans">
-            <div class="pt-3">
-              <div class="flex items-center justify-between mb-1.5 text-[11px] text-slate-400">
-                <span>កំណត់ចំនួនលុយ Boost ខែ${monthName} (${activeBoostYear}):</span>
-              </div>
-
-              <div class="flex items-center gap-2 mb-1">
-                <div class="relative flex-1">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 font-mono font-bold text-sm">$</span>
-                  <input type="number" id="inline-boost-input-${m}" step="any" min="0" 
-                         value="${val > 0 ? val : ''}" placeholder="0.00"
-                         onkeydown="if(event.key === 'Enter') saveInlineMonthBoost(${m});"
-                         class="w-full pl-7 pr-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white font-mono text-sm font-bold focus:outline-none focus:border-rose-500 transition">
-                </div>
-                
-                <button onclick="saveInlineMonthBoost(${m})" 
-                        class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs active:scale-95 transition shadow-sm">
-                  រក្សាទុក
-                </button>
-                <button onclick="cancelInlineMonthBoost()" 
-                        class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 font-semibold text-xs active:scale-95 transition">
-                  បោះបង់
-                </button>
-              </div>
-            </div>
-          </div>
-        ` : ''}
-
+  if (visibleMonths.length === 0) {
+    if (isAddingAdsPaymentRecord === 'top') {
+      const topIso = adsRecordSelectedIso || ((activeBoostYear === curY)
+        ? ((typeof getLocalIsoDate === 'function') ? getLocalIsoDate(now) : now.toISOString().slice(0, 10))
+        : `${activeBoostYear}-01-01`);
+      const [ty, tm, td] = topIso.split('-');
+      html += `<div class="mb-2.5 relative z-30">${buildAdsRecordFormHtml(topIso, `${td}/${tm}/${ty}`, `isAddingAdsPaymentRecord=false;renderBoostModalList();`)}</div>`;
+    }
+    html += `
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-6 text-center space-y-2.5">
+        <div class="w-11 h-11 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/25 text-rose-400 flex items-center justify-center">
+          <i data-lucide="flame" class="w-5 h-5"></i>
+        </div>
+        <p class="text-xs font-bold text-white">${isEn ? `No Ads Payments data for ${activeBoostYear}` : `មិនទាន់មានទិន្នន័យ Ads Payments ឆ្នាំ ${activeBoostYear} ទេ`}</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">${isEn ? 'Months will appear automatically when Ads Payments or Boost expenses are recorded.' : 'ខែនីមួយៗនឹងបង្ហាញស្វ័យប្រវត្តិពេលមានទិន្នន័យពី Tab Ads Payments ឬ Daily Expenses (Boost)។'}</p>
       </div>
     `;
+  } else {
+    html += `<div class="space-y-1.5">`;
+    visibleMonths.forEach(({ m, adsTab, expBoost, isOverridden, val }) => {
+      const isCur = (activeBoostYear === curY && m === curM);
+      const isEditing = (inlineEditingMonth === m);
+      const isAddingHere = (isAddingAdsPaymentRecord === m);
+      const monthName = BOOST_KHMER_MONTHS[m];
+      const monthLabel = isEn ? EN_MONTH_NAMES[m] : `ខែ${monthName}`;
+
+      const entries = (adsTab.hasTab || adsTab.hasLocal) ? adsTab.entries : (expBoost.hasData ? expBoost.entries : []);
+      const entryCount = entries.length;
+
+      let sourceLabel = '';
+      if (adsTab.hasTab) {
+        sourceLabel = isEn ? `Paid · ${entryCount} ${entryCount === 1 ? 'payment' : 'payments'}` : `Ads Payments · ${entryCount} ដង`;
+      } else if (adsTab.hasLocal) {
+        sourceLabel = isEn ? `Local · ${entryCount} ${entryCount === 1 ? 'payment' : 'payments'}` : `កត់ត្រា (Local) · ${entryCount} ដង`;
+      } else if (isOverridden) {
+        sourceLabel = isEn ? 'Saved on Device' : 'រក្សាទុកលើឧបករណ៍';
+      } else if (expBoost.hasData) {
+        sourceLabel = isEn ? `Daily Expenses · ${entryCount} ${entryCount === 1 ? 'item' : 'items'}` : `Daily Expenses · ${entryCount} ដង`;
+      } else {
+        sourceLabel = 'Sheet';
+      }
+
+      const sortedEntries = [...entries].sort((a, b) => (b.isoDate || '').localeCompare(a.isoDate || ''));
+
+      // Comparison badge (no "ខែមុន" word — clean "+X.X% ↗" / "-X.X% ↘")
+      const buildSpendCompareBadge = (label, curAmt, prevAmt) => {
+        if (!(prevAmt > 0) || !(curAmt > 0)) return '';
+        const diffPct = ((curAmt - prevAmt) / prevAmt) * 100;
+        const absStr = Math.abs(diffPct).toFixed(1);
+        const isUp = diffPct > 0.05;
+        const isDown = diffPct < -0.05;
+        const sign = isUp ? '+' : (isDown ? '-' : '');
+        const arrow = isUp ? '↗' : (isDown ? '↘' : '→');
+        const cls = isUp
+          ? 'text-rose-400 bg-rose-500/10 border-rose-500/25'
+          : (isDown
+              ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
+              : 'text-slate-400 bg-white/5 border-white/10');
+        const prefix = label ? `${label} ` : '';
+        return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full font-mono text-[9px] font-bold border ${cls} leading-none whitespace-nowrap">${prefix}${sign}${absStr}% ${arrow}</span>`;
+      };
+      const prevMoY = m === 1 ? (activeBoostYear - 1) : activeBoostYear;
+      const prevMoM = m === 1 ? 12 : (m - 1);
+      const momBadge = buildSpendCompareBadge('', val, getBoostForMonth(prevMoY, prevMoM));
+      const prevYearVal = getBoostForMonth(activeBoostYear - 1, m);
+      const yoyBadge = buildSpendCompareBadge('', val, prevYearVal);
+
+      const defaultDateIso = isCur
+        ? ((typeof getLocalIsoDate === 'function') ? getLocalIsoDate(now) : now.toISOString().slice(0, 10))
+        : `${activeBoostYear}-${String(m).padStart(2, '0')}-01`;
+
+      const selIso = adsRecordSelectedIso || defaultDateIso;
+      const [sy, sm, sd] = selIso.split('-');
+      const selDisplay = `${sd}/${sm}/${sy}`;
+
+      html += `
+        <div id="boost-month-card-${m}" class="ios-glass-card rounded-2xl border ${isAddingHere ? 'overflow-visible relative z-30' : 'overflow-hidden'} transition-all duration-200 ${isEditing ? 'is-expanded border-orange-500/45 shadow-lg' : (isCur ? 'border-orange-500/35' : 'border-white/10')}">
+          <!-- Clean 2-Line Payment Activity Bar with Month Number Badge -->
+          <div onclick="toggleInlineMonthBoost(${m})"
+               class="py-2.5 px-3 flex items-center justify-between cursor-pointer select-none"
+               style="-webkit-tap-highlight-color:transparent;">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl ${isCur ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'} flex items-center justify-center font-bold text-[11px] shrink-0 font-mono">
+                ${m < 10 ? '0' + m : m}
+              </div>
+              <div class="min-w-0 flex-1">
+                <!-- Line 1: Month + Current + Single MoM % Badge -->
+                <div class="flex items-center gap-1.5 flex-wrap leading-normal">
+                  <span class="font-bold text-xs sm:text-sm text-white leading-normal">${monthLabel}</span>
+                  ${isCur ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold text-[9px] border border-emerald-500/30 leading-none">${isEn ? 'Now' : 'ខែនេះ'}</span>` : ''}
+                  ${momBadge}
+                </div>
+                <!-- Line 2: Clean Source & Count -->
+                <div class="text-[10.5px] text-slate-400 mt-0.5 leading-tight truncate">
+                  ${sourceLabel}
+                </div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0 flex items-center gap-2 pl-2">
+              <span class="font-mono font-bold text-xs sm:text-sm ${val > 0 ? 'text-white' : 'text-slate-400'}">${formatUSD(val)}</span>
+              <i data-lucide="${isEditing ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-slate-500"></i>
+            </div>
+          </div>
+
+          ${isEditing ? `
+            <div class="p-3 border-t border-white/10 bg-black/30 rounded-b-2xl space-y-2.5 animate-fade-in">
+              ${prevYearVal > 0 && yoyBadge ? `
+                <div class="px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2 text-[11px]">
+                  <span class="text-slate-400">${isEn ? `Same month ${activeBoostYear - 1}:` : `ខែដូចគ្នា ឆ្នាំ ${activeBoostYear - 1}៖`} <strong class="font-mono text-slate-200">${formatUSD(prevYearVal)}</strong></span>
+                  ${yoyBadge}
+                </div>
+              ` : ''}
+              ${isAddingHere ? buildAdsRecordFormHtml(selIso, selDisplay, `toggleAddAdsPaymentForm(event, ${m})`) : ''}
+
+              ${!adsTab.hasTab ? `
+                <!-- Device Fallback Edit Box (Only when Ads Payments tab has no rows for this month) -->
+                <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                  <div class="flex items-center justify-between text-[10.5px] text-slate-400">
+                    <span>${isEn ? 'Edit / Save on Device:' : 'កែប្រែ / រក្សាទុកលើឧបករណ៍៖'}</span>
+                    ${isOverridden ? `<button type="button" onclick="resetInlineMonthBoost(${m})" class="text-amber-400 hover:underline font-semibold">${isEn ? 'Clear Device' : 'លុបតម្លៃដៃ'}</button>` : ''}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 font-mono font-bold text-sm">$</span>
+                      <input type="number" id="inline-boost-input-${m}" step="any" min="0"
+                             value="${val > 0 ? val : ''}" placeholder="0.00"
+                             onkeydown="if(event.key === 'Enter') saveInlineMonthBoost(${m});"
+                             class="w-full h-9 pl-7 pr-3 rounded-xl bg-black/40 border border-white/15 text-white font-mono text-sm font-bold focus:outline-none focus:border-rose-500 transition">
+                    </div>
+                    <button type="button" onclick="saveInlineMonthBoost(${m})"
+                            class="h-9 px-3.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs active:scale-95 transition shadow-sm">
+                      ${isEn ? 'Save' : 'រក្សាទុក'}
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- Daily Entries Breakdown -->
+              ${sortedEntries.length > 0 ? `
+                <div class="rounded-xl bg-black/25 border border-white/10 divide-y divide-white/5 max-h-60 overflow-y-auto no-scrollbar">
+                  ${sortedEntries.map(item => `
+                    <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-mono font-semibold text-[11.5px] text-white">${escapeHtml(item.date)}</div>
+                        ${item.note ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.note)}</div>` : ''}
+                      </div>
+                      <span class="font-mono font-bold text-xs text-rose-400 shrink-0">${formatUSD(item.amount)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="py-2 text-center text-[11px] text-slate-400">
+                  ${isEn ? 'No daily breakdown rows from Sheet for this month.' : 'មិនទាន់មានជួរថ្ងៃលម្អិតពី Sheet សម្រាប់ខែនេះទេ។'}
+                </div>
+              `}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    });
+    html += `</div>`;
+  }
+
+  // Device entry adder for users who haven't created Ads Payments tab yet
+  if (missingMonths.length > 0) {
+    if (isAddingDeviceBoostMonth) {
+      html += `
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white">${isEn ? 'Add Month on Device' : 'កត់ត្រាខែថ្មីលើឧបករណ៍'}</span>
+            <button type="button" onclick="toggleAddDeviceBoostMonth(false)" class="text-xs text-slate-400 hover:text-white">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="device-boost-add-month" class="h-9 px-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-xs font-semibold focus:outline-none">
+              ${missingMonths.map(mm => `<option value="${mm}">${isEn ? EN_MONTH_NAMES[mm] : `ខែ${BOOST_KHMER_MONTHS[mm]}`}</option>`).join('')}
+            </select>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 font-mono font-bold text-xs">$</span>
+              <input type="number" id="device-boost-add-amount" step="any" min="0" placeholder="0.00"
+                     class="w-full h-9 pl-7 pr-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono text-xs font-bold focus:outline-none focus:border-rose-500">
+            </div>
+          </div>
+          <button type="button" onclick="saveNewDeviceBoostMonth()"
+                  class="w-full h-9 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs active:scale-95 transition">
+            ${isEn ? 'Save on Device' : 'រក្សាទុកលើឧបករណ៍'}
+          </button>
+        </div>
+      `;
+    } else {
+      html += `
+        <button type="button" onclick="toggleAddDeviceBoostMonth(true)"
+                class="w-full py-2.5 px-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-dashed border-white/15 text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-rose-400"></i>
+          <span>${isEn ? 'Add Month on Device' : 'កត់ត្រាខែលើឧបករណ៍'}</span>
+        </button>
+      `;
+    }
   }
 
   listEl.innerHTML = html;
   if (window.lucide) window.lucide.createIcons();
+}
 
-  if (inlineEditingMonth !== null) {
-    const inputEl = document.getElementById(`inline-boost-input-${inlineEditingMonth}`);
-    if (inputEl) {
-      setTimeout(() => {
-        inputEl.focus();
-        inputEl.select();
-      }, 50);
+function toggleAddDeviceBoostMonth(show) {
+  isAddingDeviceBoostMonth = Boolean(show);
+  renderBoostModalList();
+}
+
+function saveNewDeviceBoostMonth() {
+  const mSel = document.getElementById('device-boost-add-month');
+  const amtIn = document.getElementById('device-boost-add-amount');
+  if (!mSel || !amtIn) return;
+  const m = parseInt(mSel.value, 10);
+  const val = parseFloat((amtIn.value || '').trim());
+  if (!m || isNaN(val) || val <= 0) {
+    if (typeof showToastNotification === 'function') {
+      showToastNotification(appState.language === 'en' ? '⚠️ Enter a valid amount' : '⚠️ សូមបញ្ចូលទឹកប្រាក់ត្រឹមត្រូវ');
+    }
+    return;
+  }
+  setMonthBoostAmount(activeBoostYear, m, val);
+  isAddingDeviceBoostMonth = false;
+  inlineEditingMonth = m;
+  renderBoostModal();
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+}
+
+async function reloadAdsPaymentsAll(event) {
+  if (event) event.stopPropagation();
+  const icon = document.getElementById('boost-header-reload-icon');
+  if (icon) icon.classList.add('animate-spin');
+  try {
+    if (window.DataService && typeof DataService.fetchData === 'function') {
+      await DataService.fetchData(true, true);
+    }
+    if (typeof showToastNotification === 'function') {
+      showToastNotification(appState.language === 'en' ? 'Refreshed ✓' : 'ទាញទិន្នន័យរួចរាល់ ✓');
+    }
+  } catch (_) {}
+  if (icon) icon.classList.remove('animate-spin');
+  renderBoostModal();
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+}
+
+async function downloadAdsPaymentsYearPDF() {
+  const rows = [];
+  let totalYear = 0;
+  let totalTxns = 0;
+  for (let m = 1; m <= 12; m++) {
+    const adsTab = getAdsPaymentsTabMonthData(activeBoostYear, m);
+    const expBoost = getDailyExpensesBoostMonthData(activeBoostYear, m);
+    const isOverridden = isBoostOverridden(activeBoostYear, m);
+    const val = getBoostForMonth(activeBoostYear, m);
+    const hasData = adsTab.hasTab || adsTab.hasLocal || isOverridden || expBoost.hasData || val > 0;
+    if (hasData) {
+      const cnt = (adsTab.hasTab || adsTab.hasLocal) ? adsTab.entries.length : (expBoost.hasData ? expBoost.entries.length : 1);
+      rows.push({ m, name: BOOST_KHMER_MONTHS[m] || String(m).padStart(2, '0'), cnt, val });
+      totalYear += val;
+      totalTxns += cnt;
     }
   }
+  const avg = rows.length > 0 ? (totalYear / rows.length) : 0;
+
+  let host = document.getElementById('ads-payments-pdf-host');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'ads-payments-pdf-host';
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:720px;background:#ffffff;color:#0f172a;z-index:-1;';
+    document.body.appendChild(host);
+  }
+
+  const rowsHtml = rows.length > 0
+    ? rows.map((r, idx) => `
+        <tr style="border-bottom:1px solid #e2e8f0;background:${idx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+          <td style="padding:7px 10px;text-align:center;color:#64748b;font-weight:700;">${String(r.m).padStart(2, '0')}</td>
+          <td style="padding:7px 10px;font-weight:700;color:#0f172a;">ខែ${escapeHtml(r.name)} ${activeBoostYear}</td>
+          <td style="padding:7px 10px;text-align:center;color:#475569;">${r.cnt} ដង</td>
+          <td style="padding:7px 10px;text-align:right;font-family:monospace;font-weight:700;color:#e11d48;">$${(Number(r.val) || 0).toFixed(2)}</td>
+        </tr>
+      `).join('')
+    : `<tr><td colspan="4" style="padding:12px;text-align:center;color:#64748b;">មិនទាន់មានទិន្នន័យឆ្នាំ ${activeBoostYear} ទេ</td></tr>`;
+
+  host.innerHTML = `
+    <div id="ads-payments-pdf-paper" style="padding:28px 32px;background:#ffffff;color:#0f172a;font-family:'Battambang','Kantumruy Pro',sans-serif;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #f59e0b;padding-bottom:12px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#0f172a;">Ads Payments — BOSTAR GROUP</div>
+          <div style="font-size:12px;color:#475569;margin-top:2px;">របាយការណ៍ចំណាយផ្សព្វផ្សាយ ប្រចាំឆ្នាំ ${activeBoostYear}</div>
+        </div>
+        <div style="text-align:right;font-size:11px;color:#475569;">
+          <div><strong>សរុបឆ្នាំ៖</strong> <span style="color:#e11d48;font-weight:800;font-size:14px;">$${totalYear.toFixed(2)}</span></div>
+          <div>មធ្យមភាគ៖ $${avg.toFixed(2)} / ខែ · ${totalTxns} ដង</div>
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #cbd5e1;">
+        <thead>
+          <tr style="background:#0f172a;color:#ffffff;">
+            <th style="padding:8px 10px;text-align:center;width:48px;">ល.រ</th>
+            <th style="padding:8px 10px;text-align:left;">ខែ</th>
+            <th style="padding:8px 10px;text-align:center;width:110px;">ប្រតិបត្តិការ</th>
+            <th style="padding:8px 10px;text-align:right;width:130px;">ចំនួន ($ USD)</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot>
+          <tr style="background:#fef3c7;border-top:2px solid #f59e0b;font-weight:800;">
+            <td colspan="2" style="padding:9px 10px;text-align:left;">សរុបរួមឆ្នាំ ${activeBoostYear}</td>
+            <td style="padding:9px 10px;text-align:center;">${totalTxns} ដង</td>
+            <td style="padding:9px 10px;text-align:right;font-family:monospace;color:#e11d48;">$${totalYear.toFixed(2)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+
+  const paper = document.getElementById('ads-payments-pdf-paper');
+  const fileName = `Ads_Payments_${activeBoostYear}.pdf`;
+  try {
+    if (window.BostarCore && typeof window.BostarCore.exportElementAsPdf === 'function') {
+      const res = await window.BostarCore.exportElementAsPdf(paper, fileName, { preferShare: true });
+      if (res && res.ok && res.method !== 'cancelled' && typeof showToastNotification === 'function') {
+        showToastNotification(appState.language === 'en' ? 'PDF downloaded ✓' : 'ទាញយក PDF រួចរាល់ ✓');
+      }
+    }
+  } catch (_) {}
+  if (host) host.innerHTML = '';
+}
+
+async function downloadAdsPaymentsMonthPDF(monthNum, event) {
+  if (event) event.stopPropagation();
+  const adsTab = getAdsPaymentsTabMonthData(activeBoostYear, monthNum);
+  const expBoost = getDailyExpensesBoostMonthData(activeBoostYear, monthNum);
+  const entries = adsTab.hasTab ? adsTab.entries : (expBoost.hasData ? expBoost.entries : []);
+  const mPad = String(monthNum).padStart(2, '0');
+  const monthName = BOOST_KHMER_MONTHS[monthNum] || mPad;
+  const totalAmt = getBoostForMonth(activeBoostYear, monthNum);
+  const sorted = [...entries].sort((a, b) => (a.isoDate || '').localeCompare(b.isoDate || ''));
+
+  let host = document.getElementById('ads-payments-pdf-host');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'ads-payments-pdf-host';
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:720px;background:#ffffff;color:#0f172a;z-index:-1;';
+    document.body.appendChild(host);
+  }
+
+  const rowsHtml = sorted.length > 0
+    ? sorted.map((e, idx) => `
+        <tr style="border-bottom:1px solid #e2e8f0;background:${idx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+          <td style="padding:7px 10px;text-align:center;color:#64748b;font-weight:700;">${String(idx + 1).padStart(2, '0')}</td>
+          <td style="padding:7px 10px;font-family:monospace;font-weight:700;color:#0f172a;">${escapeHtml(e.date)}</td>
+          <td style="padding:7px 10px;color:#475569;">${escapeHtml(e.note || e.source || 'Ads Payments')}</td>
+          <td style="padding:7px 10px;text-align:right;font-family:monospace;font-weight:700;color:#e11d48;">$${(Number(e.amount) || 0).toFixed(2)}</td>
+        </tr>
+      `).join('')
+    : `
+        <tr>
+          <td style="padding:8px 10px;text-align:center;color:#64748b;font-weight:700;">01</td>
+          <td style="padding:8px 10px;font-family:monospace;font-weight:700;">${mPad}/${activeBoostYear}</td>
+          <td style="padding:8px 10px;color:#475569;">សរុបប្រចាំខែ (Device)</td>
+          <td style="padding:8px 10px;text-align:right;font-family:monospace;font-weight:700;color:#e11d48;">$${totalAmt.toFixed(2)}</td>
+        </tr>
+      `;
+
+  host.innerHTML = `
+    <div id="ads-payments-pdf-paper" style="padding:28px 32px;background:#ffffff;color:#0f172a;font-family:'Battambang','Kantumruy Pro',sans-serif;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #f59e0b;padding-bottom:12px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#0f172a;">Ads Payments — BOSTAR GROUP</div>
+          <div style="font-size:12px;color:#475569;margin-top:2px;">របាយការណ៍ចំណាយផ្សព្វផ្សាយ ខែ${monthName} ឆ្នាំ ${activeBoostYear}</div>
+        </div>
+        <div style="text-align:right;font-size:11px;color:#475569;">
+          <div><strong>សរុបខែ៖</strong> <span style="color:#e11d48;font-weight:800;font-size:14px;">$${totalAmt.toFixed(2)}</span></div>
+          <div>ចំនួន ${sorted.length || 1} ដង</div>
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #cbd5e1;">
+        <thead>
+          <tr style="background:#0f172a;color:#ffffff;">
+            <th style="padding:8px 10px;text-align:center;width:48px;">ល.រ</th>
+            <th style="padding:8px 10px;text-align:left;width:130px;">កាលបរិច្ឆេទ</th>
+            <th style="padding:8px 10px;text-align:left;">ប្រភព / កំណត់សម្គាល់</th>
+            <th style="padding:8px 10px;text-align:right;width:120px;">ចំនួន ($ USD)</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot>
+          <tr style="background:#fef3c7;border-top:2px solid #f59e0b;font-weight:800;">
+            <td colspan="3" style="padding:9px 10px;text-align:left;">សរុបរួមខែ${monthName} ${activeBoostYear}</td>
+            <td style="padding:9px 10px;text-align:right;font-family:monospace;color:#e11d48;">$${totalAmt.toFixed(2)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+
+  const paper = document.getElementById('ads-payments-pdf-paper');
+  const fileName = `Ads_Payments_${activeBoostYear}_${mPad}.pdf`;
+  try {
+    if (window.BostarCore && typeof window.BostarCore.exportElementAsPdf === 'function') {
+      const res = await window.BostarCore.exportElementAsPdf(paper, fileName, { preferShare: true });
+      if (res && res.ok && res.method !== 'cancelled' && typeof showToastNotification === 'function') {
+        showToastNotification(appState.language === 'en' ? 'PDF downloaded ✓' : 'ទាញយក PDF រួចរាល់ ✓');
+      }
+    }
+  } catch (_) {}
+  if (host) host.innerHTML = '';
 }
 
 function toggleInlineMonthBoost(monthNum) {
-  if (inlineEditingMonth === monthNum) {
-    inlineEditingMonth = null;
-  } else {
-    inlineEditingMonth = monthNum;
-  }
+  const expanding = (inlineEditingMonth !== monthNum);
+  inlineEditingMonth = expanding ? monthNum : null;
   renderBoostModalList();
+  if (expanding) {
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`boost-month-card-${monthNum}`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
 }
 
 function cancelInlineMonthBoost() {
@@ -17702,7 +18403,9 @@ function saveInlineMonthBoost(monthNum) {
   const raw = input.value.trim();
   const val = raw === '' ? 0 : parseFloat(raw);
   if (isNaN(val) || val < 0) {
-    if (typeof showToastNotification === 'function') showToastNotification('⚠️ សូមបញ្ចូលចំនួនទឹកប្រាក់ត្រឹមត្រូវ');
+    if (typeof showToastNotification === 'function') {
+      showToastNotification(appState.language === 'en' ? '⚠️ Enter valid amount' : '⚠️ សូមបញ្ចូលទឹកប្រាក់ត្រឹមត្រូវ');
+    }
     return;
   }
 
@@ -17711,7 +18414,7 @@ function saveInlineMonthBoost(monthNum) {
   renderBoostModal();
 
   if (typeof showToastNotification === 'function') {
-    showToastNotification(`🎯 បានរក្សាទុក Boost $${val.toFixed(2)} (ខែ ${monthNum}/${activeBoostYear})`);
+    showToastNotification(appState.language === 'en' ? 'Saved ✓' : 'រក្សាទុករួចរាល់ ✓');
   }
   if (typeof renderCurrentView === 'function') renderCurrentView();
 }
@@ -17721,9 +18424,8 @@ function resetInlineMonthBoost(monthNum) {
   inlineEditingMonth = null;
   renderBoostModal();
 
-  const sheetVal = getSheetBoostForMonth(activeBoostYear, monthNum);
   if (typeof showToastNotification === 'function') {
-    showToastNotification(`🔄 បានត្រឡប់ទៅប្រើទិន្នន័យដើម ($${sheetVal.toFixed(2)})`);
+    showToastNotification(appState.language === 'en' ? 'Cleared ✓' : 'សម្អាតរួចរាល់ ✓');
   }
   if (typeof renderCurrentView === 'function') renderCurrentView();
 }
@@ -22139,7 +22841,7 @@ function closeAllModalContextMenus() {
   document.querySelectorAll('.modal-context-backdrop').forEach(el => el.classList.add('hidden'));
   const backdrop = document.getElementById('member-daily-context-backdrop');
   if (backdrop) backdrop.classList.add('hidden');
-  ['sales', 'payables', 'expenses', 'cod', 'bank', 'teamsets', 'member-daily'].forEach(type => {
+  ['sales', 'payables', 'expenses', 'cod', 'bank', 'teamsets', 'member-daily', 'boost'].forEach(type => {
     const m = document.getElementById(`modal-menu-${type}`);
     if (m) m.classList.add('hidden');
   });
@@ -22366,7 +23068,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.76';
+const CURRENT_APP_VERSION = '67.77';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -37421,6 +38123,7 @@ async function submitNewExpense() {
       category: cat,
       amount: finalUsd,
       note: finalNote,
+      createdAt: Date.now(),
       rowIndex: (DataService.data && Array.isArray(DataService.data.expenses)) ? DataService.data.expenses.length + 1 : 1
     };
 
@@ -37430,6 +38133,22 @@ async function submitNewExpense() {
     if (DataService.data && Array.isArray(DataService.data.expenses)) {
       DataService.data.expenses.unshift(newExpense);
       if (DataService.data.meta) DataService.data.meta.totalExpensesCount++;
+    }
+
+    // 1b. Live-sync Boost expenses immediately into Ads Payments (for months/users without Ads Payments tab rows)
+    if (DataService.data && (desc.toLowerCase().includes('boost') || cat.toLowerCase().includes('boost')) && finalUsd > 0 && isoDate) {
+      const ym = isoDate.slice(0, 7);
+      if (!Array.isArray(DataService.data.dailyExpensesBoostEntries)) DataService.data.dailyExpensesBoostEntries = [];
+      if (!DataService.data.dailyExpensesBoostByMonth || typeof DataService.data.dailyExpensesBoostByMonth !== 'object') DataService.data.dailyExpensesBoostByMonth = {};
+      DataService.data.dailyExpensesBoostEntries.unshift({
+        date: ddmmyyyy,
+        isoDate: isoDate,
+        yearMonth: ym,
+        amount: Math.round(finalUsd * 100) / 100,
+        note: desc || cat || 'Boost Ads',
+        source: 'Daily Expenses'
+      });
+      DataService.data.dailyExpensesBoostByMonth[ym] = Math.round(((DataService.data.dailyExpensesBoostByMonth[ym] || 0) + finalUsd) * 100) / 100;
     }
 
     // 2. Persist to localStorage pending expenses
@@ -37510,6 +38229,12 @@ async function submitNewExpense() {
   // 4. Update UI live
   closeNewExpenseModal();
   renderCurrentView();
+
+  // If boost/ads payments modal is open, re-render it
+  const boostModal = document.getElementById('boost-modal');
+  if (boostModal && !boostModal.classList.contains('hidden') && typeof renderBoostModal === 'function') {
+    renderBoostModal();
+  }
 
   // If expenses drill-down modal is open, re-render it
   const expModal = document.getElementById('expenses-modal');
