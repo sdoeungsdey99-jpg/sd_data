@@ -1,5 +1,5 @@
 {
-  "version": "67.77",
-  "released": "2026-12-18",
-  "notes": "v67.77: ដាក់បញ្ចូលផ្ទាំង Ads Payments ថ្មី (Tab Ads Payments + Local/Device + Sync Daily Expenses Boost ភ្លាមៗ, [ឆ្នាំ v] + [ចុច៣ ...], មធ្យមភាគ ១ ជួរ, ១ Badge % ខែមុន + ធៀបឆ្នាំមុនពេលពន្លា, Custom Mini Calendar & PDF) និងស្តង់ដា Light Mode ភ្លឺច្បាស់ទូទាំងកម្មវិធីពី SD Nova 4.1 v69.57–v69.68 (រក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ និងប្រព័ន្ធចាក់សោ /desktop ១០០%)។"
+  "version": "67.78",
+  "released": "2026-12-19",
+  "notes": "v67.78: ធ្វើសមកាលកម្ម UI/UX ពី SD Nova 4.1 v69.69–v69.76 (លើក Header ស្មើផ្ទាំងខាងក្នុង, ចំណងជើងរង 2 ភាសា, តម្រឹមក្បាលក្រាហ្វិក & Full Year, កែពាក្យស្ទួន Net Cash Position -> Final Net Cash:, និង Live DOM sync កាតទី ១ នៃវិភាគឲ្យស្មើជើងកាតទី ២ នៃទំព័រដើម 100% ជាមួយសសរលូតសមាមាត្រ %) ដោយរក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ និងប្រព័ន្ធចាក់សោ /desktop ដដែល។"
 }

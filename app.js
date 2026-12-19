@@ -219,7 +219,7 @@ const translations = {
     pendingCod: 'Pending COD',
     liquidAssets: 'Liquid Assets',
     payablesTotal: 'Stock Payable',
-    finalNetCash: 'Net Cash Position:',
+    finalNetCash: 'Final Net Cash:',
     bankAccountsTitle: 'Bank Accounts',
     payablesTitle: 'Stock Payable',
     todayExpTitle: "Today's Expenses",
@@ -4500,6 +4500,101 @@ function applyCustomRangeFilter(event) {
   setPeriodFilter('custom');
 }
 
+let _homeCard2BottomCache = null;
+
+function _getHomeCard2AlignmentKey(container) {
+  const rootCls = (document.documentElement && document.documentElement.className) || '';
+  const bodyCls = (document.body && document.body.className) || '';
+  const w = (container && container.clientWidth) || window.innerWidth || 390;
+  return `${w}|${appState.language || 'km'}|${rootCls}|${bodyCls}`;
+}
+
+function _measureHomeCard2BottomInRoot(rootEl) {
+  if (!rootEl || typeof rootEl.querySelector !== 'function') return null;
+  const dashEl = rootEl.querySelector('#dashboard-view-container');
+  if (!dashEl || typeof dashEl.getBoundingClientRect !== 'function') return null;
+  const cards = typeof dashEl.querySelectorAll === 'function' ? dashEl.querySelectorAll(':scope > .ios-glass-card') : [];
+  const card2El = (cards && cards[1]) || rootEl.querySelector('#home-card-net-cash');
+  if (!card2El || typeof card2El.getBoundingClientRect !== 'function') return null;
+  const dashRect = dashEl.getBoundingClientRect();
+  const cardRect = card2El.getBoundingClientRect();
+  if (!(dashRect.width > 0) || !(cardRect.height > 0)) return null;
+  return cardRect.bottom - dashRect.top;
+}
+
+function cacheHomeCard2BottomOffset(container) {
+  const offset = _measureHomeCard2BottomInRoot(container);
+  if (offset && offset > 200) {
+    _homeCard2BottomCache = {
+      key: _getHomeCard2AlignmentKey(container),
+      offset
+    };
+  }
+}
+
+function syncAnalyticsHeroCardToHomeCard2(container) {
+  if (!container || typeof container.querySelector !== 'function') return;
+  const analyticsEl = container.querySelector('#analytics-view-container');
+  const heroEl = container.querySelector('#analytics-hero-card');
+  const stageEl = heroEl && heroEl.querySelector ? heroEl.querySelector('.analytics-bar-chart-stage') : null;
+  if (!analyticsEl || !heroEl || !stageEl || typeof analyticsEl.getBoundingClientRect !== 'function') return;
+
+  const key = _getHomeCard2AlignmentKey(container);
+  if (!_homeCard2BottomCache || _homeCard2BottomCache.key !== key) {
+    try {
+      const probe = document.createElement('div');
+      const w = container.clientWidth || window.innerWidth || 390;
+      probe.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;visibility:hidden;pointer-events:none;z-index:-1;`;
+      probe.innerHTML = getDashboardViewHTML();
+      container.appendChild(probe);
+      if (window.lucide) {
+        try { window.lucide.createIcons(); } catch (_) {}
+      }
+      const measured = _measureHomeCard2BottomInRoot(probe);
+      probe.remove();
+      if (measured && measured > 200) {
+        _homeCard2BottomCache = { key, offset: measured };
+      }
+    } catch (_) {}
+  }
+
+  if (!_homeCard2BottomCache || !(_homeCard2BottomCache.offset > 200)) return;
+
+  const analyticsRect = analyticsEl.getBoundingClientRect();
+  const heroRect = heroEl.getBoundingClientRect();
+  const stageRect = stageEl.getBoundingClientRect();
+  if (!(analyticsRect.width > 0) || !(heroRect.height > 0) || !(stageRect.height > 0)) return;
+
+  const currentOffset = heroRect.bottom - analyticsRect.top;
+  const delta = _homeCard2BottomCache.offset - currentOffset;
+  if (Math.abs(delta) >= 0.5) {
+    const nextHeight = Math.max(156, Math.round(stageRect.height + delta));
+    stageEl.style.height = `${nextHeight}px`;
+  }
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', () => {
+    _homeCard2BottomCache = null;
+    if (appState && appState.currentView === 'analytics') {
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) syncAnalyticsHeroCardToHomeCard2(mainEl);
+    }
+  });
+  if (typeof document !== 'undefined' && document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+    document.fonts.ready.then(() => {
+      _homeCard2BottomCache = null;
+      const mainEl = document.getElementById('main-content');
+      if (!mainEl || !appState) return;
+      if (appState.currentView === 'dashboard' || appState.currentView === 'profile') {
+        cacheHomeCard2BottomOffset(mainEl);
+      } else if (appState.currentView === 'analytics') {
+        syncAnalyticsHeroCardToHomeCard2(mainEl);
+      }
+    }).catch(() => {});
+  }
+}
+
 function renderCurrentView() {
   const container = document.getElementById('main-content');
   if (!container) return;
@@ -4559,6 +4654,12 @@ function renderCurrentView() {
 
   if (window.lucide) {
     try { window.lucide.createIcons(); } catch (_) {}
+  }
+
+  if (appState.currentView === 'dashboard' || appState.currentView === 'profile') {
+    cacheHomeCard2BottomOffset(container);
+  } else if (appState.currentView === 'analytics') {
+    syncAnalyticsHeroCardToHomeCard2(container);
   }
 }
 
@@ -8516,7 +8617,7 @@ function getDashboardViewHTML() {
         <i data-lucide="calendar" class="w-3.5 h-3.5 text-orange-400"></i>
         <span>${activePeriodDisplay}</span>
       </span>
-      <span class="text-[10px] text-orange-400 font-mono card-subtitle">Personal Sales</span>
+      <span class="text-[10px] text-orange-400 font-mono card-subtitle">${isEn ? 'My Sales' : 'ការលក់ផ្ទាល់ខ្លួន'}</span>
     </div>
   `;
 
@@ -8550,7 +8651,7 @@ function getDashboardViewHTML() {
             <h3 class="font-bold text-xs text-white leading-tight">
               ${isEn ? 'Sales & Expenses' : 'សង្ខេបការលក់ & ចំណាយ'}
             </h3>
-            <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Sales & Expense Performance</p>
+            <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'Revenue vs spending overview' : 'ប្រៀបធៀបចំណូល និងចំណាយ'}</p>
           </div>
         </div>
         <button type="button" onclick="event.stopPropagation(); openSellerRewardModal();" class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-semibold flex items-center gap-1.5 transition active:scale-95 shadow-sm shrink-0 whitespace-nowrap">
@@ -8620,7 +8721,7 @@ function getDashboardViewHTML() {
   const cardNetCash = `
     <!-- CARD B: NET CASH POSITION (iOS Standard Header: Emerald Icon Box + Pure White Title) -->
     <!-- ======================================================== -->
-    <div class="ios-glass-card rounded-3xl p-4 border border-white/10">
+    <div id="home-card-net-cash" class="ios-glass-card rounded-3xl p-4 border border-white/10">
       
       <!-- Top Title (2 lines) and Right-Aligned Cash Health Badge -->
       <div class="flex items-center justify-between mb-3">
@@ -8632,7 +8733,7 @@ function getDashboardViewHTML() {
             <h3 class="font-bold text-xs text-white leading-tight">
               ${t('netCashTitle')}
             </h3>
-            <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Net Cash Position</p>
+            <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'Cash + COD − Payable' : 'សាច់ប្រាក់ + COD − បំណុល'}</p>
           </div>
         </div>
         <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-bold text-xs shadow-sm shrink-0">
@@ -8695,7 +8796,7 @@ function getDashboardViewHTML() {
             <h3 class="font-bold text-xs text-white leading-tight truncate">
               ${dynamicExpenseTitle}
             </h3>
-            <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Expenses (${sortedFilteredExpenses.length} ${isEn ? 'items' : 'មុខ'})</p>
+            <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${sortedFilteredExpenses.length} ${isEn ? 'recorded items' : 'មុខចំណាយ'}</p>
           </div>
         </div>
         <!-- Top-Right Button: Subordinate w-6 h-6 Quick Expense Button (matches Grid ចំនួនលក់សរុប standard) -->
@@ -9313,7 +9414,7 @@ function getDashboardViewHTML() {
             <h3 class="font-bold text-xs text-white leading-tight">
               ${isEn ? 'AI & Translation Tools' : 'ឧបករណ៍ AI & បកប្រែ'}
             </h3>
-            <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">AI & Translation Tools</p>
+            <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'ChatGPT · Claude · Gemini · Translate' : 'ChatGPT · Claude · Gemini · បកប្រែ'}</p>
           </div>
         </div>
       </div>
@@ -9842,9 +9943,9 @@ function getAnalyticsViewHTML() {
       const pts = daysSorted.map((dIso, idx) => {
         const item = dailyMap[dIso];
         const val = currentTab === 'expenses' ? item.expense : item.revenue;
-        const rH = Math.max(10, Math.round((val / maxDailyVal) * 95));
+        const rH = val > 0 ? Math.max(8, Math.round((val / maxDailyVal) * 154)) : 4;
         const x = Math.round((idx + 0.5) * colW);
-        const y = Math.round(145 - rH);
+        const y = Math.round(177 - rH);
         return { x, y };
       });
       let pathD = '';
@@ -9862,7 +9963,7 @@ function getAnalyticsViewHTML() {
       const gradColor3 = currentTab === 'expenses' ? '#FDA4AF' : '#6EE7B7';
 
       dailySvgRunner = `
-        <svg class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible" style="min-width: ${dailyW}px;">
+        <svg viewBox="0 0 ${dailyW} 200" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible" style="min-width: ${dailyW}px;">
           <defs>
             <linearGradient id="dailyTrendGrad" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stop-color="${gradColor1}" stop-opacity="0.25" />
@@ -10089,69 +10190,77 @@ function getAnalyticsViewHTML() {
       `;
     }
 
-    // Chart Bars Html per Tab
+    // Chart Bars Html per Tab (Dynamic proportional % height: stretches smoothly with Analytics Card 1 to match Home Card 2 bottom)
     let chartBarsHtml = '';
     let chartLegendHtml = '';
     if (currentTab === 'all') {
-      chartLegendHtml = '<span class="text-emerald-400">🟢 ចំណូល</span> | <span class="text-rose-400">🔴 ចំណាយ</span>';
+      chartLegendHtml = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Rev' : 'ចំណូល'}</span><span class="text-slate-600">|</span><span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Exp' : 'ចំណាយ'}</span>`;
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
-        const revHeight = Math.max(10, Math.round((item.revenue / maxDailyVal) * 95));
-        const expHeight = item.expense > 0 ? Math.max(6, Math.round((item.expense / maxDailyVal) * 95)) : 0;
+        const revRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.revenue / maxDailyVal)) : 0;
+        const expRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.expense / maxDailyVal)) : 0;
+        const revBarStyle = item.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
+        const expBarStyle = item.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '0px';
         return `
-          <div class="flex-1 min-w-[32px] max-w-[42px] flex flex-col items-center gap-1 group select-none relative z-20">
-            <span class="text-[7.5px] font-mono font-bold text-amber-300 block text-center leading-none">
-              $${Math.round(item.revenue)}
-            </span>
-            <div class="w-full flex items-end justify-center gap-0.5 h-[105px]">
-              <div class="w-1/2 rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-400 shadow-sm shadow-emerald-500/20" 
-                   style="height: ${revHeight}px" title="ចំណូល: ${formatUSD(item.revenue)}"></div>
-              ${expHeight > 0 ? `
-                <div class="w-1/2 rounded-t-md bg-gradient-to-t from-rose-600 to-red-400 shadow-sm shadow-rose-500/20" 
-                     style="height: ${expHeight}px" title="ចំណាយ: ${formatUSD(item.expense)}"></div>
-              ` : '<div class="w-1/2"></div>'}
+          <div class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+            <div class="w-full flex-1 relative min-h-0">
+              <div class="absolute inset-0 flex items-end justify-center gap-0.5">
+                <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
+                  <span class="text-[7.5px] font-mono font-bold text-amber-300 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(item.revenue)}</span>
+                  <div class="w-full rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-400 shadow-sm shadow-emerald-500/20" 
+                       style="height: ${revBarStyle}" title="ចំណូល: ${formatUSD(item.revenue)}"></div>
+                </div>
+                ${item.expense > 0 ? `
+                  <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
+                    <div class="w-full rounded-t-md bg-gradient-to-t from-rose-600 to-red-400 shadow-sm shadow-rose-500/20" 
+                         style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(item.expense)}"></div>
+                  </div>
+                ` : '<div class="w-1/2"></div>'}
+              </div>
             </div>
-            <span class="text-[9.5px] text-slate-300 font-mono font-semibold">${dayNum}</span>
+            <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${dayNum}</span>
           </div>
         `;
       }).join('');
     } else if (currentTab === 'business') {
-      chartLegendHtml = '<span class="text-emerald-400">🟢 ចំណូលលក់</span>';
+      chartLegendHtml = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Sales' : 'ចំណូលលក់'}</span>`;
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
-        const revHeight = item.revenue > 0 ? Math.max(10, Math.round((item.revenue / maxDailyVal) * 95)) : 4;
+        const revRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.revenue / maxDailyVal)) : 0;
+        const revBarStyle = item.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
-          <div class="flex-1 min-w-[32px] max-w-[42px] flex flex-col items-center gap-1 group select-none relative z-20">
-            <span class="text-[7.5px] font-mono font-bold text-emerald-400 block text-center leading-none">
-              $${Math.round(item.revenue)}
-            </span>
-            <div class="w-full flex items-end justify-center h-[105px]">
-              <div class="w-3/4 rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-400 shadow-sm shadow-emerald-500/20" 
-                   style="height: ${revHeight}px" title="លក់បាន: ${formatUSD(item.revenue)} (${item.qty} ប្រអប់)"></div>
+          <div class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+            <div class="w-full flex-1 relative min-h-0">
+              <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
+                <span class="text-[7.5px] font-mono font-bold text-emerald-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(item.revenue)}</span>
+                <div class="w-3/4 rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-400 shadow-sm shadow-emerald-500/20" 
+                     style="height: ${revBarStyle}" title="លក់បាន: ${formatUSD(item.revenue)} (${item.qty} ប្រអប់)"></div>
+              </div>
             </div>
-            <span class="text-[9.5px] text-slate-300 font-mono font-semibold">${dayNum}</span>
+            <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${dayNum}</span>
           </div>
         `;
       }).join('');
     } else {
       // expenses
-      chartLegendHtml = '<span class="text-rose-400">🔴 ចំណាយផ្ទាល់ខ្លួន</span>';
+      chartLegendHtml = `<span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Expenses' : 'ចំណាយផ្ទាល់ខ្លួន'}</span>`;
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
-        const expHeight = item.expense > 0 ? Math.max(8, Math.round((item.expense / maxDailyVal) * 95)) : 4;
+        const expRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.expense / maxDailyVal)) : 0;
+        const expBarStyle = item.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
-          <div class="flex-1 min-w-[32px] max-w-[42px] flex flex-col items-center gap-1 group select-none relative z-20">
-            <span class="text-[7.5px] font-mono font-bold text-rose-400 block text-center leading-none">
-              $${Math.round(item.expense)}
-            </span>
-            <div class="w-full flex items-end justify-center h-[105px]">
-              <div class="w-3/4 rounded-t-md bg-gradient-to-t from-rose-600 to-red-400 shadow-sm shadow-rose-500/20" 
-                   style="height: ${expHeight}px" title="ចំណាយ: ${formatUSD(item.expense)}"></div>
+          <div class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+            <div class="w-full flex-1 relative min-h-0">
+              <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
+                <span class="text-[7.5px] font-mono font-bold text-rose-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(item.expense)}</span>
+                <div class="w-3/4 rounded-t-md bg-gradient-to-t from-rose-600 to-red-400 shadow-sm shadow-rose-500/20" 
+                     style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(item.expense)}"></div>
+              </div>
             </div>
-            <span class="text-[9.5px] text-slate-300 font-mono font-semibold">${dayNum}</span>
+            <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${dayNum}</span>
           </div>
         `;
       }).join('');
@@ -10280,7 +10389,7 @@ function getAnalyticsViewHTML() {
                 <h4 class="font-bold text-xs text-white leading-tight">
                   ${isEn ? `Daily Breakdown (${daysSorted.length}d)` : `ការប្រែប្រួលឡើង-ចុះប្រចាំថ្ងៃ (${daysSorted.length} ថ្ងៃ)`}
                 </h4>
-                <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Daily Revenue & Expense Breakdown</p>
+                <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'Revenue, expenses & profit' : 'ចំណូល ចំណាយ និងប្រាក់ចំណេញ'}</p>
               </div>
             </div>
             ${remainingDays.length > 0 ? `
@@ -10310,7 +10419,7 @@ function getAnalyticsViewHTML() {
                 <h4 class="font-bold text-xs text-white leading-tight">
                   ${isEn ? `Daily Sales (${daysSorted.length}d)` : `ទិន្នន័យលក់លម្អិតតាមថ្ងៃ (${daysSorted.length} ថ្ងៃ)`}
                 </h4>
-                <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Business Sales & Profit Per Day</p>
+                <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'Orders, revenue & profit' : 'កុម្ម៉ង់ ចំណូល និងចំណេញ'}</p>
               </div>
             </div>
             ${remainingDays.length > 0 ? `
@@ -10341,7 +10450,7 @@ function getAnalyticsViewHTML() {
                 <h4 class="font-bold text-xs text-white leading-tight">
                   ${isEn ? `Personal Expenses (${monthExpenses.length})` : `តារាងចំណាយផ្ទាល់ខ្លួនពេញលេញ (${monthExpenses.length} មុខ)`}
                 </h4>
-                <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">All Personal Expense Items</p>
+                <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'All recorded expense items' : 'បញ្ជីចំណាយលម្អិតទាំងអស់'}</p>
               </div>
             </div>
             ${remainingExp.length > 0 ? `
@@ -10543,8 +10652,8 @@ function getAnalyticsViewHTML() {
 
       const trendBarsContentHtml = `
         <div id="analytics-trend-bars-view" class="space-y-1.5">
-          <div class="overflow-x-auto pb-3 pt-2 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
-            <div class="h-44 flex items-end gap-2 px-3 pb-2 pt-6 relative" style="min-width: ${dailyW}px;">
+          <div class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
+            <div class="analytics-bar-chart-stage flex items-stretch gap-2 px-3 pb-2 pt-2.5 relative" style="height: calc(14.3rem - 39px); min-height: 168px; min-width: ${dailyW}px;">
               ${dailySvgRunner}
               ${chartBarsHtml || '<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs py-10">មិនទាន់មានទិន្នន័យប្រចាំថ្ងៃសម្រាប់ខែនេះនៅឡើយទេ</div>'}
             </div>
@@ -10554,25 +10663,25 @@ function getAnalyticsViewHTML() {
 
       analyticsMiddleChartHtml = `
         <div class="space-y-1.5 mt-3">
-          <div class="flex items-center justify-between px-1 gap-2">
+          <div class="flex items-center justify-between px-1 gap-2 min-h-[32px]">
             <div class="flex items-center gap-1.5 min-w-0">
               <i data-lucide="${expenseChartMode === 'donut' ? 'pie-chart' : 'bar-chart'}" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
               <span class="text-[10.5px] text-slate-300 font-bold leading-tight truncate">
-                ${expenseChartMode === 'donut' ? `បែងចែកតាមប្រភេទ % (${sortedCats.length} ប្រភេទ)` : `ក្រាហ្វិកប្រចាំថ្ងៃ (${daysSorted.length} ថ្ងៃ)`}
+                ${expenseChartMode === 'donut' ? (isEn ? `Categories (${sortedCats.length})` : `បែងចែកតាមប្រភេទ % (${sortedCats.length} ប្រភេទ)`) : (isEn ? `Daily Chart (${daysSorted.length}d)` : `ក្រាហ្វិកប្រចាំថ្ងៃ (${daysSorted.length} ថ្ងៃ)`)}
               </span>
             </div>
 
             <!-- Segment Switcher Pills -->
-            <div class="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10 shrink-0 select-none">
+            <div class="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10 shrink-0 select-none h-[32px]">
               <button type="button" onclick="event.stopPropagation(); setAnalyticsExpenseChartMode('trend')" 
-                      class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 ${expenseChartMode !== 'donut' ? 'bg-orange-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'}">
+                      class="px-2.5 h-full rounded-lg text-[10px] font-bold transition flex items-center gap-1 ${expenseChartMode !== 'donut' ? 'bg-orange-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'}">
                 <i data-lucide="bar-chart-2" class="w-3 h-3"></i>
-                <span>តាមថ្ងៃ</span>
+                <span>${isEn ? 'Daily' : 'តាមថ្ងៃ'}</span>
               </button>
               <button type="button" onclick="event.stopPropagation(); setAnalyticsExpenseChartMode('donut')" 
-                      class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 ${expenseChartMode === 'donut' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'}">
+                      class="px-2.5 h-full rounded-lg text-[10px] font-bold transition flex items-center gap-1 ${expenseChartMode === 'donut' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'}">
                 <i data-lucide="pie-chart" class="w-3 h-3"></i>
-                <span>ប្រភេទ %</span>
+                <span>${isEn ? 'Type %' : 'ប្រភេទ %'}</span>
               </button>
             </div>
           </div>
@@ -10583,17 +10692,22 @@ function getAnalyticsViewHTML() {
     } else {
       analyticsMiddleChartHtml = `
         <div class="space-y-1.5 mt-3">
-          <div class="flex items-center justify-between px-1">
-            <span class="text-[10px] text-slate-400 font-semibold flex items-center gap-1.5 flex-wrap">
-              <i data-lucide="bar-chart" class="w-3 h-3 text-orange-400"></i>
-              <span>ក្រាហ្វិកប្រចាំថ្ងៃ (${daysSorted.length} ថ្ងៃ)</span>
-              <span class="text-[9px] text-slate-400">• ${chartLegendHtml}</span>
-            </span>
-            <span class="text-[9px] text-orange-400 font-mono">← អូសឆ្វេង-ស្តាំ →</span>
+          <div class="flex items-center justify-between px-1 gap-2 min-h-[32px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <i data-lucide="bar-chart" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+              <span class="text-[10.5px] text-slate-300 font-bold leading-tight truncate">
+                ${isEn ? `Daily Chart (${daysSorted.length}d)` : `ក្រាហ្វិកប្រចាំថ្ងៃ (${daysSorted.length} ថ្ងៃ)`}
+              </span>
+            </div>
+
+            <!-- Legend Pill (Matches exact height of Personal Expenses switcher pills) -->
+            <div class="flex items-center gap-2 bg-black/40 px-2.5 rounded-xl border border-white/10 shrink-0 select-none h-[32px] text-[10px] font-bold whitespace-nowrap">
+              ${chartLegendHtml}
+            </div>
           </div>
           
-          <div class="overflow-x-auto pb-3 pt-2 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
-            <div class="h-44 flex items-end gap-2 px-3 pb-2 pt-6 relative" style="min-width: ${dailyW}px;">
+          <div class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
+            <div class="analytics-bar-chart-stage flex items-stretch gap-2 px-3 pb-2 pt-2.5 relative" style="height: calc(14.3rem - 39px); min-height: 168px; min-width: ${dailyW}px;">
               ${dailySvgRunner}
               ${chartBarsHtml || '<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs py-10">មិនទាន់មានទិន្នន័យប្រចាំថ្ងៃសម្រាប់ខែនេះនៅឡើយទេ</div>'}
             </div>
@@ -10608,7 +10722,7 @@ function getAnalyticsViewHTML() {
         ${analyticsYearMonthBlockHtml}
 
         <!-- Month Hero Card -->
-        <div onclick="cycleAnalyticsPerspective(event)" 
+        <div id="analytics-hero-card" onclick="cycleAnalyticsPerspective(event)" 
              title="ចុចកន្លែងទំនេរដើម្បីឆ្លាស់ទិដ្ឋភាព (ទិដ្ឋភាពរួម • អាជីវកម្ម • ចំណាយផ្ទាល់ខ្លួន)"
              class="ios-glass-card rounded-3xl p-4 border border-white/10 relative overflow-hidden cursor-pointer select-none">
           <div class="flex items-center justify-between mb-3 gap-1.5">
@@ -10679,16 +10793,17 @@ function getAnalyticsViewHTML() {
 
   // Animated SVG Trend Polyline with runner arrow for Annual chart
   let annualSvgRunner = '';
+  const annualW = Math.max(displayMonths.length * 44, 320);
   const hasSomeAnnualData = displayMonths.some(m => (monthlyStats[m]?.revenue || 0) > 0 || (monthlyStats[m]?.expense || 0) > 0);
   if (displayMonths.length > 1 && hasSomeAnnualData) {
-    const svgW = 1000;
+    const svgW = annualW;
     const colW = svgW / displayMonths.length;
     const pts = displayMonths.map((m, idx) => {
       const stat = monthlyStats[m];
       const val = currentTab === 'expenses' ? stat.expense : stat.revenue;
-      const rH = Math.max(12, Math.round((val / maxRevenue) * 135));
+      const rH = val > 0 ? Math.max(8, Math.round((val / maxRevenue) * 154)) : 4;
       const x = Math.round((idx + 0.5) * colW);
-      const y = Math.round(180 - rH);
+      const y = Math.round(177 - rH);
       return { x, y };
     });
     let pathD = '';
@@ -10706,7 +10821,7 @@ function getAnalyticsViewHTML() {
     const gradColor3 = currentTab === 'expenses' ? '#FDA4AF' : '#FBBF24';
 
     annualSvgRunner = `
-      <svg viewBox="0 0 1000 224" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible">
+      <svg viewBox="0 0 ${annualW} 200" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible" style="min-width: ${annualW}px;">
         <defs>
           <linearGradient id="annualTrendGrad" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="${gradColor1}" stop-opacity="0.25" />
@@ -10737,16 +10852,14 @@ function getAnalyticsViewHTML() {
     `;
   }
 
-  // Annual Headers per Tab
-  let annualTitle = isEn ? `Full Year ${currentActiveYear}` : `ពេញ ១ ឆ្នាំ ${currentActiveYear}`;
-  let annualSubtitle = isEn ? 'Monthly Revenue vs Expenses' : 'ប្រៀបធៀបចំណូល vs ចំណាយតាមខែ';
+  // Annual Headers per Tab (Matches Month View: Short Year Title + Tab Subtitle)
+  const annualTitle = isEn ? `Year ${currentActiveYear}` : `ឆ្នាំ ${currentActiveYear}`;
+  let annualSubtitle = isEn ? 'Sales, Boost & Expenses' : 'ទិដ្ឋភាពរួម (លក់, Boost & ចំណាយ)';
   let annualPill = 'Annual Trend';
   if (currentTab === 'business') {
-    annualTitle = isEn ? `Business ${currentActiveYear}` : `អាជីវកម្មពេញ ១ ឆ្នាំ ${currentActiveYear}`;
-    annualSubtitle = isEn ? 'Business Performance' : 'អាជីវកម្ម';
+    annualSubtitle = isEn ? 'Business' : 'អាជីវកម្ម';
     annualPill = 'Annual Business';
   } else if (currentTab === 'expenses') {
-    annualTitle = isEn ? `Expenses ${currentActiveYear}` : `ចំណាយផ្ទាល់ខ្លួនពេញ ១ ឆ្នាំ ${currentActiveYear}`;
     annualSubtitle = isEn ? 'Personal Expenses' : 'ចំណាយផ្ទាល់ខ្លួន';
     annualPill = 'Annual Expenses';
   }
@@ -10939,53 +11052,60 @@ function getAnalyticsViewHTML() {
     `;
   }
 
-  // Annual Chart Legend & Bars
-  let annualLegend = '<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-gradient-to-t from-orange-500 to-amber-400"></span> 🟢 ចំណូល</span> <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-gradient-to-t from-rose-600 to-red-400"></span> 🔴 ចំណាយ</span>';
+  // Annual Chart Legend (Clean dot indicators — ZERO duplicate emoji) & Dynamic Proportional Bars
+  let annualLegend = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>${isEn ? 'Rev' : 'ចំណូល'}</span><span class="text-slate-600">|</span><span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Exp' : 'ចំណាយ'}</span>`;
   if (currentTab === 'business') {
-    annualLegend = '<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-gradient-to-t from-emerald-500 to-teal-400"></span> 🟢 ចំណូលលក់</span>';
+    annualLegend = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Sales' : 'ចំណូលលក់'}</span>`;
   } else if (currentTab === 'expenses') {
-    annualLegend = '<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-gradient-to-t from-rose-600 to-red-400"></span> 🔴 ចំណាយផ្ទាល់ខ្លួន</span>';
+    annualLegend = `<span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Expenses' : 'ចំណាយផ្ទាល់ខ្លួន'}</span>`;
   }
 
   let annualBarsHtml = '';
   if (currentTab === 'all') {
     annualBarsHtml = displayMonths.map(m => {
       const stat = monthlyStats[m];
-      const revHeight = Math.max(12, Math.round((stat.revenue / maxRevenue) * 135));
-      const expHeight = stat.expense > 0 ? Math.max(8, Math.round((stat.expense / maxRevenue) * 135)) : 0;
+      const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
+      const expRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.expense / maxRevenue)) : 0;
+      const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
+      const expBarStyle = stat.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '0px';
       const parts = m.split('-');
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] flex flex-col items-center gap-1 group cursor-pointer select-none relative z-20">
-          <span class="text-[7.5px] font-mono font-bold text-amber-300 tracking-tighter block text-center leading-none">
-            $${Math.round(stat.revenue)}
-          </span>
-          <div class="w-full flex items-end justify-center gap-0.5 h-[140px]">
-            <div class="w-1/2 max-w-[14px] rounded-t-lg bg-gradient-to-t from-orange-600 via-amber-500 to-orange-400 shadow-md transition-all group-hover:scale-105" 
-                 style="height: ${revHeight}px" title="ចំណូល: ${formatUSD(stat.revenue)}"></div>
-            ${expHeight > 0 ? `
-              <div class="w-1/2 max-w-[14px] rounded-t-lg bg-gradient-to-t from-rose-600 to-red-400 shadow-md transition-all group-hover:scale-105" 
-                   style="height: ${expHeight}px" title="ចំណាយ: ${formatUSD(stat.expense)}"></div>
-            ` : '<div class="w-1/2 max-w-[14px]"></div>'}
+        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+          <div class="w-full flex-1 relative min-h-0">
+            <div class="absolute inset-0 flex items-end justify-center gap-0.5">
+              <div class="w-1/2 max-w-[14px] h-full flex flex-col items-center justify-end gap-1">
+                <span class="text-[7.5px] font-mono font-bold text-amber-300 tracking-tighter text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-orange-600 via-amber-500 to-orange-400 shadow-md transition-all group-hover:scale-105" 
+                     style="height: ${revBarStyle}" title="ចំណូល: ${formatUSD(stat.revenue)}"></div>
+              </div>
+              ${stat.expense > 0 ? `
+                <div class="w-1/2 max-w-[14px] h-full flex flex-col items-center justify-end gap-1">
+                  <div class="w-full rounded-t-lg bg-gradient-to-t from-rose-600 to-red-400 shadow-md transition-all group-hover:scale-105" 
+                       style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(stat.expense)}"></div>
+                </div>
+              ` : '<div class="w-1/2 max-w-[14px]"></div>'}
+            </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold">ខែ ${parts[1]}</span>
+          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">ខែ ${parts[1]}</span>
         </div>
       `;
     }).join('');
   } else if (currentTab === 'business') {
     annualBarsHtml = displayMonths.map(m => {
       const stat = monthlyStats[m];
-      const revHeight = stat.revenue > 0 ? Math.max(12, Math.round((stat.revenue / maxRevenue) * 135)) : 6;
+      const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
+      const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const parts = m.split('-');
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] flex flex-col items-center gap-1 group cursor-pointer select-none relative z-20">
-          <span class="text-[7.5px] font-mono font-bold text-emerald-400 tracking-tighter block text-center leading-none">
-            $${Math.round(stat.revenue)}
-          </span>
-          <div class="w-full flex items-end justify-center h-[140px]">
-            <div class="w-3/4 max-w-[20px] rounded-t-lg bg-gradient-to-t from-emerald-600 via-teal-500 to-emerald-400 shadow-md transition-all group-hover:scale-105" 
-                 style="height: ${revHeight}px" title="លក់បាន: ${formatUSD(stat.revenue)} (${stat.qty} ប្រអប់)"></div>
+        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+          <div class="w-full flex-1 relative min-h-0">
+            <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
+              <span class="text-[7.5px] font-mono font-bold text-emerald-400 tracking-tighter text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
+              <div class="w-3/4 max-w-[20px] rounded-t-lg bg-gradient-to-t from-emerald-600 via-teal-500 to-emerald-400 shadow-md transition-all group-hover:scale-105" 
+                   style="height: ${revBarStyle}" title="លក់បាន: ${formatUSD(stat.revenue)} (${stat.qty} ប្រអប់)"></div>
+            </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold">ខែ ${parts[1]}</span>
+          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">ខែ ${parts[1]}</span>
         </div>
       `;
     }).join('');
@@ -10993,18 +11113,19 @@ function getAnalyticsViewHTML() {
     // expenses
     annualBarsHtml = displayMonths.map(m => {
       const stat = monthlyStats[m];
-      const expHeight = stat.expense > 0 ? Math.max(12, Math.round((stat.expense / maxRevenue) * 135)) : 6;
+      const expRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.expense / maxRevenue)) : 0;
+      const expBarStyle = stat.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const parts = m.split('-');
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] flex flex-col items-center gap-1 group cursor-pointer select-none relative z-20">
-          <span class="text-[7.5px] font-mono font-bold text-rose-400 tracking-tighter block text-center leading-none">
-            $${Math.round(stat.expense)}
-          </span>
-          <div class="w-full flex items-end justify-center h-[140px]">
-            <div class="w-3/4 max-w-[20px] rounded-t-lg bg-gradient-to-t from-rose-600 via-red-500 to-rose-400 shadow-md transition-all group-hover:scale-105" 
-                 style="height: ${expHeight}px" title="ចំណាយ: ${formatUSD(stat.expense)}"></div>
+        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+          <div class="w-full flex-1 relative min-h-0">
+            <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
+              <span class="text-[7.5px] font-mono font-bold text-rose-400 tracking-tighter text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.expense)}</span>
+              <div class="w-3/4 max-w-[20px] rounded-t-lg bg-gradient-to-t from-rose-600 via-red-500 to-rose-400 shadow-md transition-all group-hover:scale-105" 
+                   style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(stat.expense)}"></div>
+            </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold">ខែ ${parts[1]}</span>
+          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">ខែ ${parts[1]}</span>
         </div>
       `;
     }).join('');
@@ -11084,7 +11205,7 @@ function getAnalyticsViewHTML() {
             </div>
             <div>
               <h4 class="font-bold text-xs text-white leading-tight">${isEn ? 'Monthly Summary' : 'តារាងសង្ខេបចំណូល-ចំណាយតាមខែ'}</h4>
-              <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Monthly Revenue, Expense & Profit</p>
+              <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'Revenue, expenses & profit' : 'ចំណូល ចំណាយ និងប្រាក់ចំណេញ'}</p>
             </div>
           </div>
           ${remainingMonthKeys.length > 0 ? `
@@ -11112,7 +11233,7 @@ function getAnalyticsViewHTML() {
             </div>
             <div>
               <h4 class="font-bold text-xs text-white leading-tight">${isEn ? 'Monthly Business' : 'តារាងទិន្នន័យអាជីវកម្មតាមខែ'}</h4>
-              <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Monthly Sales, Orders & Profit</p>
+              <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'Orders, revenue & profit' : 'កុម្ម៉ង់ ចំណូល និងចំណេញ'}</p>
             </div>
           </div>
           ${remainingMonthKeys.length > 0 ? `
@@ -11141,7 +11262,7 @@ function getAnalyticsViewHTML() {
             </div>
             <div>
               <h4 class="font-bold text-xs text-white leading-tight">${isEn ? 'Monthly Expenses' : 'តារាងសង្ខេបការចំណាយផ្ទាល់ខ្លួនតាមខែ'}</h4>
-              <p class="text-[10px] text-slate-400 font-mono leading-tight mt-0.5 card-subtitle">Monthly Expense Breakdown</p>
+              <p class="text-[10px] text-slate-400 font-sans leading-tight mt-0.5 card-subtitle">${isEn ? 'Totals by month' : 'សរុបចំណាយតាមខែនីមួយៗ'}</p>
             </div>
           </div>
           ${remainingMonthKeys.length > 0 ? `
@@ -11166,35 +11287,45 @@ function getAnalyticsViewHTML() {
       <!-- Combined Year (Bar 2) & Month (Bar 3) Block (Scrolls naturally) -->
       ${analyticsYearMonthBlockHtml}
 
-      <!-- Year Hero Card -->
-      <div onclick="cycleAnalyticsPerspective(event)" 
+      <!-- Year Hero Card (Matches Month View spacing & exact Home Card 2 bottom edge) -->
+      <div id="analytics-hero-card" onclick="cycleAnalyticsPerspective(event)" 
            title="ចុចកន្លែងទំនេរដើម្បីឆ្លាស់ទិដ្ឋភាព (ទិដ្ឋភាពរួម • អាជីវកម្ម • ចំណាយផ្ទាល់ខ្លួន)"
            class="ios-glass-card rounded-3xl p-4 border border-white/10 relative overflow-hidden cursor-pointer select-none">
-        <div class="flex items-center justify-between mb-3.5">
-          <div class="flex items-center gap-2.5">
+        <div class="flex items-center justify-between mb-3 gap-1.5">
+          <div class="flex items-center gap-2 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center border border-orange-500/30 shrink-0">
               <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
             </div>
-            <div>
-              <h3 class="font-bold text-xs text-white leading-tight">${annualTitle}</h3>
-              <p class="text-[10px] text-slate-400 leading-tight mt-0.5 card-subtitle">${annualSubtitle}</p>
+            <div class="min-w-0">
+              <h3 class="font-bold text-xs text-white leading-tight truncate">${annualTitle}</h3>
+              <p class="text-[9.5px] text-slate-400 leading-tight mt-0.5 card-subtitle truncate">${annualSubtitle}</p>
             </div>
           </div>
-          <span class="px-2.5 py-1 rounded-full bg-orange-500/20 border border-orange-500/30 text-orange-400 text-xs font-semibold shrink-0">${annualPill}</span>
+          <span class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/30 text-orange-400 text-[10px] font-bold shrink-0 whitespace-nowrap shadow-sm">${annualPill}</span>
         </div>
 
         <!-- Annual KPI Summary (Top) -->
         ${annualKpiHtml}
 
-        <!-- Annual Chart in the Middle -->
-        <div class="mt-3">
-          <div class="flex items-center gap-3 px-1 mb-2 text-[10px] text-slate-400 font-semibold">
-            ${annualLegend}
+        <!-- Annual Chart in the Middle (Matches Month View header + Legend Pill) -->
+        <div class="space-y-1.5 mt-3">
+          <div class="flex items-center justify-between px-1 gap-2 min-h-[32px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <i data-lucide="bar-chart" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+              <span class="text-[10.5px] text-slate-300 font-bold leading-tight truncate">
+                ${isEn ? `Annual Chart (${displayMonths.length}m)` : `ក្រាហ្វិកប្រចាំឆ្នាំ (${displayMonths.length} ខែ)`}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 bg-black/40 px-2.5 rounded-xl border border-white/10 shrink-0 select-none h-[32px] text-[10px] font-bold whitespace-nowrap">
+              ${annualLegend}
+            </div>
           </div>
 
-          <div class="h-56 w-full flex items-end gap-2 pt-8 pb-3 px-1 border-b border-white/10 overflow-x-auto no-scrollbar relative">
-            ${annualSvgRunner}
-            ${annualBarsHtml}
+          <div class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
+            <div class="analytics-bar-chart-stage flex items-stretch gap-2 px-3 pb-2 pt-2.5 relative" style="height: calc(14.3rem - 39px); min-height: 168px; min-width: ${annualW}px;">
+              ${annualSvgRunner}
+              ${annualBarsHtml}
+            </div>
           </div>
         </div>
 
@@ -23068,7 +23199,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.77';
+const CURRENT_APP_VERSION = '67.78';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
