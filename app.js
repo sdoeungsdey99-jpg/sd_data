@@ -4609,14 +4609,17 @@ function renderCurrentView() {
         break;
       case 'analytics':
         container.innerHTML = getAnalyticsViewHTML();
-        setTimeout(() => {
-          const activeBtn = document.querySelector('#analytics-month-tabs .analytics-month-active');
-          const tabsRow = document.getElementById('analytics-month-tabs');
-          if (activeBtn && tabsRow) {
-            const offsetLeft = activeBtn.offsetLeft - (tabsRow.clientWidth / 2) + (activeBtn.clientWidth / 2);
-            tabsRow.scrollTo({ left: Math.max(0, offsetLeft), behavior: 'smooth' });
-          }
-        }, 50);
+        if (!window.__skipAnalyticsTabScroll) {
+          setTimeout(() => {
+            const activeBtn = document.querySelector('#analytics-month-tabs .analytics-month-active');
+            const tabsRow = document.getElementById('analytics-month-tabs');
+            if (activeBtn && tabsRow) {
+              const offsetLeft = activeBtn.offsetLeft - (tabsRow.clientWidth / 2) + (activeBtn.clientWidth / 2);
+              tabsRow.scrollTo({ left: Math.max(0, offsetLeft), behavior: 'smooth' });
+            }
+          }, 50);
+        }
+        window.__skipAnalyticsTabScroll = false;
         break;
       case 'learning':
         container.innerHTML = getLearningViewHTML();
@@ -9612,14 +9615,17 @@ function toggleAnalyticsAnnualTable() {
   const icon = document.getElementById('analytics-table-toggle-icon');
   const label = document.getElementById('analytics-table-toggle-label');
   const header = document.getElementById('analytics-annual-header');
-  const card = header?.closest('.ios-glass-card');
   const main = document.getElementById('main-content');
 
   if (content) {
     window.__isTogglingAnalyticsCollapse = true;
+    const prevTop = header ? header.getBoundingClientRect().top : null;
 
     content.classList.toggle('hidden');
     const isHidden = content.classList.contains('hidden');
+    if (!isHidden) {
+      content.classList.add('animate-fade-in');
+    }
     if (icon) {
       icon.setAttribute('data-lucide', isHidden ? 'chevron-down' : 'chevron-up');
     }
@@ -9628,17 +9634,16 @@ function toggleAnalyticsAnnualTable() {
     }
     if (window.lucide) window.lucide.createIcons();
 
-    // Keep Dock and Year Bar visible without oscillation
     setDockVisible(true);
     const analyticsHeader = document.getElementById('analytics-sticky-header');
     if (analyticsHeader) {
       analyticsHeader.classList.remove('filter-hidden');
     }
 
-    if (isHidden && card) {
-      const cardRect = card.getBoundingClientRect();
-      if (cardRect.top < 50 || cardRect.top > window.innerHeight - 100) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (main && header && prevTop !== null) {
+      const nextTop = header.getBoundingClientRect().top;
+      if (Math.abs(nextTop - prevTop) > 1) {
+        main.scrollTop += (nextTop - prevTop);
       }
     }
 
@@ -9654,14 +9659,17 @@ function toggleAnalyticsDetailTable() {
   const icon = document.getElementById('analytics-detail-toggle-icon');
   const label = document.getElementById('analytics-detail-toggle-label');
   const header = document.getElementById('analytics-detail-header');
-  const card = header?.closest('.ios-glass-card');
   const main = document.getElementById('main-content');
 
   if (content) {
     window.__isTogglingAnalyticsCollapse = true;
+    const prevTop = header ? header.getBoundingClientRect().top : null;
 
     content.classList.toggle('hidden');
     const isHidden = content.classList.contains('hidden');
+    if (!isHidden) {
+      content.classList.add('animate-fade-in');
+    }
     if (icon) {
       icon.setAttribute('data-lucide', isHidden ? 'chevron-down' : 'chevron-up');
     }
@@ -9670,17 +9678,16 @@ function toggleAnalyticsDetailTable() {
     }
     if (window.lucide) window.lucide.createIcons();
 
-    // Keep Dock and Year Bar visible without oscillation
     setDockVisible(true);
     const analyticsHeader = document.getElementById('analytics-sticky-header');
     if (analyticsHeader) {
       analyticsHeader.classList.remove('filter-hidden');
     }
 
-    if (isHidden && card) {
-      const cardRect = card.getBoundingClientRect();
-      if (cardRect.top < 50 || cardRect.top > window.innerHeight - 100) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (main && header && prevTop !== null) {
+      const nextTop = header.getBoundingClientRect().top;
+      if (Math.abs(nextTop - prevTop) > 1) {
+        main.scrollTop += (nextTop - prevTop);
       }
     }
 
@@ -9935,16 +9942,23 @@ function getAnalyticsViewHTML() {
       maxDailyVal = Math.max(...daysSorted.map(day => Math.max(dailyMap[day].revenue, dailyMap[day].expense)), 10);
     }
 
-    // Animated SVG Runner
+    // Animated SVG Runner (Overview tab shows 6 days across iPhone 17 Pro viewport; Business/Expenses keep compact columns)
+    const _vpW = (typeof window !== 'undefined' && window.innerWidth) ? Math.min(window.innerWidth, 448) : 402;
+    const _chartInnerW = Math.max(_vpW - 84, 276);
+    const _overviewColPx = Math.floor((_chartInnerW - 40) / 6);
     let dailySvgRunner = '';
-    const dailyW = Math.max(daysSorted.length * 40, 300);
+    const dailyW = currentTab === 'all'
+      ? (daysSorted.length >= 6 ? (daysSorted.length * (_overviewColPx + 8) + 16) : _chartInnerW)
+      : Math.max(daysSorted.length * 40, 300);
     if (daysSorted.length > 1) {
       const colW = dailyW / daysSorted.length;
       const pts = daysSorted.map((dIso, idx) => {
         const item = dailyMap[dIso];
         const val = currentTab === 'expenses' ? item.expense : item.revenue;
         const rH = val > 0 ? Math.max(8, Math.round((val / maxDailyVal) * 154)) : 4;
-        const x = Math.round((idx + 0.5) * colW);
+        const x = (currentTab === 'all' && daysSorted.length >= 6)
+          ? Math.round(8 + (idx + 0.5) * (_overviewColPx + 8))
+          : Math.round((idx + 0.5) * colW);
         const y = Math.round(177 - rH);
         return { x, y };
       });
@@ -10195,6 +10209,12 @@ function getAnalyticsViewHTML() {
     let chartLegendHtml = '';
     if (currentTab === 'all') {
       chartLegendHtml = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Rev' : 'ចំណូល'}</span><span class="text-slate-600">|</span><span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Exp' : 'ចំណាយ'}</span>`;
+      const dayColClass = daysSorted.length >= 6
+        ? 'shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20'
+        : 'flex-1 min-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20';
+      const dayColStyle = daysSorted.length >= 6
+        ? `flex: 0 0 ${_overviewColPx}px; width: ${_overviewColPx}px;`
+        : '';
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
@@ -10203,7 +10223,7 @@ function getAnalyticsViewHTML() {
         const revBarStyle = item.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         const expBarStyle = item.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '0px';
         return `
-          <div class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+          <div class="${dayColClass}" ${dayColStyle ? `style="${dayColStyle}"` : ''}>
             <div class="w-full flex-1 relative min-h-0">
               <div class="absolute inset-0 flex items-end justify-center gap-0.5">
                 <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
@@ -10791,9 +10811,14 @@ function getAnalyticsViewHTML() {
     maxRevenue = Math.max(...displayMonths.map(m => Math.max(monthlyStats[m].revenue, monthlyStats[m].expense)), 100);
   }
 
-  // Animated SVG Trend Polyline with runner arrow for Annual chart
+  // Animated SVG Trend Polyline with runner arrow for Annual chart (Overview shows 6 months across iPhone 17 Pro viewport, identical style to Month View)
+  const _annualVpW = (typeof window !== 'undefined' && window.innerWidth) ? Math.min(window.innerWidth, 448) : 402;
+  const _annualChartInnerW = Math.max(_annualVpW - 84, 276);
+  const _annualOverviewColPx = Math.floor((_annualChartInnerW - 40) / 6);
   let annualSvgRunner = '';
-  const annualW = Math.max(displayMonths.length * 44, 320);
+  const annualW = currentTab === 'all'
+    ? (displayMonths.length * (_annualOverviewColPx + 8) + 16)
+    : Math.max(displayMonths.length * 44, 320);
   const hasSomeAnnualData = displayMonths.some(m => (monthlyStats[m]?.revenue || 0) > 0 || (monthlyStats[m]?.expense || 0) > 0);
   if (displayMonths.length > 1 && hasSomeAnnualData) {
     const svgW = annualW;
@@ -10802,7 +10827,9 @@ function getAnalyticsViewHTML() {
       const stat = monthlyStats[m];
       const val = currentTab === 'expenses' ? stat.expense : stat.revenue;
       const rH = val > 0 ? Math.max(8, Math.round((val / maxRevenue) * 154)) : 4;
-      const x = Math.round((idx + 0.5) * colW);
+      const x = currentTab === 'all'
+        ? Math.round(8 + (idx + 0.5) * (_annualOverviewColPx + 8))
+        : Math.round((idx + 0.5) * colW);
       const y = Math.round(177 - rH);
       return { x, y };
     });
@@ -10816,9 +10843,9 @@ function getAnalyticsViewHTML() {
       }
     });
 
-    const gradColor1 = currentTab === 'expenses' ? '#F43F5E' : '#F97316';
-    const gradColor2 = currentTab === 'expenses' ? '#FB7185' : '#FB923C';
-    const gradColor3 = currentTab === 'expenses' ? '#FDA4AF' : '#FBBF24';
+    const gradColor1 = currentTab === 'expenses' ? '#F43F5E' : '#10B981';
+    const gradColor2 = currentTab === 'expenses' ? '#FB7185' : '#34D399';
+    const gradColor3 = currentTab === 'expenses' ? '#FDA4AF' : '#6EE7B7';
 
     annualSvgRunner = `
       <svg viewBox="0 0 ${annualW} 200" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible" style="min-width: ${annualW}px;">
@@ -10829,20 +10856,19 @@ function getAnalyticsViewHTML() {
             <stop offset="100%" stop-color="${gradColor3}" stop-opacity="1" />
           </linearGradient>
           <filter id="annualGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feGaussianBlur stdDeviation="2" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
         </defs>
-        <path id="annual-trend-line" d="${pathD}" fill="none" stroke="url(#annualTrendGrad)" stroke-width="2.5" stroke-dasharray="6,4" opacity="0.85" />
+        <path id="annual-trend-line" d="${pathD}" fill="none" stroke="url(#annualTrendGrad)" stroke-width="2" stroke-dasharray="4,3" opacity="0.85" />
         <g filter="url(#annualGlow)">
-          <circle r="5" fill="${gradColor1}">
-            <animate attributeName="r" values="3.5;7;3.5" dur="1.2s" repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0.8;0.3;0.8" dur="1.2s" repeatCount="indefinite" />
+          <circle r="4" fill="${gradColor1}">
+            <animate attributeName="r" values="3;6;3" dur="1.2s" repeatCount="indefinite" />
           </circle>
-          <circle r="2.5" fill="#FFF" />
+          <circle r="2" fill="#FFF" />
           <path d="M -5 -3 L 3 0 L -5 3 Z" fill="${gradColor3}" />
           <animateMotion dur="4s" repeatCount="indefinite" rotate="auto">
             <mpath href="#annual-trend-line" />
@@ -11052,8 +11078,8 @@ function getAnalyticsViewHTML() {
     `;
   }
 
-  // Annual Chart Legend (Clean dot indicators — ZERO duplicate emoji) & Dynamic Proportional Bars
-  let annualLegend = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>${isEn ? 'Rev' : 'ចំណូល'}</span><span class="text-slate-600">|</span><span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Exp' : 'ចំណាយ'}</span>`;
+  // Annual Chart Legend (Matches Month View 100%: Emerald Rev + Rose Exp) & Bars (Identical width/color/radius to Month View)
+  let annualLegend = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Rev' : 'ចំណូល'}</span><span class="text-slate-600">|</span><span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Exp' : 'ចំណាយ'}</span>`;
   if (currentTab === 'business') {
     annualLegend = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Sales' : 'ចំណូលលក់'}</span>`;
   } else if (currentTab === 'expenses') {
@@ -11069,24 +11095,25 @@ function getAnalyticsViewHTML() {
       const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const expBarStyle = stat.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '0px';
       const parts = m.split('-');
+      const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+        <div onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualOverviewColPx}px; width: ${_annualOverviewColPx}px;">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex items-end justify-center gap-0.5">
-              <div class="w-1/2 max-w-[14px] h-full flex flex-col items-center justify-end gap-1">
-                <span class="text-[7.5px] font-mono font-bold text-amber-300 tracking-tighter text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-orange-600 via-amber-500 to-orange-400 shadow-md transition-all group-hover:scale-105" 
+              <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
+                <span class="text-[7.5px] font-mono font-bold text-amber-300 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
+                <div class="w-full rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-400 shadow-sm shadow-emerald-500/20" 
                      style="height: ${revBarStyle}" title="ចំណូល: ${formatUSD(stat.revenue)}"></div>
               </div>
               ${stat.expense > 0 ? `
-                <div class="w-1/2 max-w-[14px] h-full flex flex-col items-center justify-end gap-1">
-                  <div class="w-full rounded-t-lg bg-gradient-to-t from-rose-600 to-red-400 shadow-md transition-all group-hover:scale-105" 
+                <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
+                  <div class="w-full rounded-t-md bg-gradient-to-t from-rose-600 to-red-400 shadow-sm shadow-rose-500/20" 
                        style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(stat.expense)}"></div>
                 </div>
-              ` : '<div class="w-1/2 max-w-[14px]"></div>'}
+              ` : '<div class="w-1/2"></div>'}
             </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">ខែ ${parts[1]}</span>
+          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${mLabel}</span>
         </div>
       `;
     }).join('');
@@ -11096,16 +11123,17 @@ function getAnalyticsViewHTML() {
       const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
       const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const parts = m.split('-');
+      const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
-              <span class="text-[7.5px] font-mono font-bold text-emerald-400 tracking-tighter text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
-              <div class="w-3/4 max-w-[20px] rounded-t-lg bg-gradient-to-t from-emerald-600 via-teal-500 to-emerald-400 shadow-md transition-all group-hover:scale-105" 
+              <span class="text-[7.5px] font-mono font-bold text-emerald-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
+              <div class="w-3/4 rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-400 shadow-sm shadow-emerald-500/20" 
                    style="height: ${revBarStyle}" title="លក់បាន: ${formatUSD(stat.revenue)} (${stat.qty} ប្រអប់)"></div>
             </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">ខែ ${parts[1]}</span>
+          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${mLabel}</span>
         </div>
       `;
     }).join('');
@@ -11116,16 +11144,17 @@ function getAnalyticsViewHTML() {
       const expRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.expense / maxRevenue)) : 0;
       const expBarStyle = stat.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const parts = m.split('-');
+      const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
-              <span class="text-[7.5px] font-mono font-bold text-rose-400 tracking-tighter text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.expense)}</span>
-              <div class="w-3/4 max-w-[20px] rounded-t-lg bg-gradient-to-t from-rose-600 via-red-500 to-rose-400 shadow-md transition-all group-hover:scale-105" 
+              <span class="text-[7.5px] font-mono font-bold text-rose-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.expense)}</span>
+              <div class="w-3/4 rounded-t-md bg-gradient-to-t from-rose-600 to-red-400 shadow-sm shadow-rose-500/20" 
                    style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(stat.expense)}"></div>
             </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">ខែ ${parts[1]}</span>
+          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${mLabel}</span>
         </div>
       `;
     }).join('');
@@ -23199,7 +23228,7 @@ function showToastNotification(msg) {
 // ==========================================
 // iOS PWA Standalone Auto-Update Detection
 // ==========================================
-const CURRENT_APP_VERSION = '67.78';
+const CURRENT_APP_VERSION = '67.79';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -34796,32 +34825,100 @@ function generateBilingualTelegramOrderText(recordOrForm = null, leaderOverride 
 }
 
 let hasCopiedOrderTelegram = false;
+let hasSlidSubmittedDockOrder = false;
+let lastSubmittedDockOrderRecord = null;
+
+function updateOrderCopyButtonState() {
+  const btn = document.getElementById('btn-order-copy-tg-capsule');
+  const badge = document.getElementById('order-copy-tg-badge');
+  const ring = document.getElementById('order-copy-tg-ring');
+  const check = document.getElementById('order-copy-tg-check');
+  const isDock = (typeof currentOrderEntryMode !== 'undefined' ? currentOrderEntryMode === 'dock' : true);
+
+  if (badge) {
+    if (isDock) {
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  if (!btn) return;
+
+  if (!isDock) {
+    btn.classList.remove('copy-tg-locked', 'border-sky-400/60');
+    btn.classList.add('active:scale-95');
+    btn.setAttribute('aria-disabled', 'false');
+    if (ring) ring.classList.remove('telegram-dashed-stroke');
+    if (check) check.classList.add('hidden');
+    return;
+  }
+
+  // Dock Mode: strictly locked until Slide Submit succeeds
+  if (!hasSlidSubmittedDockOrder) {
+    btn.classList.add('copy-tg-locked');
+    btn.classList.remove('active:scale-95', 'border-sky-400/60');
+    btn.setAttribute('aria-disabled', 'true');
+    if (ring) ring.classList.remove('telegram-dashed-stroke');
+    if (check) check.classList.add('hidden');
+  } else {
+    btn.classList.remove('copy-tg-locked');
+    btn.classList.add('active:scale-95');
+    btn.setAttribute('aria-disabled', 'false');
+    if (hasCopiedOrderTelegram) {
+      btn.classList.remove('border-sky-400/60');
+      if (ring) ring.classList.remove('telegram-dashed-stroke');
+      if (check) check.classList.remove('hidden');
+    } else {
+      btn.classList.add('border-sky-400/60');
+      if (ring) ring.classList.add('telegram-dashed-stroke');
+      if (check) check.classList.add('hidden');
+    }
+  }
+}
 
 async function copyOrderTelegramText(recordOrForm = null, silent = false, leaderOverride = null) {
+  const isDock = (currentOrderEntryMode === 'dock');
+  const isKm = (appState && appState.language) !== 'en';
+
+  // 🛡️ Rule: In Dock Order mode, member MUST slide to submit to company first before tapping Copy to Telegram
+  if (isDock && !hasSlidSubmittedDockOrder && !recordOrForm) {
+    if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (_) {}
+    const slider = document.getElementById('order-submit-slider');
+    if (slider) {
+      slider.classList.add('animate-shake');
+      setTimeout(() => slider.classList.remove('animate-shake'), 400);
+    }
+    showToastNotification(isKm ? '⚠️ សូមអូសបញ្ជូនទៅក្រុមហ៊ុនជាមុនសិន!' : '⚠️ Please slide to submit first!');
+    return false;
+  }
+
+  const effectiveRecord = recordOrForm || (isDock ? lastSubmittedDockOrderRecord : null);
   hasCopiedOrderTelegram = true;
+  updateOrderCopyButtonState();
 
   let seller = '';
   let team = '';
-  if (recordOrForm && typeof recordOrForm === 'object') {
-    seller = recordOrForm.seller || '';
-    team = recordOrForm.team || '';
+  if (effectiveRecord && typeof effectiveRecord === 'object') {
+    seller = effectiveRecord.seller || '';
+    team = effectiveRecord.team || '';
   } else {
     seller = document.getElementById('order-field-seller')?.value || '';
     team = document.getElementById('order-field-team')?.value || '';
   }
-  const isDock = (currentOrderEntryMode === 'dock');
   const targetLeader = leaderOverride || (isDock ? ((typeof getManagerLatinCode === 'function' ? getManagerLatinCode(seller, team) : team) || 'Bech_Nora') : (team || 'Bech_Nora'));
-  const text = generateBilingualTelegramOrderText(recordOrForm, targetLeader);
+  const text = generateBilingualTelegramOrderText(effectiveRecord, targetLeader);
   const ok = await copyTextToSystemClipboard(text);
 
   const btn = document.getElementById('btn-order-copy-tg-capsule');
-  if (btn) {
-    const origHtml = btn.innerHTML;
-    btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span class="text-emerald-400 font-bold">បានចម្លង</span>`;
+  const inner = document.getElementById('btn-order-copy-tg-inner');
+  if (btn && inner) {
+    inner.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 copy-tg-emerald"></i><span class="text-emerald-400 copy-tg-emerald font-bold">${isKm ? 'បានចម្លង' : 'Copied'}</span>`;
     btn.classList.add('border-emerald-500/50', 'bg-emerald-950/40');
     if (window.lucide) window.lucide.createIcons();
     setTimeout(() => {
-      btn.innerHTML = origHtml;
+      const nowKm = (appState && appState.language) !== 'en';
+      inner.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5 text-orange-400"></i><span id="btn-order-copy-tg-label" class="tracking-wide">${nowKm ? 'ចម្លង' : 'Copy'}</span>`;
       btn.classList.remove('border-emerald-500/50', 'bg-emerald-950/40');
       if (window.lucide) window.lucide.createIcons();
     }, 1500);
@@ -35199,6 +35296,9 @@ function openNewOrderModal(mode = 'dock') {
     if (typeof closeAllModals === 'function') closeAllModals();
   }
   hasCopiedOrderTelegram = false;
+  hasSlidSubmittedDockOrder = false;
+  lastSubmittedDockOrderRecord = null;
+  updateOrderCopyButtonState();
   const modal = document.getElementById('new-order-modal');
   if (!modal) return;
 
@@ -35465,6 +35565,10 @@ function openNewOrderModal(mode = 'dock') {
   // Reset products: 0 by default (គ្មានទិន្នន័យស្រាប់ឡើយ)
   currentOrderProducts = { yl: 0, ylp: 0, kn: 0, pdo: 0, emmi: 0, sgp: 0 };
   currentOrderBonusProducts = { kn: 0, pdo: 0, yl: 0, ylp: 0, sgp: 0 };
+  hasCopiedOrderTelegram = false;
+  hasSlidSubmittedDockOrder = false;
+  lastSubmittedDockOrderRecord = null;
+  updateOrderCopyButtonState();
   updateProductQtyDisplay();
   updateBonusCardState();
   setOrderType('standard');
@@ -35558,6 +35662,10 @@ function closeNewOrderModal() {
   const shipMenu = document.getElementById('order-ship-presets-dropdown-menu');
   if (shipMenu) shipMenu.classList.add('hidden');
   if (typeof closeOrderCodStatusDropdown === 'function') closeOrderCodStatusDropdown();
+  hasCopiedOrderTelegram = false;
+  hasSlidSubmittedDockOrder = false;
+  lastSubmittedDockOrderRecord = null;
+  updateOrderCopyButtonState();
   if (typeof resetOrderSubmitSlider === 'function') resetOrderSubmitSlider();
   modal.classList.add('hidden');
   setDockVisible(true);
@@ -36045,6 +36153,10 @@ function initOrderSubmitSlider() {
 }
 
 function checkOrderSubmitValidation() {
+  if (typeof updateOrderCopyButtonState === 'function') updateOrderCopyButtonState();
+  if (typeof hasSlidSubmittedDockOrder !== 'undefined' && hasSlidSubmittedDockOrder && currentOrderEntryMode === 'dock') {
+    return;
+  }
   const totalBoxes = (currentOrderProducts.yl || 0) + (currentOrderProducts.ylp || 0) + 
                      (currentOrderProducts.kn || 0) + (currentOrderProducts.pdo || 0) + 
                      (currentOrderProducts.emmi || 0) + (currentOrderProducts.sgp || 0) + 
@@ -36214,6 +36326,10 @@ function clearOrderInput() {
 
   currentOrderProducts = { yl: 0, ylp: 0, kn: 0, pdo: 0, emmi: 0, sgp: 0 };
   currentOrderBonusProducts = { kn: 0, pdo: 0, yl: 0, ylp: 0, sgp: 0 };
+  hasCopiedOrderTelegram = false;
+  hasSlidSubmittedDockOrder = false;
+  lastSubmittedDockOrderRecord = null;
+  updateOrderCopyButtonState();
   updateProductQtyDisplay();
   updateBonusCardState();
   setOrderType('standard');
@@ -37400,13 +37516,18 @@ async function submitNewOrder() {
       });
     }
 
-    if (isDockOrder && !hasCopiedOrderTelegram) {
-      // ករណីគាត់ «អូសស្លាយ» មុន ➔ រក្សាទិន្នន័យលើផ្ទាំងដដែល ដើម្បីឱ្យគាត់អាចចុច «ចម្លង» ទៅ Telegram បន្តទៀតបាន
+    if (isDockOrder) {
+      hasSlidSubmittedDockOrder = true;
+      lastSubmittedDockOrderRecord = newRecord;
+      updateOrderCopyButtonState();
+
+      // រក្សាទិន្នន័យលើផ្ទាំងដដែល ដើម្បីឱ្យគាត់អាចចុច «ចម្លង» ទៅ Telegram បន្តទៀតបាន
       const sliderText = document.getElementById('order-slider-text');
       const sliderThumb = document.getElementById('order-slider-thumb');
       const submitSlider = document.getElementById('order-submit-slider');
+      const sliderHintEl = document.getElementById('order-slider-hint');
       if (sliderText) {
-        sliderText.innerHTML = '<span class="text-xs font-bold text-emerald-300 flex items-center gap-1"><span>បញ្ជូនជោគជ័យ</span><span class="text-sm">✓</span></span>';
+        sliderText.innerHTML = `<span class="text-xs font-bold text-emerald-300 flex items-center gap-1"><span>${isKm ? 'បញ្ជូនជោគជ័យ' : 'Submitted'}</span><span class="text-sm">✓</span></span>`;
       }
       if (sliderThumb) {
         sliderThumb.classList.remove('bg-gradient-to-tr', 'from-orange-500', 'via-amber-500', 'to-orange-400');
@@ -37419,6 +37540,10 @@ async function submitNewOrder() {
       }
       if (submitSlider) {
         submitSlider.classList.add('pointer-events-none', 'border-emerald-500/50');
+      }
+      if (sliderHintEl) {
+        sliderHintEl.innerHTML = `<i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-400 shrink-0"></i><span class="text-emerald-300 font-medium">${isKm ? 'បញ្ជូនរួចរាល់ — សូមចុច «ចម្លង» ទៅ Telegram (Leader ផ្ទាល់ខ្លួន)' : 'Submitted — Tap "Copy" to send to Telegram'}</span>`;
+        if (window.lucide) window.lucide.createIcons();
       }
     } else {
       clearOrderInput();
@@ -38906,14 +39031,22 @@ function selectAnalyticsExpenseCategory(catName) {
     appState.analyticsExpenseCategoryFilter = decoded;
   }
   if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
+  const main = document.getElementById('main-content');
+  const savedScroll = main ? main.scrollTop : 0;
+  window.__skipAnalyticsTabScroll = true;
   if (typeof renderCurrentView === 'function') renderCurrentView();
+  if (main) main.scrollTop = savedScroll;
 }
 window.selectAnalyticsExpenseCategory = selectAnalyticsExpenseCategory;
 
 function toggleAnalyticsExpenseChartMode() {
   appState.analyticsExpenseChartMode = (appState.analyticsExpenseChartMode === 'donut') ? 'trend' : 'donut';
   if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+  const main = document.getElementById('main-content');
+  const savedScroll = main ? main.scrollTop : 0;
+  window.__skipAnalyticsTabScroll = true;
   if (typeof renderCurrentView === 'function') renderCurrentView();
+  if (main) main.scrollTop = savedScroll;
 }
 window.toggleAnalyticsExpenseChartMode = toggleAnalyticsExpenseChartMode;
 
@@ -38921,7 +39054,11 @@ function setAnalyticsExpenseChartMode(mode) {
   if (appState.analyticsExpenseChartMode !== mode) {
     appState.analyticsExpenseChartMode = mode;
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+    const main = document.getElementById('main-content');
+    const savedScroll = main ? main.scrollTop : 0;
+    window.__skipAnalyticsTabScroll = true;
     if (typeof renderCurrentView === 'function') renderCurrentView();
+    if (main) main.scrollTop = savedScroll;
   }
 }
 window.setAnalyticsExpenseChartMode = setAnalyticsExpenseChartMode;
