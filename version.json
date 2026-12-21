@@ -1,5 +1,5 @@
 {
-  "version": "67.80",
+  "version": "67.81",
   "released": "2026-12-21",
-  "notes": "v67.80: ធ្វើសមកាលកម្មពី SD Nova 4.1 v69.80–v69.86 (ភ្ជាប់ Manager Ledger, ផ្ទាំង Manager Ledger Read-Only + PDF + Year Dropdown, តក្កវិជ្ជា COGS ថ្លៃដើម & OPEX ថ្លៃប្រតិបត្តិការសរុប, ទិដ្ឋភាពរួម Manager, Icon 20x20 ស្មើគ្នាគ្រប់ Grid ទាំង ៤ & ប្តូរតាមអត្ថន័យ, ប៉ះពន្លាខែមិនបាំង + Smart Auto-Scroll និងជួសជុល Team Hierarchy) ដោយរក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ និងប្រព័ន្ធចាក់សោ /desktop ដដែល ១០០%។"
+  "notes": "v67.81: ធ្វើបច្ចុប្បន្នភាពផ្ទាំង Desktop (/desktop) ឱ្យស្មើគ្នា ១០០% ជាមួយ Mobile — ភ្ជាប់ Ads Payments & Manager Ledger Read-Only, ជួសជុល Team Hierarchy thousands separator, តក្កវិជ្ជា COGS ថ្លៃដើម & OPEX ថ្លៃប្រតិបត្តិការសរុប, ទិដ្ឋភាពរួម Manager, ផ្ទាំងតារាង Boost & Manager Ledger ប្រចាំឆ្នាំ 2025-2030 និងពាក្យអព្យាក្រឹត លទ្ធផល ដោយរក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ ដដែល។"
 }
