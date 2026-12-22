@@ -88,11 +88,13 @@
     html.gate-pending #onboarding-gate { display: flex !important; }
     html.gate-pending #app-container,
     html.gate-pending #bottom-dock,
-    html.gate-pending #dock-blur-backdrop { visibility: hidden !important; }
+    html.gate-pending #dock-blur-backdrop,
+    html.gate-pending #top-status-blur-backdrop { visibility: hidden !important; }
     html.lock-pending #lock-screen { display: flex !important; }
     html.lock-pending #app-container,
     html.lock-pending #bottom-dock,
-    html.lock-pending #dock-blur-backdrop { visibility: hidden !important; }
+    html.lock-pending #dock-blur-backdrop,
+    html.lock-pending #top-status-blur-backdrop { visibility: hidden !important; }
     html.theme-switching *,
     html.theme-switching *::before,
     html.theme-switching *::after { transition: none !important; }
@@ -110,7 +112,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="bostar-icon-512.png">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="shortcut icon" href="bostar-touch-icon-180.png">
-  <link rel="manifest" href="manifest.json?v=67.81">
+  <link rel="manifest" href="manifest.json?v=67.82">
   <meta name="screen-orientation" content="portrait">
   <meta name="x5-orientation" content="portrait">
 
@@ -125,7 +127,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Hanuman:wght@400;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Compiled Tailwind CSS (Zero CDN Runtime Overhead) -->
-  <link rel="stylesheet" href="styles.tailwind.css?v=67.81">
+  <link rel="stylesheet" href="styles.tailwind.css?v=67.82">
 
   <!-- Lucide Icons (Offline-first local bundle with multi-CDN fallbacks) -->
   <script src="lucide.min.js?v=0.469.0"></script>
@@ -214,6 +216,29 @@
       background: linear-gradient(to top, rgba(7, 13, 24, 0.90) 0%, rgba(7, 13, 24, 0.40) 50%, transparent 100%);
       -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.70) 40%, rgba(0, 0, 0, 0.20) 75%, transparent 100%);
       mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.70) 40%, rgba(0, 0, 0, 0.20) 75%, transparent 100%);
+    }
+    .progressive-blur-top {
+      height: calc(env(safe-area-inset-top, 0px) + 18px);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: linear-gradient(to bottom, rgba(7, 13, 24, 0.82) 0%, rgba(7, 13, 24, 0.45) 65%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .light-theme .progressive-blur-top {
+      background: linear-gradient(to bottom, rgba(248, 250, 252, 0.88) 0%, rgba(248, 250, 252, 0.48) 65%, transparent 100%);
+    }
+    #top-status-blur-backdrop.top-blur-visible {
+      visibility: visible;
+      opacity: 1;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    html.theme-switching #top-status-blur-backdrop {
+      display: none !important;
     }
     .liquid-orange-glow {
       box-shadow: 0 0 45px -8px rgba(249, 115, 22, 0.35);
@@ -6696,6 +6721,9 @@
     </main>
   </div>
 
+    <!-- SUBTLE PROGRESSIVE TOP STATUS BAR BLUR (Scrolled Settings & Scrolled Customers Only — Zero Idle GPU Cost) -->
+    <div id="top-status-blur-backdrop" class="fixed top-0 inset-x-0 pointer-events-none z-[35] progressive-blur-top"></div>
+
     <!-- ======================================================== -->
     <!-- TELEGRAM FLOATING CAPSULE BOTTOM DOCK & FROSTED BLUR BACKDROP -->
     <!-- ======================================================== -->
@@ -6869,8 +6897,8 @@
           <button onclick="closeBoostModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition" title="ត្រឡប់">
             <i data-lucide="chevron-left" class="w-4 h-4 text-orange-400"></i>
           </button>
-          <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
-            <i data-lucide="flame" class="w-4 h-4"></i>
+          <div class="w-8 h-8 rounded-xl overflow-hidden flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-8 h-8 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="metaAdsModalHdrG" x1="6" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#19D8EA"/><stop offset="48%" stop-color="#0B84FF"/><stop offset="100%" stop-color="#003ED6"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#metaAdsModalHdrG)"/><path d="M24 11.2L34.2 34.4C34.9 36.0 33.1 37.5 31.6 36.6L24 31.8L16.4 36.6C14.9 37.5 13.1 36.0 13.8 34.4L24 11.2Z" fill="#FFFFFF"/></svg>
           </div>
           <div class="min-w-0 truncate">
             <h3 id="boost-modal-title" class="font-bold text-sm text-white leading-tight truncate">Ads Payments</h3>
@@ -6935,8 +6963,8 @@
   <div id="quick-boost-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md hidden flex items-center justify-center p-4 transition-all duration-200">
     <div class="w-full max-w-sm rounded-2xl bg-[#0B1528] border border-white/15 p-4 shadow-2xl animate-fade-in relative font-sans">
       <div class="flex items-center gap-3 mb-3">
-        <div class="w-9 h-9 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
-          <i data-lucide="flame" class="w-5 h-5"></i>
+        <div class="w-9 h-9 rounded-2xl overflow-hidden flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-9 h-9 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="metaAdsQuickHdrG" x1="6" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#19D8EA"/><stop offset="48%" stop-color="#0B84FF"/><stop offset="100%" stop-color="#003ED6"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#metaAdsQuickHdrG)"/><path d="M24 11.2L34.2 34.4C34.9 36.0 33.1 37.5 31.6 36.6L24 31.8L16.4 36.6C14.9 37.5 13.1 36.0 13.8 34.4L24 11.2Z" fill="#FFFFFF"/></svg>
         </div>
         <div class="min-w-0">
           <h3 class="font-bold text-sm text-white leading-tight">កែប្រែចំនួនលុយ Boost</h3>
@@ -11072,9 +11100,9 @@
     </div>
   </div>
 
-  <script src="shared/bostarCore.js?v=67.81"></script>
-  <script src="shared/gynecologyBook.js?v=67.81"></script>
-  <script src="dataService.js?v=67.81"></script>
-  <script src="app.min.js?v=67.81"></script>
+  <script src="shared/bostarCore.js?v=67.82"></script>
+  <script src="shared/gynecologyBook.js?v=67.82"></script>
+  <script src="dataService.js?v=67.82"></script>
+  <script src="app.min.js?v=67.82"></script>
 </body>
 </html>
