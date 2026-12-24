@@ -18,32 +18,53 @@ const VIEW_TITLES = {
   settings: { km: 'ការកំណត់ & Google Sheet', en: 'Settings & Sheet Sync' }
 };
 
-window.isDesktopManagerOrAbove = function () {
+window.getDesktopUserRole = function () {
   try {
-    const customSheet = (typeof localStorage !== 'undefined') ? (localStorage.getItem('sd_custom_sheet_id') || '') : '';
-    const isMasterAdmin = (typeof localStorage !== 'undefined' && localStorage.getItem('sd_master_admin_authenticated') === 'true')
-      || customSheet === '1Qu70irzkvKyYN49eoquTModvm33WT5ZEyTTjUFoEbWU';
-    if (isMasterAdmin) return true;
-
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('sd_master_admin_authenticated') === 'true') {
+      return 'director';
+    }
     const raw = localStorage.getItem('sd_profile_data');
     const p = raw ? JSON.parse(raw) : {};
     const name = String((p && p.name) || '').trim();
     const clean = (s) => String(s || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/្ត/g, '្ដ').replace(/^\d+\s*/g, '').replace(/^(លោកគ្រូ|អ្នកគ្រូ|លោក|កញ្ញា)\s+/g, '').trim().toLowerCase();
     const myClean = clean(name);
-    if (!myClean || myClean.includes('សមាជិក bost')) {
-      return false;
-    }
-    if (myClean.includes('ស្ដី') || myClean.includes('sdey') || myClean.includes('នោរ៉ា') || myClean.includes('nora')) {
-      return true;
-    }
-    const h = (DataService && DataService.data && DataService.data.teamHierarchy) ? DataService.data.teamHierarchy : {};
-    const pool = [...(h.directors || []), ...(h.managers || [])];
-    return pool.some(e => {
-      const ec = clean(e.km || e.name);
-      return ec && (ec === myClean || ec.includes(myClean) || myClean.includes(ec));
+    if (!myClean || myClean.includes('សមាជិក bost')) return 'member';
+
+    const h = (window.DataService && DataService.data && DataService.data.teamHierarchy) ? DataService.data.teamHierarchy : {};
+    const matchPool = (arr) => (arr || []).some(e => {
+      const ek = clean(e && (e.km || e.name));
+      const ee = clean(e && (e.en || e.latin));
+      return (ek && (ek === myClean || ek.includes(myClean) || myClean.includes(ek))) ||
+             (ee && (ee === myClean || ee.includes(myClean) || myClean.includes(ee)));
     });
+    if (matchPool(h.directors)) return 'director';
+    if (matchPool(h.managers)) return 'manager';
+    if (matchPool(h.leaders)) return 'leader';
+    return 'member';
   } catch (_) {
-    return false;
+    return 'member';
+  }
+};
+
+window.isDesktopManagerOrAbove = function () {
+  const role = window.getDesktopUserRole();
+  return role === 'director' || role === 'manager';
+};
+
+window.syncDesktopSidebarByRole = function () {
+  const role = window.getDesktopUserRole();
+  const isMgrPlus = role === 'director' || role === 'manager';
+  const isLeaderPlus = isMgrPlus || role === 'leader';
+
+  // Stock Payables (stock2027) matches Mobile: visible for all members (own payables) & Manager+ (full team)
+  const stockBtn = document.querySelector('#sidebar-nav .nav-item[data-view="stock2027"]');
+  const hierBtn = document.querySelector('#sidebar-nav .nav-item[data-view="hierarchy"]');
+  if (stockBtn) stockBtn.style.display = '';
+  if (hierBtn) hierBtn.style.display = isLeaderPlus ? '' : 'none';
+  if (typeof window.applyDesktopLanguageUI === 'function') window.applyDesktopLanguageUI();
+
+  if (AppState.currentView === 'hierarchy' && !isLeaderPlus) {
+    window.switchView('dashboard');
   }
 };
 
@@ -74,10 +95,10 @@ window.switchView = function (viewName) {
     }
   }
 
-  // Show Global Date Filter Bar on data-driven views
+  // Show Global Date Filter Bar on data-driven views (hide on Analytics since it has its own Year + Month bar)
   const filterBar = document.getElementById('global-filter-bar');
   if (filterBar) {
-    const hideFilter = ['stock2027', 'learning', 'honors', 'settings'].includes(viewName);
+    const hideFilter = ['analytics', 'stock2027', 'learning', 'honors', 'settings'].includes(viewName);
     filterBar.classList.toggle('hidden', hideFilter);
   }
 
@@ -150,14 +171,16 @@ window.syncDesktopProfileBadge = function () {
   if (nameEl) nameEl.textContent = name;
   if (roleEl) roleEl.textContent = role;
   if (avatarEl) {
-    if (prof.photo && String(prof.photo).trim()) {
-      avatarEl.src = prof.photo;
+    const customImg = (prof.photo && String(prof.photo).trim()) || (prof.avatar && prof.avatar !== 'bostar-logo.png' ? String(prof.avatar).trim() : '');
+    if (customImg) {
+      avatarEl.src = customImg;
     } else if (name.includes('ស្ដី') || name.includes('ស្តី')) {
       avatarEl.src = 'assets/leader-sdey-sdoeung.jpg';
     } else {
       avatarEl.src = 'assets/profile.png';
     }
   }
+  if (typeof window.syncDesktopSidebarByRole === 'function') window.syncDesktopSidebarByRole();
 };
 
 window.applyDesktopLanguageUI = function () {
@@ -329,7 +352,9 @@ window.selectPeriodMonth = function (monthKey) {
 };
 
 function renderYearPopover(el) {
-  const years = ['2024', '2025', '2026', '2027'];
+  const maxYr = Math.max(2030, new Date().getFullYear() + 2);
+  const years = [];
+  for (let y = 2025; y <= maxYr; y++) years.push(String(y));
   el.innerHTML = `
     <div style="font-size:12.5px;font-weight:800;margin-bottom:10px;text-align:center;">ជ្រើសរើសឆ្នាំ</div>
     <div class="grid-2" style="gap:8px;">
@@ -589,7 +614,7 @@ window.handleSpotlightInput = function (query) {
 
   const quickPages = [
     { view: 'dashboard', badge: 'ផ្ទាំង', badgeCls: 'blue', title: 'ទំព័រដើម (Executive Dashboard)', sub: 'ទិដ្ឋភាពរួម លក់ ចំណេញ & ស្ថានភាពសាច់ប្រាក់', right: '↵', keys: 'dashboard home ទំព័រដើម' },
-    { view: 'stock2027', badge: 'ស្តុក', badgeCls: 'orange', title: isMgrPlus ? 'គ្រប់គ្រងស្តុក & ទូទាត់' : 'ថ្លៃដើមត្រូវទូទាត់', sub: 'ថ្លៃដើមតាមវគ្គ ៤ ថ្ងៃ & វិក្កយបត្រ PDF', right: '↵', keys: 'stock 2027 invoice គ្រប់គ្រងស្តុក ថ្លៃដើម វគ្គ វិក្កយបត្រ' },
+    { view: 'stock2027', badge: 'ស្តុក', badgeCls: 'orange', title: isMgrPlus ? 'គ្រប់គ្រងស្តុក & ទូទាត់' : 'ថ្លៃដើមត្រូវទូទាត់', sub: 'ថ្លៃដើមតាមវគ្គ ៥ ថ្ងៃ & វិក្កយបត្រ PDF', right: '↵', keys: 'stock 2027 invoice គ្រប់គ្រងស្តុក ថ្លៃដើម វគ្គ វិក្កយបត្រ' },
     { view: 'customers', badge: 'លក់', badgeCls: 'emerald', title: 'អតិថិជន & ការលក់', sub: 'បញ្ជីការកុម្ម៉ង់ និងព័ត៌មានអតិថិជន', right: '↵', keys: 'customers sales order អតិថិជន លក់ កុម្ម៉ង់' },
     { view: 'analytics', badge: 'វិភាគ', badgeCls: 'gold', title: 'វិភាគទិន្នន័យ', sub: 'ក្រាហ្វិក និងស្ថិតិប្រចាំខែ (មករា–ធ្នូ)', right: '↵', keys: 'analytics chart វិភាគ ក្រាហ្វិក' },
     { view: 'attendance', badge: 'វត្តមាន', badgeCls: 'blue', title: 'វត្តមានក្រុម', sub: 'Check-in / Check-out ប្រចាំថ្ងៃ', right: '↵', keys: 'attendance checkin វត្តមាន' },
@@ -803,6 +828,7 @@ window.addEventListener('keydown', (e) => {
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme();
   if (typeof window.syncDesktopProfileBadge === 'function') window.syncDesktopProfileBadge();
+  if (typeof window.syncDesktopSidebarByRole === 'function') window.syncDesktopSidebarByRole();
   if (typeof window.applyDesktopLanguageUI === 'function') window.applyDesktopLanguageUI();
   initLucide();
 
@@ -822,6 +848,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     updateSyncIndicator(ds);
+    if (typeof window.syncDesktopSidebarByRole === 'function') window.syncDesktopSidebarByRole();
     renderCurrentView();
   });
 

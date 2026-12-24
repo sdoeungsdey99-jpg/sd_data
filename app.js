@@ -302,6 +302,7 @@ const appState = {
   isAnalyticsDetailMinimized: true,
   isAnalyticsTableMinimized: true,
   analyticsTab: 'all', // 'all' | 'business' | 'expenses'
+  analyticsChartMetric: 'revenue', // 'revenue' ($) | 'boxes' (ប្រអប់)
   analyticsExpenseChartMode: 'trend', // 'trend' (bars) | 'donut' (% breakdown)
   analyticsExpenseCategoryFilter: 'all',
   hasReadNotifications: false,
@@ -9811,11 +9812,38 @@ function selectAnalyticsTab(tab) {
   renderCurrentView();
 }
 
+function setAnalyticsChartMetric(metric, event) {
+  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+  if (appState.analyticsTab !== 'business') return;
+  const next = (metric === 'boxes') ? 'boxes' : 'revenue';
+  if (appState.analyticsChartMetric === next) return;
+  const stage = document.querySelector('#analytics-hero-card .analytics-bar-chart-stage');
+  const prevScrollLeft = (stage && stage.parentElement) ? stage.parentElement.scrollLeft : null;
+  appState.analyticsChartMetric = next;
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  window.__skipAnalyticsTabScroll = true;
+  renderCurrentView();
+  if (prevScrollLeft !== null) {
+    const nextStage = document.querySelector('#analytics-hero-card .analytics-bar-chart-stage');
+    if (nextStage && nextStage.parentElement) nextStage.parentElement.scrollLeft = prevScrollLeft;
+  }
+}
+window.setAnalyticsChartMetric = setAnalyticsChartMetric;
+
+function toggleAnalyticsChartMetric(event) {
+  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+  if (appState.analyticsTab !== 'business') return;
+  setAnalyticsChartMetric(appState.analyticsChartMetric === 'boxes' ? 'revenue' : 'boxes', event);
+}
+window.toggleAnalyticsChartMetric = toggleAnalyticsChartMetric;
+
 function cycleAnalyticsPerspective(event) {
   if (event && event.target) {
     const ignored = event.target.closest(
       'button, a, input, select, textarea, ' +
       '#analytics-hero-card .grid.grid-cols-2, ' +
+      '[onclick*="setAnalyticsChartMetric"], ' +
+      '[onclick*="toggleAnalyticsChartMetric"], ' +
       '[onclick*="toggleAnalyticsProfitMode"], ' +
       '[onclick*="toggleAnalyticsBizGrid4Mode"], ' +
       '[onclick*="cycleAnalyticsBizGrid2OpexMode"], ' +
@@ -9863,12 +9891,12 @@ function toggleAnalyticsAnnualTable() {
       content.classList.add('animate-fade-in');
     }
     if (icon) {
-      icon.setAttribute('data-lucide', isHidden ? 'chevron-down' : 'chevron-up');
+      icon.style.transition = 'transform 0.2s ease';
+      icon.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
     }
     if (label) {
       label.textContent = isHidden ? (appState.language === 'en' ? 'Expand' : 'ពង្រីក') : (appState.language === 'en' ? 'Collapse' : 'បង្រួម');
     }
-    if (window.lucide) window.lucide.createIcons();
 
     setDockVisible(true);
     const analyticsHeader = document.getElementById('analytics-sticky-header');
@@ -9907,12 +9935,12 @@ function toggleAnalyticsDetailTable() {
       content.classList.add('animate-fade-in');
     }
     if (icon) {
-      icon.setAttribute('data-lucide', isHidden ? 'chevron-down' : 'chevron-up');
+      icon.style.transition = 'transform 0.2s ease';
+      icon.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
     }
     if (label) {
       label.textContent = isHidden ? (appState.language === 'en' ? 'Expand' : 'ពង្រីក') : (appState.language === 'en' ? 'Collapse' : 'បង្រួម');
     }
-    if (window.lucide) window.lucide.createIcons();
 
     setDockVisible(true);
     const analyticsHeader = document.getElementById('analytics-sticky-header');
@@ -10229,9 +10257,12 @@ function getAnalyticsViewHTML() {
       ? (isEn ? 'Business Result − Personal Expenses' : 'លទ្ធផលអាជីវកម្ម - ចំណាយផ្ទាល់ខ្លួន')
       : (isEn ? 'Sales Gross − Boost − Expenses' : 'ផលដុលការលក់ - Boost - ចំណាយផ្ទាល់ខ្លួន');
 
-    // Calculate max scale based on active tab
+    // Calculate max scale based on active tab (Business supports $ ⇄ Boxes; Overview stays $ Rev | Exp)
+    const isBoxChart = (currentTab === 'business' && appState.analyticsChartMetric === 'boxes');
     let maxDailyVal = 10;
-    if (currentTab === 'expenses') {
+    if (isBoxChart) {
+      maxDailyVal = Math.max(...daysSorted.map(day => dailyMap[day].qty || 0), 1);
+    } else if (currentTab === 'expenses') {
       maxDailyVal = Math.max(...daysSorted.map(day => dailyMap[day].expense), 10);
     } else if (currentTab === 'business') {
       maxDailyVal = Math.max(...daysSorted.map(day => dailyMap[day].revenue), 10);
@@ -10251,7 +10282,7 @@ function getAnalyticsViewHTML() {
       const colW = dailyW / daysSorted.length;
       const pts = daysSorted.map((dIso, idx) => {
         const item = dailyMap[dIso];
-        const val = currentTab === 'expenses' ? item.expense : item.revenue;
+        const val = isBoxChart ? (item.qty || 0) : (currentTab === 'expenses' ? item.expense : item.revenue);
         const rH = val > 0 ? Math.max(8, Math.round((val / maxDailyVal) * 154)) : 4;
         const x = (currentTab === 'all' && daysSorted.length >= 6)
           ? Math.round(8 + (idx + 0.5) * (_overviewColPx + 8))
@@ -10269,9 +10300,9 @@ function getAnalyticsViewHTML() {
         }
       });
 
-      const gradColor1 = currentTab === 'expenses' ? '#F43F5E' : '#10B981';
-      const gradColor2 = currentTab === 'expenses' ? '#FB7185' : '#34D399';
-      const gradColor3 = currentTab === 'expenses' ? '#FDA4AF' : '#6EE7B7';
+      const gradColor1 = isBoxChart ? '#F59E0B' : (currentTab === 'expenses' ? '#F43F5E' : '#10B981');
+      const gradColor2 = isBoxChart ? '#FBBF24' : (currentTab === 'expenses' ? '#FB7185' : '#34D399');
+      const gradColor3 = isBoxChart ? '#FDE68A' : (currentTab === 'expenses' ? '#FDA4AF' : '#6EE7B7');
 
       dailySvgRunner = `
         <svg viewBox="0 0 ${dailyW} 200" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible" style="min-width: ${dailyW}px;">
@@ -10602,11 +10633,36 @@ function getAnalyticsViewHTML() {
     } else if (currentTab === 'business') {
       const _nowD = new Date();
       const _todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, '0')}-${String(_nowD.getDate()).padStart(2, '0')}`;
-      chartLegendHtml = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Sales' : 'ចំណូលលក់'}</span>`;
+      chartLegendHtml = `
+        <button type="button" onclick="setAnalyticsChartMetric('revenue', event)"
+                class="text-[10px] px-2.5 py-0.5 rounded-full font-bold transition active:scale-95 ${!isBoxChart ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">
+          $
+        </button>
+        <button type="button" onclick="setAnalyticsChartMetric('boxes', event)"
+                class="text-[10px] px-2.5 py-0.5 rounded-full font-bold transition active:scale-95 ${isBoxChart ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">
+          ${isEn ? 'Box' : 'ប្រអប់'}
+        </button>
+      `;
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
         const isTodayBar = dayIso === _todayIso;
+        if (isBoxChart) {
+          const boxRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, (item.qty || 0) / maxDailyVal)) : 0;
+          const boxBarStyle = (item.qty || 0) > 0 ? `max(8px, calc(${boxRatio.toFixed(4)} * (100% - 14px)))` : '4px';
+          return `
+            <div data-chart-key="${dayIso}" class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+              <div class="w-full flex-1 relative min-h-0">
+                <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
+                  <span class="text-[7.5px] font-mono font-bold text-amber-300 text-center leading-none whitespace-nowrap shrink-0">${item.qty || 0}</span>
+                  <div class="w-3/4 rounded-t-md bg-gradient-to-t from-orange-600 to-amber-400 shadow-sm shadow-amber-500/20"
+                       style="height: ${boxBarStyle}" title="${item.qty || 0} ប្រអប់"></div>
+                </div>
+              </div>
+              <span class="text-[9.5px] ${isTodayBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${dayNum}</span>
+            </div>
+          `;
+        }
         const revRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.revenue / maxDailyVal)) : 0;
         const revBarStyle = item.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
@@ -11082,13 +11138,20 @@ function getAnalyticsViewHTML() {
               </span>
             </div>
 
-            <!-- Legend Pill (Matches exact height of Personal Expenses switcher pills) -->
-            <div class="flex items-center gap-2 bg-black/40 px-2.5 rounded-xl border border-white/10 shrink-0 select-none h-[32px] text-[10px] font-bold whitespace-nowrap">
-              ${chartLegendHtml}
-            </div>
+            <!-- Legend Pill (Overview: Rev | Exp, Business: Segmented [ $ | ប្រអប់ ]) -->
+            ${currentTab === 'business' ? `
+              <div onclick="event.stopPropagation()" class="inline-flex items-center p-0.5 rounded-full bg-black/40 border border-white/10 shrink-0 select-none h-[32px] gap-0.5">
+                ${chartLegendHtml}
+              </div>
+            ` : `
+              <div class="flex items-center gap-2 bg-black/40 px-2.5 rounded-xl border border-white/10 shrink-0 select-none h-[32px] text-[10px] font-bold whitespace-nowrap">
+                ${chartLegendHtml}
+              </div>
+            `}
           </div>
           
-          <div class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
+          <div ${currentTab === 'business' ? `onclick="toggleAnalyticsChartMetric(event)" title="${isEn ? 'Tap bars to switch $ / Boxes' : 'ចុចលើសសរដើម្បីឆ្លាស់ $ ⇄ ប្រអប់'}"` : ''}
+               class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5 ${currentTab === 'business' ? 'cursor-pointer' : ''}" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
             <div class="analytics-bar-chart-stage flex items-stretch gap-2 px-3 pb-2 pt-2.5 relative" style="height: calc(14.3rem - 39px); min-height: 168px; min-width: ${dailyW}px;">
               ${dailySvgRunner}
               ${chartBarsHtml || '<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs py-10">មិនទាន់មានទិន្នន័យប្រចាំថ្ងៃសម្រាប់ខែនេះនៅឡើយទេ</div>'}
@@ -11224,9 +11287,12 @@ function getAnalyticsViewHTML() {
     ? (isEn ? 'Business Result − Personal Expenses' : 'លទ្ធផលអាជីវកម្ម - ចំណាយផ្ទាល់ខ្លួន')
     : (isEn ? 'Sales Gross − Boost − Expenses' : 'ផលដុលការលក់ - Boost - ចំណាយផ្ទាល់ខ្លួន');
 
-  // Max revenue or expense for chart scaling
+  // Max revenue, expense, or boxes for annual chart scaling (Business supports $ ⇄ Boxes; Overview stays $ Rev | Exp)
+  const isAnnualBoxChart = (currentTab === 'business' && appState.analyticsChartMetric === 'boxes');
   let maxRevenue = 100;
-  if (currentTab === 'expenses') {
+  if (isAnnualBoxChart) {
+    maxRevenue = Math.max(...displayMonths.map(m => monthlyStats[m].qty || 0), 1);
+  } else if (currentTab === 'expenses') {
     maxRevenue = Math.max(...displayMonths.map(m => monthlyStats[m].expense), 100);
   } else if (currentTab === 'business') {
     maxRevenue = Math.max(...displayMonths.map(m => monthlyStats[m].revenue), 100);
@@ -11242,13 +11308,13 @@ function getAnalyticsViewHTML() {
   const annualW = currentTab === 'all'
     ? (displayMonths.length * (_annualOverviewColPx + 8) + 16)
     : Math.max(displayMonths.length * 44, 320);
-  const hasSomeAnnualData = displayMonths.some(m => (monthlyStats[m]?.revenue || 0) > 0 || (monthlyStats[m]?.expense || 0) > 0);
+  const hasSomeAnnualData = displayMonths.some(m => (monthlyStats[m]?.revenue || 0) > 0 || (monthlyStats[m]?.expense || 0) > 0 || (monthlyStats[m]?.qty || 0) > 0);
   if (displayMonths.length > 1 && hasSomeAnnualData) {
     const svgW = annualW;
     const colW = svgW / displayMonths.length;
     const pts = displayMonths.map((m, idx) => {
       const stat = monthlyStats[m];
-      const val = currentTab === 'expenses' ? stat.expense : stat.revenue;
+      const val = isAnnualBoxChart ? (stat.qty || 0) : (currentTab === 'expenses' ? stat.expense : stat.revenue);
       const rH = val > 0 ? Math.max(8, Math.round((val / maxRevenue) * 154)) : 4;
       const x = currentTab === 'all'
         ? Math.round(8 + (idx + 0.5) * (_annualOverviewColPx + 8))
@@ -11266,9 +11332,9 @@ function getAnalyticsViewHTML() {
       }
     });
 
-    const gradColor1 = currentTab === 'expenses' ? '#F43F5E' : '#10B981';
-    const gradColor2 = currentTab === 'expenses' ? '#FB7185' : '#34D399';
-    const gradColor3 = currentTab === 'expenses' ? '#FDA4AF' : '#6EE7B7';
+    const gradColor1 = isAnnualBoxChart ? '#F59E0B' : (currentTab === 'expenses' ? '#F43F5E' : '#10B981');
+    const gradColor2 = isAnnualBoxChart ? '#FBBF24' : (currentTab === 'expenses' ? '#FB7185' : '#34D399');
+    const gradColor3 = isAnnualBoxChart ? '#FDE68A' : (currentTab === 'expenses' ? '#FDA4AF' : '#6EE7B7');
 
     annualSvgRunner = `
       <svg viewBox="0 0 ${annualW} 200" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible" style="min-width: ${annualW}px;">
@@ -11557,10 +11623,19 @@ function getAnalyticsViewHTML() {
     `;
   }
 
-  // Annual Chart Legend (Matches Month View 100%: Emerald Rev + Rose Exp) & Bars (Identical width/color/radius to Month View)
+  // Annual Chart Legend (Overview: Rev | Exp, Business: Segmented [ $ | ប្រអប់ ])
   let annualLegend = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Rev' : 'ចំណូល'}</span><span class="text-slate-600">|</span><span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Exp' : 'ចំណាយ'}</span>`;
   if (currentTab === 'business') {
-    annualLegend = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Sales' : 'ចំណូលលក់'}</span>`;
+    annualLegend = `
+      <button type="button" onclick="setAnalyticsChartMetric('revenue', event)"
+              class="text-[10px] px-2.5 py-0.5 rounded-full font-bold transition active:scale-95 ${!isAnnualBoxChart ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">
+        $
+      </button>
+      <button type="button" onclick="setAnalyticsChartMetric('boxes', event)"
+              class="text-[10px] px-2.5 py-0.5 rounded-full font-bold transition active:scale-95 ${isAnnualBoxChart ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40' : 'text-slate-400 hover:text-slate-200 border border-transparent'}">
+        ${isEn ? 'Box' : 'ប្រអប់'}
+      </button>
+    `;
   } else if (currentTab === 'expenses') {
     annualLegend = `<span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Expenses' : 'ចំណាយផ្ទាល់ខ្លួន'}</span>`;
   }
@@ -11603,10 +11678,26 @@ function getAnalyticsViewHTML() {
     annualBarsHtml = displayMonths.map(m => {
       const stat = monthlyStats[m];
       const isCurMonthBar = m === _curYM;
-      const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
-      const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const parts = m.split('-');
       const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
+      if (isAnnualBoxChart) {
+        const boxRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, (stat.qty || 0) / maxRevenue)) : 0;
+        const boxBarStyle = (stat.qty || 0) > 0 ? `max(8px, calc(${boxRatio.toFixed(4)} * (100% - 14px)))` : '4px';
+        return `
+          <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+            <div class="w-full flex-1 relative min-h-0">
+              <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
+                <span class="text-[7.5px] font-mono font-bold text-amber-300 text-center leading-none whitespace-nowrap shrink-0">${stat.qty || 0}</span>
+                <div class="w-3/4 rounded-t-md bg-gradient-to-t from-orange-600 to-amber-400 shadow-sm shadow-amber-500/20"
+                     style="height: ${boxBarStyle}" title="${stat.qty || 0} ប្រអប់"></div>
+              </div>
+            </div>
+            <span class="text-[9.5px] ${isCurMonthBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${mLabel}</span>
+          </div>
+        `;
+      }
+      const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
+      const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       return `
         <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
           <div class="w-full flex-1 relative min-h-0">
@@ -11839,9 +11930,15 @@ function getAnalyticsViewHTML() {
                 ${isEn ? `Annual Chart (${displayMonths.length}m)` : `ក្រាហ្វិកប្រចាំឆ្នាំ (${displayMonths.length} ខែ)`}
               </span>
             </div>
-            <div class="flex items-center gap-2 bg-black/40 px-2.5 rounded-xl border border-white/10 shrink-0 select-none h-[32px] text-[10px] font-bold whitespace-nowrap">
-              ${annualLegend}
-            </div>
+            ${currentTab === 'business' ? `
+              <div onclick="event.stopPropagation()" class="inline-flex items-center p-0.5 rounded-full bg-black/40 border border-white/10 shrink-0 select-none h-[32px] gap-0.5">
+                ${annualLegend}
+              </div>
+            ` : `
+              <div class="flex items-center gap-2 bg-black/40 px-2.5 rounded-xl border border-white/10 shrink-0 select-none h-[32px] text-[10px] font-bold whitespace-nowrap">
+                ${annualLegend}
+              </div>
+            `}
           </div>
 
           <div class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
@@ -23793,7 +23890,7 @@ function renderMetaAdsIconSvg(cls = 'w-3 h-3') {
   return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg>`;
 }
 
-const CURRENT_APP_VERSION = '67.85';
+const CURRENT_APP_VERSION = '67.86';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -33376,9 +33473,9 @@ function computePagesReportMetrics() {
 
   let stepperLabel = isEn ? 'Today' : 'ថ្ងៃនេះ';
   if (pagesReportState.timeFilter === 'week') {
-    stepperLabel = isEn ? 'This Week' : 'សប្តាហ៍នេះ';
+    stepperLabel = isEn ? 'Current' : 'សប្តាហ៍នេះ';
   } else if (pagesReportState.timeFilter === 'month') {
-    stepperLabel = isEn ? 'This Month' : 'ខែនេះ';
+    stepperLabel = isEn ? 'Current' : 'ខែនេះ';
   }
 
   let macroBoxBadgeClass = 'text-slate-400 bg-white/5 border border-white/10 box-badge-muted';
@@ -33403,7 +33500,7 @@ function updatePagesReportViewInPlace() {
   if (!rootEl || !detailSlot) return false;
 
   const m = computePagesReportMetrics();
-  const timeBtnBase = 'h-8 flex-1 px-2 rounded-lg font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 ';
+  const timeBtnBase = 'h-8 flex-1 min-w-0 px-1.5 sm:px-2 rounded-lg font-bold text-[11.5px] sm:text-sm transition-colors flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ';
   ['day', 'week', 'month'].forEach(f => {
     const btn = document.getElementById(`pages-rep-filter-${f}`);
     if (btn) {
@@ -33478,26 +33575,26 @@ function renderPagesReportViewContent() {
         : (isEn ? '👥 All Team' : '👥 ក្រុមការងារទាំងអស់'));
 
   return `
-    <div id="pages-report-view-root" class="space-y-2.5 select-none">
+    <div id="pages-report-view-root" class="w-full max-w-full overflow-x-hidden space-y-2.5 select-none">
       
       <!-- Top Time Filter Pills (Day | Week | Month) -->
       <div class="settings-list-card p-3 rounded-2xl bg-[#0F1B2E] border border-white/10 shadow-lg space-y-2.5 theme-light-card">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
           <!-- Time Filter Segmented Control -->
-          <div class="flex items-center p-1 rounded-xl bg-white/5 border border-white/10 flex-1 theme-light-tab-bar">
+          <div class="flex items-center p-1 rounded-xl bg-white/5 border border-white/10 flex-1 min-w-0 theme-light-tab-bar">
             <button type="button" id="pages-rep-filter-day" onclick="setPagesReportTimeFilter('day')" 
-                    class="h-8 flex-1 px-2 rounded-lg font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 ${pagesReportState.timeFilter === 'day' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-300 hover:text-white theme-light-text-sub'}">
-              <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    class="h-8 flex-1 min-w-0 px-1.5 sm:px-2 rounded-lg font-bold text-[11.5px] sm:text-sm transition-colors flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${pagesReportState.timeFilter === 'day' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-300 hover:text-white theme-light-text-sub'}">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 shrink-0"></i>
               <span>${isEn ? 'Day' : 'ថ្ងៃ'}</span>
             </button>
             <button type="button" id="pages-rep-filter-week" onclick="setPagesReportTimeFilter('week')" 
-                    class="h-8 flex-1 px-2 rounded-lg font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 ${pagesReportState.timeFilter === 'week' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-300 hover:text-white theme-light-text-sub'}">
-              <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
+                    class="h-8 flex-1 min-w-0 px-1.5 sm:px-2 rounded-lg font-bold text-[11.5px] sm:text-sm transition-colors flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${pagesReportState.timeFilter === 'week' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-300 hover:text-white theme-light-text-sub'}">
+              <i data-lucide="calendar-range" class="w-3.5 h-3.5 shrink-0"></i>
               <span>${isEn ? 'Week' : 'សប្តាហ៍'}</span>
             </button>
             <button type="button" id="pages-rep-filter-month" onclick="setPagesReportTimeFilter('month')" 
-                    class="h-8 flex-1 px-2 rounded-lg font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 ${pagesReportState.timeFilter === 'month' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-300 hover:text-white theme-light-text-sub'}">
-              <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i>
+                    class="h-8 flex-1 min-w-0 px-1.5 sm:px-2 rounded-lg font-bold text-[11.5px] sm:text-sm transition-colors flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${pagesReportState.timeFilter === 'month' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-300 hover:text-white theme-light-text-sub'}">
+              <i data-lucide="pie-chart" class="w-3.5 h-3.5 shrink-0"></i>
               <span>${isEn ? 'Month' : 'ខែ'}</span>
             </button>
           </div>
@@ -33505,17 +33602,17 @@ function renderPagesReportViewContent() {
           <!-- Date Stepper Button (< ថ្ងៃនេះ >) with Perfect Height & Colors -->
           <div class="inline-flex items-center p-1 rounded-xl bg-white/5 border border-white/10 shrink-0 theme-light-tab-bar">
             <button type="button" onclick="stepPagesReportDate(-1)" 
-                    class="h-8 w-8 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors theme-light-stepper-btn" 
+                    class="h-8 w-7 sm:w-8 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors theme-light-stepper-btn" 
                     title="${isEn ? 'Previous' : 'ថយក្រោយ'}">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
             <button type="button" onclick="resetPagesReportDateToToday()" 
-                    class="h-8 px-2.5 sm:px-3 rounded-lg hover:bg-white/10 text-emerald-400 font-bold text-xs sm:text-sm transition-colors flex items-center justify-center border-x border-white/10 theme-light-stepper-text theme-light-divider" 
+                    class="h-8 px-2 sm:px-3 rounded-lg hover:bg-white/10 text-emerald-400 font-bold text-[11.5px] sm:text-sm whitespace-nowrap transition-colors flex items-center justify-center border-x border-white/10 theme-light-stepper-text theme-light-divider" 
                     title="${stepperLabel}">
               <span id="pages-rep-stepper-label">${stepperLabel}</span>
             </button>
             <button type="button" onclick="stepPagesReportDate(1)" 
-                    class="h-8 w-8 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors theme-light-stepper-btn" 
+                    class="h-8 w-7 sm:w-8 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors theme-light-stepper-btn" 
                     title="${isEn ? 'Next' : 'ទៅមុខ'}">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
@@ -33722,7 +33819,7 @@ function renderPagesReportDetailSection(entries = []) {
 
               <div class="grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs pt-1.5 border-t border-white/5 theme-light-divider">
                 <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
-                  <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">💬 ឆាត៖</span>
+                  <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">💬 ${isEn ? 'Chat' : 'ឆាត'}៖</span>
                   <span class="font-mono font-bold text-white theme-light-text inline-flex items-center gap-0.5 whitespace-nowrap shrink-0">
                     <span>${g.chat}</span>
                     <span class="text-[10.5px] sm:text-xs font-mono font-normal text-slate-400">
@@ -33731,16 +33828,16 @@ function renderPagesReportDetailSection(entries = []) {
                   </span>
                 </div>
                 <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
-                  <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ខល៖</span>
-                  <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} នាក់</span>
+                  <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ${isEn ? 'Calls' : 'ខល'}៖</span>
+                  <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} ${isEn ? 'Calls' : 'នាក់'}</span>
                 </div>
               </div>
 
-              <div class="p-2 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between text-xs border-t border-white/5 theme-light-divider">
-                <span class="truncate max-w-[170px] sm:max-w-[220px] font-medium text-slate-300 theme-light-text-sub">👥 អ្នកលក់៖ ${Array.from(g.reporters).join(', ') || '—'}</span>
-                <span class="font-mono text-xs font-semibold shrink-0">
-                  <span class="text-slate-300 theme-light-text-sub">ថ្មី</span> <span class="${g.newB > 0 ? 'text-emerald-400 font-bold theme-light-target' : 'text-slate-400'}">${g.newB}</span> | 
-                  <span class="text-slate-300 theme-light-text-sub">ចាស់</span> <span class="${g.oldB > 0 ? 'text-teal-400 font-bold' : 'text-slate-400'}">${g.oldB}</span> | 
+              <div class="p-2 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-2 text-[11px] sm:text-xs border-t border-white/5 theme-light-divider min-w-0">
+                <span class="truncate min-w-0 flex-1 font-medium text-slate-300 theme-light-text-sub">👥 ${isEn ? 'Seller:' : 'អ្នកលក់៖'} ${Array.from(g.reporters).join(', ') || '—'}</span>
+                <span class="font-mono text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap">
+                  <span class="text-slate-300 theme-light-text-sub">${isEn ? 'New' : 'ថ្មី'}</span> <span class="${g.newB > 0 ? 'text-emerald-400 font-bold theme-light-target' : 'text-slate-400'}">${g.newB}</span> | 
+                  <span class="text-slate-300 theme-light-text-sub">${isEn ? 'Repeat' : 'ចាស់'}</span> <span class="${g.oldB > 0 ? 'text-teal-400 font-bold' : 'text-slate-400'}">${g.oldB}</span> | 
                   <span class="text-slate-300 theme-light-text-sub">Follow</span> <span class="${g.followB > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${g.followB}</span>
                 </span>
               </div>
@@ -33806,7 +33903,7 @@ function renderPagesReportDetailSection(entries = []) {
 
             <div class="grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs pt-1.5 border-t border-white/5 theme-light-divider">
               <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
-                <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">💬 ឆាត៖</span>
+                <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">💬 ${isEn ? 'Chat' : 'ឆាត'}៖</span>
                 <span class="font-mono font-bold text-white theme-light-text inline-flex items-center gap-0.5 whitespace-nowrap shrink-0">
                   <span>${g.chat}</span>
                   <span class="text-[10.5px] sm:text-xs font-mono font-normal text-slate-400">
@@ -33815,16 +33912,16 @@ function renderPagesReportDetailSection(entries = []) {
                 </span>
               </div>
               <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
-                <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ខល៖</span>
-                <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} នាក់</span>
+                <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ${isEn ? 'Calls' : 'ខល'}៖</span>
+                <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} ${isEn ? 'Calls' : 'នាក់'}</span>
               </div>
             </div>
 
-            <div class="p-2 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between text-xs border-t border-white/5 theme-light-divider">
-              <span class="truncate max-w-[170px] sm:max-w-[220px] font-medium text-slate-300 theme-light-text-sub">📄 ផេក៖ ${Array.from(g.pages).join(', ') || '—'}</span>
-              <span class="font-mono text-xs font-semibold shrink-0">
-                <span class="text-slate-300 theme-light-text-sub">ថ្មី</span> <span class="${g.newB > 0 ? 'text-emerald-400 font-bold theme-light-target' : 'text-slate-400'}">${g.newB}</span> | 
-                <span class="text-slate-300 theme-light-text-sub">ចាស់</span> <span class="${g.oldB > 0 ? 'text-teal-400 font-bold' : 'text-slate-400'}">${g.oldB}</span> | 
+            <div class="p-2 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-2 text-[11px] sm:text-xs border-t border-white/5 theme-light-divider min-w-0">
+              <span class="truncate min-w-0 flex-1 font-medium text-slate-300 theme-light-text-sub">📄 ${isEn ? 'Pages:' : 'ផេក៖'} ${Array.from(g.pages).join(', ') || '—'}</span>
+              <span class="font-mono text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap">
+                <span class="text-slate-300 theme-light-text-sub">${isEn ? 'New' : 'ថ្មី'}</span> <span class="${g.newB > 0 ? 'text-emerald-400 font-bold theme-light-target' : 'text-slate-400'}">${g.newB}</span> | 
+                <span class="text-slate-300 theme-light-text-sub">${isEn ? 'Repeat' : 'ចាស់'}</span> <span class="${g.oldB > 0 ? 'text-teal-400 font-bold' : 'text-slate-400'}">${g.oldB}</span> | 
                 <span class="text-slate-300 theme-light-text-sub">Follow</span> <span class="${g.followB > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${g.followB}</span>
               </span>
             </div>
@@ -33880,7 +33977,7 @@ function renderSingleCompactPageReportCard(e) {
       <!-- Traffic Line (Chat & Call) -->
       <div class="grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs pt-1.5 border-t border-white/5 theme-light-divider">
         <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
-          <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">💬 ឆាត៖</span>
+          <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">💬 ${isEn ? 'Chat' : 'ឆាត'}៖</span>
           <span class="font-mono font-bold text-white theme-light-text inline-flex items-center gap-0.5 whitespace-nowrap shrink-0">
             <span>${e.chatTotal || 0}</span>
             <span class="text-[10.5px] sm:text-xs font-mono font-normal text-slate-400">
@@ -33889,17 +33986,17 @@ function renderSingleCompactPageReportCard(e) {
           </span>
         </div>
         <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
-          <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ខល៖</span>
-          <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${e.callDirect || 0} នាក់</span>
+          <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ${isEn ? 'Calls' : 'ខល'}៖</span>
+          <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${e.callDirect || 0} ${isEn ? 'Calls' : 'នាក់'}</span>
         </div>
       </div>
 
       <!-- Sales Breakdown Line -->
       <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1.5 text-[11px] sm:text-xs">
-        <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📦 លទ្ធផលលក់៖</span>
+        <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📦 ${isEn ? 'Sales' : 'លទ្ធផលលក់'}៖</span>
         <span class="font-mono font-semibold text-[11px] sm:text-xs whitespace-nowrap shrink-0">
-          <span class="text-slate-300 theme-light-text-sub">ថ្មី</span> <span class="${(e.buyNewB || 0) > 0 ? 'text-emerald-300 font-bold theme-light-target' : 'text-slate-400'}">${e.buyNewB || 0}</span> | 
-          <span class="text-slate-300 theme-light-text-sub">ចាស់</span> <span class="${(e.buyOldB || 0) > 0 ? 'text-teal-300 font-bold' : 'text-slate-400'}">${e.buyOldB || 0}</span> | 
+          <span class="text-slate-300 theme-light-text-sub">${isEn ? 'New' : 'ថ្មី'}</span> <span class="${(e.buyNewB || 0) > 0 ? 'text-emerald-300 font-bold theme-light-target' : 'text-slate-400'}">${e.buyNewB || 0}</span> | 
+          <span class="text-slate-300 theme-light-text-sub">${isEn ? 'Repeat' : 'ចាស់'}</span> <span class="${(e.buyOldB || 0) > 0 ? 'text-teal-300 font-bold' : 'text-slate-400'}">${e.buyOldB || 0}</span> | 
           <span class="text-slate-300 theme-light-text-sub">Follow</span> <span class="${(e.buyFollowB || 0) > 0 ? 'text-sky-300 font-bold' : 'text-slate-400'}">${e.buyFollowB || 0}</span>
         </span>
       </div>

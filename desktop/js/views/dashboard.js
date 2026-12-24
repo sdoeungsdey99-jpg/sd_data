@@ -80,7 +80,7 @@ window.Views.dashboard = function () {
           });
           if (matchedMgr) return matchedMgr.km || matchedMgr.name;
         }
-        return (hManagers[0] && (hManagers[0].km || hManagers[0].name)) || dashProfName || 'ស្ដី ស្ដើង';
+        return (hManagers[0] && (hManagers[0].km || hManagers[0].name)) || dashProfName || '';
       })();
     const targetMgrClean = cleanDashName(selectedMgrRaw);
     if (targetMgrClean) {
@@ -120,9 +120,32 @@ window.Views.dashboard = function () {
     return sum + (std * 24) + (emmi * 19);
   }, 0);
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const _nowLocal = new Date();
+  const todayIso = `${_nowLocal.getFullYear()}-${String(_nowLocal.getMonth() + 1).padStart(2, '0')}-${String(_nowLocal.getDate()).padStart(2, '0')}`;
   const todayAttCount = (data.attendance || []).filter(a => String(a.isoDate || '') === todayIso).length;
   const codTotalAmt = pendingCod.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+
+  // Box 3: Gross Profit ↔ Net Result (subtract Boost when period is Month or Year, matching Mobile)
+  const canToggleProfit = (AppState.periodFilter === 'month' || AppState.periodFilter === 'year');
+  const isNetResultMode = canToggleProfit && Boolean(AppState.profitNetBoostMode);
+  let activeBoostForPeriod = 0;
+  if (canToggleProfit) {
+    const adsMap = data.adsPaymentsByMonth || {};
+    const hasAdsTab = Object.keys(adsMap).length > 0;
+    const legacyBoost = data.boostByMonth || {};
+    if (AppState.periodFilter === 'month' && AppState.selectedMonthKey) {
+      const mNum = parseInt(String(AppState.selectedMonthKey).split('-')[1], 10);
+      activeBoostForPeriod = hasAdsTab ? (Number(adsMap[AppState.selectedMonthKey]) || 0) : (Number(legacyBoost[mNum]) || 0);
+    } else if (AppState.periodFilter === 'year' && AppState.selectedYear) {
+      const yrPrefix = `${AppState.selectedYear}-`;
+      activeBoostForPeriod = hasAdsTab
+        ? Object.keys(adsMap).filter(k => k.startsWith(yrPrefix)).reduce((s, k) => s + (Number(adsMap[k]) || 0), 0)
+        : Object.values(legacyBoost).reduce((s, v) => s + (Number(v) || 0), 0);
+    }
+  }
+  const displayedProfit = isNetResultMode ? (totalProfit - activeBoostForPeriod) : totalProfit;
+  const profitCardTitle = isNetResultMode ? 'លទ្ធផលសម្រេច (ដក Boost)' : 'ចំណេញដុល (Gross Profit)';
+  const hasConnectedSheet = Boolean(window.DataService && typeof DataService.getActiveSheetId === 'function' && DataService.getActiveSheetId());
 
   // Month-over-Month Growth Badges (when viewing a specific month)
   let momBoxesBadge = '', momRevBadge = '', momProfBadge = '', momExpBadge = '';
@@ -147,8 +170,44 @@ window.Views.dashboard = function () {
     momExpBadge = fmtDelta(totalExpenses, prevExp.reduce((s, r) => s + (r.amount || 0), 0), true);
   }
 
+  const _mNow = _nowLocal.getMonth() + 1;
+  const _dNow = _nowLocal.getDate();
+  const _isXmas = (_mNow === 12 && _dNow >= 24 && _dNow <= 26);
+  const _isNewYear = ((_mNow === 12 && _dNow === 31) || (_mNow === 1 && _dNow <= 2));
+  const desktopSeasonalHtml = (_isXmas || _isNewYear) ? (() => {
+    const flakes = Array.from({ length: 18 }, (_, i) => {
+      const left = ((i * 37 + 7) % 96) + 2;
+      const dur = (8.0 + (i % 5) * 1.8).toFixed(1);
+      const negDelay = (-((i * 1.45) % 12)).toFixed(2);
+      const drift = ((i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 6)) + 'px';
+      const glyph = _isXmas ? (i % 3 === 0 ? '❄' : '•') : (i % 2 === 0 ? '✦' : '•');
+      const size = _isXmas ? (i % 3 === 0 ? (10 + (i % 3) * 2) : (6 + (i % 3) * 1.5)) : (i % 2 === 0 ? (9 + (i % 3) * 2) : (5 + (i % 2) * 2));
+      const op = (0.28 + (i % 4) * 0.11).toFixed(2);
+      return `<span class="desk-seasonal-flake" style="left:${left}%;--drift:${drift};--op:${op};font-size:${size}px;animation-duration:${dur}s;animation-delay:${negDelay}s;">${glyph}</span>`;
+    }).join('');
+    return `<div id="desktop-seasonal-overlay" class="desk-seasonal-overlay ${_isXmas ? 'is-xmas' : 'is-newyear'}" aria-hidden="true">${flakes}</div>`;
+  })() : '';
+
   return `
+    ${desktopSeasonalHtml}
     <div class="view-wrap">
+      ${!hasConnectedSheet ? `
+        <div class="hero-banner orange" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 18px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="width:38px;height:38px;border-radius:12px;background:rgba(249,115,22,0.18);border:1px solid rgba(249,115,22,0.35);display:inline-flex;align-items:center;justify-content:center;color:var(--orange-text);flex-shrink:0;">
+              <i data-lucide="link-2" style="width:18px;height:18px;"></i>
+            </span>
+            <div>
+              <div style="font-size:14px;font-weight:800;color:var(--text-primary);">សូមស្វាគមន៍មកកាន់ Bostar Desktop ERP!</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">សូមភ្ជាប់ Google Sheet ផ្ទាល់ខ្លួនរបស់អ្នក ដើម្បីមើលទិន្នន័យលក់ ចំណាយ និងគណនីរបស់អ្នក។</div>
+            </div>
+          </div>
+          <button type="button" class="header-btn primary" onclick="switchView('settings')">
+            <i data-lucide="settings"></i>
+            <span>ភ្ជាប់ Google Sheet ផ្ទាល់ខ្លួន ➔</span>
+          </button>
+        </div>
+      ` : ''}
       <!-- Smart Executive Pulse Bar (1-Row Live Status & Quick Jump) -->
       <div class="erp-card" style="padding:10px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:var(--bg-surface);">
         <div style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--text-primary);">
@@ -195,13 +254,13 @@ window.Views.dashboard = function () {
           <div class="kpi-sub">មធ្យម ${sales.length ? ERP.fmtUSD(totalRevenue / sales.length) : '$0.00'} / កុម្ម៉ង់${momRevBadge}</div>
         </div>
 
-        <div class="kpi-card card-lift">
+        <div class="kpi-card card-lift" ${canToggleProfit ? `onclick="AppState.profitNetBoostMode=!AppState.profitNetBoostMode; renderCurrentView();" style="cursor:pointer;" title="${isNetResultMode ? 'ចុចដើម្បីបង្ហាញចំណេញដុល' : 'ចុចដើម្បីបង្ហាញលទ្ធផលសម្រេច (ដក Boost)'}"` : ''}>
           <div class="kpi-top">
-            <span class="kpi-label">ចំណេញដុល (Profit)</span>
-            <span class="kpi-icon gold"><i data-lucide="coins"></i></span>
+            <span class="kpi-label">${profitCardTitle}</span>
+            <span class="kpi-icon ${displayedProfit < 0 ? 'rose' : 'gold'}"><i data-lucide="coins"></i></span>
           </div>
-          <div class="kpi-value" style="color:var(--gold-text);">${ERP.fmtUSD(totalProfit)}</div>
-          <div class="kpi-sub">អត្រាចំណេញ ${totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : '0.0'}%${momProfBadge}</div>
+          <div class="kpi-value" style="color:${displayedProfit < 0 ? 'var(--rose-text)' : 'var(--gold-text)'};">${ERP.fmtUSD(displayedProfit)}</div>
+          <div class="kpi-sub">${isNetResultMode ? `Boost ${ERP.fmtUSD(activeBoostForPeriod)} · ចុចមើលចំណេញដុល` : `អត្រាចំណេញ ${totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : '0.0'}%${canToggleProfit ? ' · ចុចដក Boost' : ''}`}${momProfBadge}</div>
         </div>
 
         <div class="kpi-card card-lift">

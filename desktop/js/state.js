@@ -30,8 +30,9 @@
     calendarViewMonth: now.getMonth(), // 0-11
 
     // View-specific states
-    analyticsMonthKey: null, // null = Annual 12-month view, 'YYYY-MM' = Month drill-down
+    analyticsMonthKey: curMonthKey, // Default to current month 'YYYY-MM' (matching Mobile), null = Full Year
     analyticsTab: 'all',     // 'all' | 'business' | 'expenses'
+    analyticsChartMetric: 'revenue', // 'revenue' ($) | 'boxes' (ប្រអប់)
     analyticsExpenseChartMode: 'donut', // 'trend' | 'donut'
     analyticsExpenseCategory: null,     // selected category for Donut drill-down
     profitNetBoostMode: false,          // legacy toggle

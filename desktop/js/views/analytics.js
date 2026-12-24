@@ -78,6 +78,16 @@ window.setAnalyticsYear = function (yr) {
   renderCurrentView();
 };
 
+window.jumpToCurrentDesktopAnalyticsMonth = function () {
+  const now = new Date();
+  const curY = String(now.getFullYear());
+  const curM = String(now.getMonth() + 1).padStart(2, '0');
+  AppState.selectedYear = curY;
+  AppState.analyticsMonthKey = `${curY}-${curM}`;
+  AppState.analyticsExpenseCategory = null;
+  renderCurrentView();
+};
+
 window.toggleAnalyticsBizMode = function () {
   if (!isAnalyticsManager()) return;
   AppState.analyticsBizMode = (AppState.analyticsBizMode === 'business') ? 'personal' : 'business';
@@ -92,6 +102,35 @@ window.setAnalyticsExpenseChartMode = function (mode) {
   AppState.analyticsExpenseChartMode = mode;
   renderCurrentView();
 };
+
+window.setDesktopAnalyticsMetric = function (metric) {
+  if (AppState.analyticsTab !== 'business') return;
+  const next = (metric === 'boxes') ? 'boxes' : 'revenue';
+  if (AppState.analyticsChartMetric === next) return;
+  AppState.analyticsChartMetric = next;
+  renderCurrentView();
+};
+
+window.toggleDesktopAnalyticsMetric = function () {
+  if (AppState.analyticsTab !== 'business') return;
+  window.setDesktopAnalyticsMetric(AppState.analyticsChartMetric === 'boxes' ? 'revenue' : 'boxes');
+};
+
+function renderDesktopMetricPillHtml(isBoxMetric) {
+  const isEn = AppState.language === 'en';
+  return `
+    <div onclick="event.stopPropagation()" style="display:inline-flex;align-items:center;padding:2px;border-radius:999px;background:var(--bg-surface-2);border:1px solid var(--border-subtle);gap:2px;">
+      <button type="button" onclick="setDesktopAnalyticsMetric('revenue')"
+              style="padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;transition:all 0.15s;border:1px solid ${!isBoxMetric ? 'rgba(52,211,153,0.45)' : 'transparent'};background:${!isBoxMetric ? 'rgba(16,185,129,0.20)' : 'transparent'};color:${!isBoxMetric ? 'var(--emerald-text)' : 'var(--text-muted)'};">
+        $
+      </button>
+      <button type="button" onclick="setDesktopAnalyticsMetric('boxes')"
+              style="padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;transition:all 0.15s;border:1px solid ${isBoxMetric ? 'rgba(251,191,36,0.45)' : 'transparent'};background:${isBoxMetric ? 'rgba(245,158,11,0.20)' : 'transparent'};color:${isBoxMetric ? 'var(--gold-text)' : 'var(--text-muted)'};">
+        ${isEn ? 'Box' : 'ប្រអប់'}
+      </button>
+    </div>
+  `;
+}
 
 window.selectAnalyticsExpenseCategory = function (cat) {
   AppState.analyticsExpenseCategory = (AppState.analyticsExpenseCategory === cat) ? null : cat;
@@ -142,8 +181,9 @@ function buildSmoothCurvePath(pts) {
 // Premium Annual Dual-Pill Bar + Animated Glowing Dashed Trend Curve (Matching Desktop Reference Video)
 function renderAnnualTrendSvg(monthlyStats, tab, year) {
   const isDark = AppState.theme !== 'light';
+  const isBoxMetric = (tab === 'business' && AppState.analyticsChartMetric === 'boxes');
   const showRev = tab !== 'expenses';
-  const showExp = tab !== 'business';
+  const showExp = !isBoxMetric && tab !== 'business';
   const isDual = showRev && showExp;
 
   const W = 1120;
@@ -155,10 +195,14 @@ function renderAnnualTrendSvg(monthlyStats, tab, year) {
   const maxBarH = 178;
   const colW = (W - padL - padR) / 12;
 
-  let maxVal = 100;
+  let maxVal = isBoxMetric ? 1 : 100;
   monthlyStats.forEach(m => {
-    if (showRev && m.revenue > maxVal) maxVal = m.revenue;
-    if (showExp && m.expense > maxVal) maxVal = m.expense;
+    if (isBoxMetric) {
+      if ((m.boxes || 0) > maxVal) maxVal = m.boxes;
+    } else {
+      if (showRev && m.revenue > maxVal) maxVal = m.revenue;
+      if (showExp && m.expense > maxVal) maxVal = m.expense;
+    }
   });
 
   const valColor = tab === 'expenses'
@@ -173,12 +217,16 @@ function renderAnnualTrendSvg(monthlyStats, tab, year) {
   const curvePts = [];
   const colsSvg = monthlyStats.map((m, idx) => {
     const cx = padL + idx * colW + colW / 2;
-    const revH = m.revenue > 0 ? Math.max(14, Math.round((m.revenue / maxVal) * maxBarH)) : 10;
+    const revH = isBoxMetric
+      ? ((m.boxes || 0) > 0 ? Math.max(14, Math.round(((m.boxes || 0) / maxVal) * maxBarH)) : 10)
+      : (m.revenue > 0 ? Math.max(14, Math.round((m.revenue / maxVal) * maxBarH)) : 10);
     const expH = m.expense > 0 ? Math.max(14, Math.round((m.expense / maxVal) * maxBarH)) : 8;
 
-    const primaryVal = tab === 'expenses' ? m.expense : m.revenue;
+    const primaryVal = isBoxMetric ? (m.boxes || 0) : (tab === 'expenses' ? m.expense : m.revenue);
     const primaryH = tab === 'expenses' ? expH : revH;
-    const topLabelText = '$' + Math.round(primaryVal).toLocaleString('en-US');
+    const topLabelText = isBoxMetric
+      ? Math.round(primaryVal).toLocaleString('en-US')
+      : ('$' + Math.round(primaryVal).toLocaleString('en-US'));
     const monthCode = `ខែ ${String(m.mNum).padStart(2, '0')}`;
 
     // Curve point floats gently 20px above the primary bar peak (clamped neatly below top value labels)
@@ -249,7 +297,8 @@ function renderAnnualTrendSvg(monthlyStats, tab, year) {
           </span>
         ` : ''}
       </div>
-      <div id="annual-trend-hover-info" class="annual-hover-pill mono">
+      <div id="annual-trend-hover-info" class="annual-hover-pill mono" style="display:flex;align-items:center;gap:10px;">
+        ${tab === 'business' ? renderDesktopMetricPillHtml(isBoxMetric) : ''}
         <span>ដាក់ Mouse ឬចុចលើខែណាមួយ ដើម្បីមើលទិន្នន័យលម្អិតប្រចាំថ្ងៃ</span>
       </div>
     </div>
@@ -903,8 +952,11 @@ window.Views.analytics = function () {
   } else if (drillKey) {
     const [yr, mo] = drillKey.split('-');
     const daysInMonth = new Date(parseInt(yr, 10), parseInt(mo, 10), 0).getDate();
+    const isBoxMetric = (tab === 'business' && AppState.analyticsChartMetric === 'boxes');
+    const _nowD = new Date();
+    const _todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, '0')}-${String(_nowD.getDate()).padStart(2, '0')}`;
     const dailyRows = [];
-    let maxBar = 50;
+    let maxBar = isBoxMetric ? 1 : 50;
 
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = `${drillKey}-${String(d).padStart(2, '0')}`;
@@ -914,8 +966,12 @@ window.Views.analytics = function () {
       const prof = dSales.reduce((s, r) => s + (r.profit || 0), 0);
       const boxes = dSales.reduce((s, r) => s + (r.totalBoxQty || 0), 0);
       const exp = dExp.reduce((s, r) => s + (r.amount || 0), 0);
-      if (rev > maxBar) maxBar = rev;
-      if (exp > maxBar) maxBar = exp;
+      if (isBoxMetric) {
+        if (boxes > maxBar) maxBar = boxes;
+      } else {
+        if (rev > maxBar) maxBar = rev;
+        if (exp > maxBar) maxBar = exp;
+      }
       dailyRows.push({ day: d, iso, date: `${String(d).padStart(2, '0')}/${mo}/${yr}`, orders: dSales.length, boxes, rev, prof, exp, net: prof - exp });
     }
 
@@ -925,36 +981,56 @@ window.Views.analytics = function () {
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title"><i data-lucide="bar-chart-2" style="color:var(--emerald);"></i> ក្រាហ្វិកប្រចាំថ្ងៃ — ${ERP.escapeHtml(scopeLabel)}</div>
-            <div class="card-subtitle">${tab === 'expenses' ? 'ចំណាយប្រចាំថ្ងៃ' : 'ប្រៀបធៀបចំណូលលក់ និងចំណាយប្រចាំថ្ងៃ'}</div>
+            <div class="card-title"><i data-lucide="bar-chart-2" style="color:${isBoxMetric ? 'var(--gold)' : 'var(--emerald)'};"></i> ក្រាហ្វិកប្រចាំថ្ងៃ — ${ERP.escapeHtml(scopeLabel)}</div>
+            <div class="card-subtitle">${tab === 'expenses' ? 'ចំណាយប្រចាំថ្ងៃ' : (tab === 'business' ? (isBoxMetric ? 'ចំនួនប្រអប់លក់ប្រចាំថ្ងៃ (ចុចលើសសរ ឬប៊ូតុង $ | ប្រអប់)' : 'ចំណូលលក់ប្រចាំថ្ងៃ (ចុចលើសសរ ឬប៊ូតុង $ | ប្រអប់)') : 'ប្រៀបធៀបចំណូលលក់ និងចំណាយប្រចាំថ្ងៃ')}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:14px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${tab === 'expenses' ? `
               <div class="tab-bar">
                 <button type="button" class="tab-btn" onclick="setAnalyticsExpenseChartMode('donut')">រង្វង់ភាគរយ (%)</button>
                 <button type="button" class="tab-btn active" onclick="setAnalyticsExpenseChartMode('trend')">និន្នាការ (Bars)</button>
               </div>
-            ` : `
+            ` : (tab === 'business' ? renderDesktopMetricPillHtml(isBoxMetric) : `
               <div class="legend-row">
                 <span class="legend-item"><span class="legend-dot" style="background:var(--emerald);"></span>ចំណូល</span>
-                ${tab === 'all' ? '<span class="legend-item"><span class="legend-dot" style="background:var(--rose);"></span>ចំណាយ</span>' : ''}
+                <span class="legend-item"><span class="legend-dot" style="background:var(--rose);"></span>ចំណាយ</span>
               </div>
-            `}
+            `)}
           </div>
         </div>
 
-        <div style="overflow-x:auto;padding-top:8px;">
-          <div style="display:flex;align-items:flex-end;gap:6px;min-width:780px;height:230px;padding:12px 6px 26px;border-bottom:1px solid var(--border-subtle);">
+        <div ${tab === 'business' ? 'onclick="toggleDesktopAnalyticsMetric()" title="ចុចលើសសរដើម្បីឆ្លាស់ $ ⇄ ប្រអប់"' : ''} style="overflow-x:auto;padding-top:8px;${tab === 'business' ? 'cursor:pointer;' : ''}">
+          <div style="display:flex;align-items:flex-end;gap:6px;min-width:820px;height:244px;padding:20px 6px 26px;border-bottom:1px solid var(--border-subtle);">
             ${dailyRows.map(dd => {
-              const revH = Math.round((dd.rev / maxBar) * 175);
-              const expH = Math.round((dd.exp / maxBar) * 175);
+              const isToday = dd.iso === _todayIso;
+              if (isBoxMetric) {
+                const boxH = dd.boxes > 0 ? Math.max(6, Math.round((dd.boxes / maxBar) * 165)) : 2;
+                return `
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+                    <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:186px;">
+                      <span class="mono" style="font-size:9px;font-weight:800;color:var(--gold-text);line-height:1;white-space:nowrap;">${dd.boxes > 0 ? dd.boxes : ''}</span>
+                      <div title="ថ្ងៃទី ${dd.day}: ${dd.boxes} ប្រអប់ (${ERP.fmtUSD(dd.rev)})" style="width:14px;height:${boxH}px;border-radius:4px 4px 0 0;background:linear-gradient(to top,#EA580C,#FBBF24);"></div>
+                    </div>
+                    <span class="mono" style="font-size:10px;font-weight:${isToday ? '800' : '600'};color:${isToday ? 'var(--orange-text)' : 'var(--text-muted)'};">${dd.day}</span>
+                  </div>
+                `;
+              }
+              const revH = dd.rev > 0 ? Math.max(6, Math.round((dd.rev / maxBar) * 165)) : 2;
+              const expH = dd.exp > 0 ? Math.max(6, Math.round((dd.exp / maxBar) * 165)) : 2;
+              const topLbl = tab === 'expenses'
+                ? (dd.exp > 0 ? '$' + Math.round(dd.exp) : '')
+                : (dd.rev > 0 ? '$' + Math.round(dd.rev) : '');
+              const lblCol = tab === 'expenses' ? 'var(--rose-text)' : 'var(--emerald-text)';
               return `
                 <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
-                  <div style="display:flex;align-items:flex-end;gap:2px;height:180px;">
-                    ${tab !== 'expenses' ? `<div title="ថ្ងៃទី ${dd.day}: ចំណូល ${ERP.fmtUSD(dd.rev)}" style="width:10px;height:${Math.max(2, revH)}px;border-radius:4px 4px 0 0;background:linear-gradient(to top,#059669,#34D399);"></div>` : ''}
-                    ${tab !== 'business' ? `<div title="ថ្ងៃទី ${dd.day}: ចំណាយ ${ERP.fmtUSD(dd.exp)}" style="width:10px;height:${Math.max(2, expH)}px;border-radius:4px 4px 0 0;background:linear-gradient(to top,#E11D48,#FB7185);"></div>` : ''}
+                  <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:186px;">
+                    <span class="mono" style="font-size:9px;font-weight:800;color:${lblCol};line-height:1;white-space:nowrap;">${topLbl}</span>
+                    <div style="display:flex;align-items:flex-end;gap:2px;">
+                      ${tab !== 'expenses' ? `<div title="ថ្ងៃទី ${dd.day}: ចំណូល ${ERP.fmtUSD(dd.rev)} (${dd.boxes} ប្រអប់)" style="width:10px;height:${revH}px;border-radius:4px 4px 0 0;background:linear-gradient(to top,#059669,#34D399);"></div>` : ''}
+                      ${tab !== 'business' ? `<div title="ថ្ងៃទី ${dd.day}: ចំណាយ ${ERP.fmtUSD(dd.exp)}" style="width:10px;height:${expH}px;border-radius:4px 4px 0 0;background:linear-gradient(to top,#E11D48,#FB7185);"></div>` : ''}
+                    </div>
                   </div>
-                  <span class="mono" style="font-size:10px;color:var(--text-muted);">${dd.day}</span>
+                  <span class="mono" style="font-size:10px;font-weight:${isToday ? '800' : '600'};color:${isToday ? 'var(--orange-text)' : 'var(--text-muted)'};">${dd.day}</span>
                 </div>
               `;
             }).join('')}
@@ -1078,7 +1154,7 @@ window.Views.analytics = function () {
               ${[...new Set([...ANALYTICS_YEARS, String(new Date().getFullYear()), year])].sort().map(y => `<option value="${y}" ${year === y ? 'selected' : ''}>ឆ្នាំ ${y}</option>`).join('')}
             </select>
             <button type="button" class="header-btn primary" onclick="openBoostModal(${year})">
-              <svg style="width:15px;height:15px;flex-shrink:0;" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="deskMetaAdsBtnG" x1="6" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#19D8EA"/><stop offset="48%" stop-color="#0B84FF"/><stop offset="100%" stop-color="#003ED6"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#deskMetaAdsBtnG)"/><path d="M24 11.2L34.2 34.4C34.9 36.0 33.1 37.5 31.6 36.6L24 31.8L16.4 36.6C14.9 37.5 13.1 36.0 13.8 34.4L24 11.2Z" fill="#FFFFFF"/></svg> តារាង Boost
+              <span style="width:18px;height:18px;border-radius:6px;background:rgba(14,165,233,0.22);border:1px solid rgba(56,189,248,0.40);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><svg style="width:11px;height:11px;display:block;" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg></span> តារាង Boost
             </button>
             ${isMgr ? `
               <button type="button" class="header-btn" onclick="openManagerLedgerModal(${year})">
@@ -1088,9 +1164,12 @@ window.Views.analytics = function () {
           </div>
         </div>
 
-        <!-- Month Capsule Track (ប្រចាំឆ្នាំ + ខែ ១ ដល់ ១២) -->
+        <!-- Month Capsule Track (ប្រចាំឆ្នាំ + ខែ ១ ដល់ ១២ + លោតទៅខែបច្ចុប្បន្ន) -->
         <div style="display:flex;align-items:center;gap:6px;overflow-x:auto;padding-bottom:2px;">
-          <span style="font-size:12px;font-weight:800;color:var(--text-muted);margin-right:4px;white-space:nowrap;">ខែ៖</span>
+          <button type="button" onclick="jumpToCurrentDesktopAnalyticsMonth()" title="លោតទៅខែបច្ចុប្បន្ន"
+                  class="filter-pill" style="white-space:nowrap;font-weight:800;border-color:var(--orange-border, rgba(249,115,22,0.4));color:var(--orange-text, #f97316);">
+            ខែបច្ចុប្បន្ន
+          </button>
           <button type="button" onclick="selectAnalyticsMonth(null)"
                   class="filter-pill ${!drillKey ? 'active' : ''}" style="white-space:nowrap;">
             ទាំងអស់ (${year})

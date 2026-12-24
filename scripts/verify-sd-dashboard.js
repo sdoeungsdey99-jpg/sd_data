@@ -36,7 +36,7 @@ const jsFiles = [
   'api/login.js', 'api/logout.js',
   'shared/bostarCore.js', 'shared/gynecologyBook.js',
   'desktop/js/app.js', 'desktop/js/dataService.js', 'desktop/js/state.js', 'desktop/js/unifiedPickers.js',
-  'desktop/js/views/dashboard.js', 'desktop/js/views/stock2027.js', 'desktop/js/views/desktopActions.js',
+  'desktop/js/views/dashboard.js', 'desktop/js/views/analytics.js', 'desktop/js/views/stock2027.js', 'desktop/js/views/desktopActions.js',
   'desktop/js/views/learning.js', 'desktop/js/views/dailyReport.js',
   'desktop/js/views/honors.js', 'desktop/js/views/settings.js'
 ];
@@ -152,6 +152,8 @@ check(html.includes('វគ្គ ៥ ថ្ងៃ') && !html.includes('វគ�
 check(!html.includes('វគ្គ 7 (25-28)') && !html.includes('វគ្គ 8 (29-31)'), 'index.html has zero Cycle 7/8 options');
 const desktopStock = fs.readFileSync(path.join(SD_DIR, 'desktop/js/views/stock2027.js'), 'utf8');
 check(desktopStock.includes('វគ្គ ៥ ថ្ងៃ') && !desktopStock.includes('វគ្គ ៤ ថ្ងៃ'), 'Desktop stock2027.js strictly uses វគ្គ ៥ ថ្ងៃ');
+const desktopApp = fs.readFileSync(path.join(SD_DIR, 'desktop/js/app.js'), 'utf8');
+check(!desktopApp.includes('វគ្គ ៤ ថ្ងៃ'), 'Desktop app.js has zero វគ្គ ៤ ថ្ងៃ leaks');
 
 console.log('\n=== 3. Server-Side /desktop Password Lock Guard ===');
 for (const lockFile of ['middleware.js', 'login.html', 'api/login.js', 'api/logout.js', 'vercel.json', 'package.json']) {
