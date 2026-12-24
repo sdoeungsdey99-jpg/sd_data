@@ -1227,12 +1227,12 @@ function initApp() {
     }
   });
 
-  // iOS PWA Standalone Auto-Update Detection
+  // iOS PWA Standalone Auto-Update Detection (auto-bust stale index.html cache on cold launch)
   setTimeout(() => {
-    if (typeof checkAppVersionUpdate === 'function') checkAppVersionUpdate();
-  }, 2500);
+    if (typeof checkAppVersionUpdate === 'function') checkAppVersionUpdate(true);
+  }, 1200);
   setInterval(() => {
-    if (typeof checkAppVersionUpdate === 'function') checkAppVersionUpdate();
+    if (typeof checkAppVersionUpdate === 'function') checkAppVersionUpdate(false);
   }, 15 * 60 * 1000);
 
   // Purge any legacy leftover demo notifications
@@ -3481,7 +3481,7 @@ function switchView(viewName, shouldReload = false) {
   }
 
   if (viewName === 'analytics') {
-    appState.analyticsMonthKey = null; // Always open into 1-month drill-down
+    // Preserve selected analyticsYear & analyticsMonthKey within current session (resets only on Refresh / Clear App)
     appState.isAnalyticsDetailMinimized = true;
     appState.isAnalyticsTableMinimized = true;
   }
@@ -4630,6 +4630,9 @@ function renderCurrentView() {
       case 'analytics':
         container.innerHTML = getAnalyticsViewHTML();
         if (!window.__skipAnalyticsTabScroll) {
+          if (typeof scrollAnalyticsChartToCurrent === 'function') {
+            scrollAnalyticsChartToCurrent(false);
+          }
           setTimeout(() => {
             const activeBtn = document.querySelector('#analytics-month-tabs .analytics-month-active');
             const tabsRow = document.getElementById('analytics-month-tabs');
@@ -8747,7 +8750,7 @@ function getDashboardViewHTML() {
   const canToggleProfit = (appState.periodFilter === 'month' || appState.periodFilter === 'year');
   const isNetProfit = canToggleProfit && appState.profitNetBoostMode;
   const displayedProfit = isNetProfit ? (totalGrossProfit - activeBoostAmt) : totalGrossProfit;
-  const profitTitle = isNetProfit ? (isEn ? 'Net Profit:' : 'ចំណេញសុទ្ធ:') : (isEn ? 'Gross Profit:' : 'ចំណេញដុល:');
+  const profitTitle = isNetProfit ? (isEn ? 'Net Result:' : 'លទ្ធផលសម្រេច:') : (isEn ? 'Gross Profit:' : 'ចំណេញដុល:');
 
   const netCash = (d.bank && d.bank.netCashPosition) || {};
   const livePendingCod = typeof getLivePendingCodTotal === 'function' ? getLivePendingCodTotal() : (netCash.pendingCodReceivables || 0);
@@ -8808,14 +8811,14 @@ function getDashboardViewHTML() {
           <span class="font-mono text-emerald-400 font-bold text-base tracking-tight">${formatUSD(totalRevenue)}</span>
         </div>
 
-        <!-- Box 3: Gross / Net Profit (ចុចប្តូរពេលរើស ១ ខែ ឬ ១ ឆ្នាំ) -->
+        <!-- Box 3: Gross Profit / Net Result (ចុចប្តូរពេលរើស ១ ខែ ឬ ១ ឆ្នាំ) -->
         <div ${canToggleProfit ? 'onclick="toggleProfitNetBoost()"' : ''}
              class="p-3 rounded-2xl bg-black/25 border border-white/5 flex flex-col justify-between ${canToggleProfit ? 'cursor-pointer hover:border-blue-500/30 active:scale-95 transition' : ''}"
-             title="${canToggleProfit ? (isNetProfit ? 'ចុចដើម្បីបង្ហាញចំណេញដុល' : 'ចុចដើម្បីបង្ហាញចំណេញសុទ្ធ (ដក Boost)') : ''}">
+             title="${canToggleProfit ? (isNetProfit ? 'ចុចដើម្បីបង្ហាញចំណេញដុល' : 'ចុចដើម្បីបង្ហាញលទ្ធផលសម្រេច (ដកប្រតិបត្តិការ)') : ''}">
           <span class="text-slate-400 text-[10px] block leading-tight mb-1">
             ${profitTitle}
           </span>
-          <span class="font-mono text-blue-400 font-bold text-base tracking-tight">${formatUSD(displayedProfit)}</span>
+          <span class="font-mono ${displayedProfit < 0 ? 'text-rose-400' : 'text-blue-400'} font-bold text-base tracking-tight">${formatUSD(displayedProfit)}</span>
         </div>
 
         <!-- Box 4: Boost Expense (ចំនួនលុយ Boost - Single Tap to View Modal, Double Tap to Edit) -->
@@ -9609,6 +9612,7 @@ function getDashboardViewHTML() {
   const showTeamSales = cv.teamSales !== false;
   const showTools = cv.tools !== false;
 
+  const seasonalOverlayHtml = typeof getSeasonalHomeOverlayHTML === 'function' ? getSeasonalHomeOverlayHTML() : '';
   const cardsInOrder = [
     { key: 'filter', show: true, html: getStickyFilterBarHTML() },
     { key: 'banner', show: true, html: periodBanner },
@@ -9640,20 +9644,130 @@ function getDashboardViewHTML() {
     `;
   }
   return `
+    ${seasonalOverlayHtml}
     <div id="dashboard-view-container" class="w-full p-3 space-y-2.5 main-dock-safe-bottom">
       ${renderedCards}
     </div>
   `;
 }
 
+function getActiveSeasonalEvent() {
+  const now = new Date();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  const y = now.getFullYear();
+  if (m === 12 && d >= 24 && d <= 26) {
+    return { key: `xmas_${y}`, kind: 'xmas' };
+  }
+  if ((m === 12 && d === 31) || (m === 1 && d <= 2)) {
+    const nyYear = (m === 12) ? (y + 1) : y;
+    return { key: `ny_${nyYear}`, kind: 'newyear' };
+  }
+  return null;
+}
+
+function getSeasonalHomeOverlayHTML() {
+  const ev = getActiveSeasonalEvent();
+  if (!ev) return '';
+  const isXmas = ev.kind === 'xmas';
+  const count = 18;
+  const flakes = Array.from({ length: count }, (_, i) => {
+    const left = ((i * 37 + 7) % 96) + 2;
+    const dur = (7.5 + (i % 5) * 1.6).toFixed(1);
+    const negDelay = (-((i * 1.35) % 12)).toFixed(2);
+    const drift = ((i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6)) + 'px';
+    const glyph = isXmas ? (i % 3 === 0 ? '❄' : '•') : (i % 2 === 0 ? '✦' : '•');
+    const size = isXmas
+      ? (i % 3 === 0 ? (9 + (i % 3) * 2) : (5 + (i % 3) * 1.5))
+      : (i % 2 === 0 ? (8 + (i % 3) * 2) : (5 + (i % 2) * 2));
+    const op = (0.28 + (i % 4) * 0.11).toFixed(2);
+    return `<span class="seasonal-home-flake" style="left:${left}%;--drift:${drift};--op:${op};font-size:${size}px;animation-duration:${dur}s;animation-delay:${negDelay}s;">${glyph}</span>`;
+  }).join('');
+  return `<div id="seasonal-home-overlay" class="seasonal-home-overlay ${isXmas ? 'seasonal-xmas' : 'seasonal-newyear'} pointer-events-none" aria-hidden="true">${flakes}</div>`;
+}
+
+function scrollAnalyticsChartToCurrent(smooth = false) {
+  const stage = document.querySelector('#analytics-hero-card .analytics-bar-chart-stage');
+  if (!stage || !stage.parentElement) return;
+  const scrollEl = stage.parentElement;
+  const bars = Array.from(stage.querySelectorAll('[data-chart-key]'));
+  if (!bars.length) return;
+
+  const now = new Date();
+  const curY = String(now.getFullYear());
+  const curM = String(now.getMonth() + 1).padStart(2, '0');
+  const curD = String(now.getDate()).padStart(2, '0');
+  const todayIso = `${curY}-${curM}-${curD}`;
+  const curYM = `${curY}-${curM}`;
+
+  const activeYear = String(appState.analyticsYear || curY);
+  const activeMonth = appState.analyticsMonthKey || curYM;
+
+  let targetKey = null;
+  if (activeMonth === 'all') {
+    if (activeYear !== curY) return;
+    targetKey = curYM;
+  } else {
+    if (activeMonth !== curYM) return;
+    targetKey = todayIso;
+  }
+
+  let targetBar = bars.find(el => el.getAttribute('data-chart-key') === targetKey);
+  if (!targetBar) {
+    const eligible = bars.filter(el => (el.getAttribute('data-chart-key') || '') <= targetKey);
+    targetBar = eligible.length ? eligible[eligible.length - 1] : null;
+  }
+  if (!targetBar) return;
+
+  const maxScroll = Math.max(0, scrollEl.scrollWidth - scrollEl.clientWidth);
+  if (maxScroll <= 0) return;
+  const targetLeft = Math.min(
+    maxScroll,
+    Math.max(0, targetBar.offsetLeft - (scrollEl.clientWidth / 2) + (targetBar.clientWidth / 2))
+  );
+  if (smooth) {
+    scrollEl.scrollTo({ left: targetLeft, behavior: 'smooth' });
+  } else {
+    scrollEl.scrollLeft = targetLeft;
+  }
+}
+window.scrollAnalyticsChartToCurrent = scrollAnalyticsChartToCurrent;
+
 // ==========================================
 // 5. View: Analytics
 // ==========================================
 function setAnalyticsYear(year) {
   appState.analyticsYear = year;
-  appState.analyticsMonthKey = null;
+  if (appState.analyticsMonthKey === 'all') {
+    appState.analyticsMonthKey = 'all';
+  } else if (typeof appState.analyticsMonthKey === 'string' && appState.analyticsMonthKey.includes('-')) {
+    const mm = appState.analyticsMonthKey.split('-')[1];
+    appState.analyticsMonthKey = mm ? `${year}-${mm}` : null;
+  } else {
+    appState.analyticsMonthKey = null;
+  }
   renderCurrentView();
 }
+
+function jumpToCurrentAnalyticsMonth() {
+  const now = new Date();
+  const curY = String(now.getFullYear());
+  const curM = String(now.getMonth() + 1).padStart(2, '0');
+  appState.analyticsYear = curY;
+  appState.analyticsMonthKey = `${curY}-${curM}`;
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+  renderCurrentView();
+  setTimeout(() => {
+    const activeBtn = document.querySelector('#analytics-month-tabs .analytics-month-active');
+    const tabsRow = document.getElementById('analytics-month-tabs');
+    if (activeBtn && tabsRow) {
+      const offsetLeft = activeBtn.offsetLeft - (tabsRow.clientWidth / 2) + (activeBtn.clientWidth / 2);
+      tabsRow.scrollTo({ left: Math.max(0, offsetLeft), behavior: 'smooth' });
+    }
+    scrollAnalyticsChartToCurrent(true);
+  }, 50);
+}
+window.jumpToCurrentAnalyticsMonth = jumpToCurrentAnalyticsMonth;
 
 function setAnalyticsMonth(monthKey) {
   appState.analyticsMonthKey = monthKey;
@@ -9701,6 +9815,7 @@ function cycleAnalyticsPerspective(event) {
   if (event && event.target) {
     const ignored = event.target.closest(
       'button, a, input, select, textarea, ' +
+      '#analytics-hero-card .grid.grid-cols-2, ' +
       '[onclick*="toggleAnalyticsProfitMode"], ' +
       '[onclick*="toggleAnalyticsBizGrid4Mode"], ' +
       '[onclick*="cycleAnalyticsBizGrid2OpexMode"], ' +
@@ -9979,10 +10094,12 @@ function getAnalyticsViewHTML() {
 
       <!-- Bar 3: Month Tabs Row (Telegram Continuous Capsule Track + Left "ខែ" Label) -->
       <div class="w-full flex items-center gap-2 select-none">
-        <!-- Left Static Label: "ខែ" (Clean Text, No Icon) -->
-        <div id="analytics-month-label" class="shrink-0 flex items-center justify-center h-8 px-3 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-300 shadow-sm transition-colors">
+        <!-- Left Quick-Jump Button: "ខែ" (Tap to jump back to Current Month) -->
+        <button type="button" id="analytics-month-label" onclick="jumpToCurrentAnalyticsMonth()"
+                title="${isEn ? 'Jump to current month' : 'លោតទៅខែបច្ចុប្បន្ន'}"
+                class="shrink-0 flex items-center justify-center h-8 px-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 hover:text-white shadow-sm transition active:scale-95 cursor-pointer">
           ${isEn ? 'Month' : 'ខែ'}
-        </div>
+        </button>
 
         <!-- Unified Telegram Continuous Capsule Track -->
         <div id="analytics-month-tabs" 
@@ -10088,7 +10205,7 @@ function getAnalyticsViewHTML() {
       ? 'text-rose-400'
       : (opexSubMode === 'ship' ? 'text-sky-400' : (opexSubMode === 'team' ? 'text-orange-300' : 'text-amber-300'));
     const bizGrid2IconHtml = opexSubMode === 'boost'
-      ? `<button type="button" onclick="event.stopPropagation(); openBoostModal(${parts[0]})" title="បើក Ads Payments (Boost)" class="w-5 h-5 -mr-0.5 rounded-lg overflow-hidden flex items-center justify-center shrink-0 active:scale-95 transition hover:opacity-90 shadow-sm">${renderMetaAdsIconSvg('w-5 h-5')}</button>`
+      ? `<button type="button" onclick="event.stopPropagation(); openBoostModal(${parts[0]})" title="បើក Ads Payments (Boost)" class="boost-glass-badge w-5 h-5 -mr-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 flex items-center justify-center shrink-0 active:scale-95 transition shadow-sm">${renderMetaAdsIconSvg('w-3 h-3')}</button>`
       : (opexSubMode === 'team'
           ? `<button type="button" onclick="event.stopPropagation(); openManagerLedgerModal(${parts[0]})" title="បើក Manager Ledger" class="w-5 h-5 -mr-0.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 flex items-center justify-center shrink-0 active:scale-95 transition"><i data-lucide="users" class="w-3 h-3"></i></button>`
           : (opexSubMode === 'ship'
@@ -10280,7 +10397,7 @@ function getAnalyticsViewHTML() {
             <div onclick="openBoostModal(${parts[0]})" class="cursor-pointer hover:opacity-85 active:scale-95 transition" title="ចុចដើម្បីមើលតារាង Boost & ផែនការ">
               <div class="flex items-center justify-between mb-1 gap-1">
                 <span class="text-[10px] tracking-tight text-slate-400 font-medium truncate">${isEn ? 'Boost Spend' : 'ចំណាយ Boost'}</span>
-                <span class="w-5 h-5 -mr-0.5 rounded-lg overflow-hidden flex items-center justify-center shrink-0 shadow-sm">${renderMetaAdsIconSvg('w-5 h-5')}</span>
+                <span class="boost-glass-badge w-5 h-5 -mr-0.5 rounded-lg bg-sky-500/20 border border-sky-400/35 flex items-center justify-center shrink-0 shadow-sm">${renderMetaAdsIconSvg('w-3 h-3')}</span>
               </div>
               <span class="font-mono font-bold text-amber-300 block tracking-tight leading-tight whitespace-nowrap" style="font-size: clamp(0.9rem, 3.8vw, 1.25rem);">
                 ${monthBoost > 0 ? '-' + formatUSD(monthBoost) : '$0.00'}
@@ -10451,15 +10568,18 @@ function getAnalyticsViewHTML() {
       const dayColStyle = daysSorted.length >= 6
         ? `flex: 0 0 ${_overviewColPx}px; width: ${_overviewColPx}px;`
         : '';
+      const _nowD = new Date();
+      const _todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, '0')}-${String(_nowD.getDate()).padStart(2, '0')}`;
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
+        const isTodayBar = dayIso === _todayIso;
         const revRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.revenue / maxDailyVal)) : 0;
         const expRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.expense / maxDailyVal)) : 0;
         const revBarStyle = item.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         const expBarStyle = item.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '0px';
         return `
-          <div class="${dayColClass}" ${dayColStyle ? `style="${dayColStyle}"` : ''}>
+          <div data-chart-key="${dayIso}" class="${dayColClass}" ${dayColStyle ? `style="${dayColStyle}"` : ''}>
             <div class="w-full flex-1 relative min-h-0">
               <div class="absolute inset-0 flex items-end justify-center gap-0.5">
                 <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
@@ -10475,19 +10595,22 @@ function getAnalyticsViewHTML() {
                 ` : '<div class="w-1/2"></div>'}
               </div>
             </div>
-            <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${dayNum}</span>
+            <span class="text-[9.5px] ${isTodayBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${dayNum}</span>
           </div>
         `;
       }).join('');
     } else if (currentTab === 'business') {
+      const _nowD = new Date();
+      const _todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, '0')}-${String(_nowD.getDate()).padStart(2, '0')}`;
       chartLegendHtml = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Sales' : 'ចំណូលលក់'}</span>`;
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
+        const isTodayBar = dayIso === _todayIso;
         const revRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.revenue / maxDailyVal)) : 0;
         const revBarStyle = item.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
-          <div class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+          <div data-chart-key="${dayIso}" class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
             <div class="w-full flex-1 relative min-h-0">
               <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
                 <span class="text-[7.5px] font-mono font-bold text-emerald-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(item.revenue)}</span>
@@ -10495,20 +10618,23 @@ function getAnalyticsViewHTML() {
                      style="height: ${revBarStyle}" title="លក់បាន: ${formatUSD(item.revenue)} (${item.qty} ប្រអប់)"></div>
               </div>
             </div>
-            <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${dayNum}</span>
+            <span class="text-[9.5px] ${isTodayBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${dayNum}</span>
           </div>
         `;
       }).join('');
     } else {
       // expenses
+      const _nowD = new Date();
+      const _todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, '0')}-${String(_nowD.getDate()).padStart(2, '0')}`;
       chartLegendHtml = `<span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Expenses' : 'ចំណាយផ្ទាល់ខ្លួន'}</span>`;
       chartBarsHtml = daysSorted.map(dayIso => {
         const item = dailyMap[dayIso];
         const dayNum = parseInt(dayIso.split('-')[2], 10);
+        const isTodayBar = dayIso === _todayIso;
         const expRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.expense / maxDailyVal)) : 0;
         const expBarStyle = item.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
-          <div class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+          <div data-chart-key="${dayIso}" class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
             <div class="w-full flex-1 relative min-h-0">
               <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
                 <span class="text-[7.5px] font-mono font-bold text-rose-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(item.expense)}</span>
@@ -10516,7 +10642,7 @@ function getAnalyticsViewHTML() {
                      style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(item.expense)}"></div>
               </div>
             </div>
-            <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${dayNum}</span>
+            <span class="text-[9.5px] ${isTodayBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${dayNum}</span>
           </div>
         `;
       }).join('');
@@ -11074,7 +11200,7 @@ function getAnalyticsViewHTML() {
     ? 'text-rose-400'
     : (annualOpexSubMode === 'ship' ? 'text-sky-400' : (annualOpexSubMode === 'team' ? 'text-orange-300' : 'text-amber-300'));
   const annualBizGrid2IconHtml = annualOpexSubMode === 'boost'
-    ? `<button type="button" onclick="event.stopPropagation(); openBoostModal(${currentActiveYear})" title="បើក Ads Payments (Boost)" class="w-5 h-5 -mr-0.5 rounded-lg overflow-hidden flex items-center justify-center shrink-0 active:scale-95 transition hover:opacity-90 shadow-sm">${renderMetaAdsIconSvg('w-5 h-5')}</button>`
+    ? `<button type="button" onclick="event.stopPropagation(); openBoostModal(${currentActiveYear})" title="បើក Ads Payments (Boost)" class="boost-glass-badge w-5 h-5 -mr-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 flex items-center justify-center shrink-0 active:scale-95 transition shadow-sm">${renderMetaAdsIconSvg('w-3 h-3')}</button>`
     : (annualOpexSubMode === 'team'
         ? `<button type="button" onclick="event.stopPropagation(); openManagerLedgerModal(${currentActiveYear})" title="បើក Manager Ledger" class="w-5 h-5 -mr-0.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 flex items-center justify-center shrink-0 active:scale-95 transition"><i data-lucide="users" class="w-3 h-3"></i></button>`
         : (annualOpexSubMode === 'ship'
@@ -11269,7 +11395,7 @@ function getAnalyticsViewHTML() {
           <div onclick="openBoostModal(${currentActiveYear})" class="cursor-pointer hover:opacity-85 active:scale-95 transition" title="ចុចដើម្បីមើលតារាង Boost & ផែនការ">
             <div class="flex items-center justify-between mb-1 gap-1">
               <span class="text-[10px] tracking-tight text-slate-400 font-medium truncate">${isEn ? 'Boost Spend' : 'ចំណាយ Boost'}</span>
-              <span class="w-5 h-5 -mr-0.5 rounded-lg overflow-hidden flex items-center justify-center shrink-0 shadow-sm">${renderMetaAdsIconSvg('w-5 h-5')}</span>
+              <span class="boost-glass-badge w-5 h-5 -mr-0.5 rounded-lg bg-sky-500/20 border border-sky-400/35 flex items-center justify-center shrink-0 shadow-sm">${renderMetaAdsIconSvg('w-3 h-3')}</span>
             </div>
             <span class="font-mono font-bold text-amber-300 block tracking-tight leading-tight whitespace-nowrap" style="font-size: clamp(0.9rem, 3.8vw, 1.25rem);">
               ${yearBoost > 0 ? '-' + formatUSD(yearBoost) : '$0.00'}
@@ -11439,10 +11565,13 @@ function getAnalyticsViewHTML() {
     annualLegend = `<span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Expenses' : 'ចំណាយផ្ទាល់ខ្លួន'}</span>`;
   }
 
+  const _nowM = new Date();
+  const _curYM = `${_nowM.getFullYear()}-${String(_nowM.getMonth() + 1).padStart(2, '0')}`;
   let annualBarsHtml = '';
   if (currentTab === 'all') {
     annualBarsHtml = displayMonths.map(m => {
       const stat = monthlyStats[m];
+      const isCurMonthBar = m === _curYM;
       const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
       const expRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.expense / maxRevenue)) : 0;
       const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
@@ -11450,7 +11579,7 @@ function getAnalyticsViewHTML() {
       const parts = m.split('-');
       const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualOverviewColPx}px; width: ${_annualOverviewColPx}px;">
+        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualOverviewColPx}px; width: ${_annualOverviewColPx}px;">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex items-end justify-center gap-0.5">
               <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
@@ -11466,19 +11595,20 @@ function getAnalyticsViewHTML() {
               ` : '<div class="w-1/2"></div>'}
             </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${mLabel}</span>
+          <span class="text-[9.5px] ${isCurMonthBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${mLabel}</span>
         </div>
       `;
     }).join('');
   } else if (currentTab === 'business') {
     annualBarsHtml = displayMonths.map(m => {
       const stat = monthlyStats[m];
+      const isCurMonthBar = m === _curYM;
       const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
       const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const parts = m.split('-');
       const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
               <span class="text-[7.5px] font-mono font-bold text-emerald-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
@@ -11486,7 +11616,7 @@ function getAnalyticsViewHTML() {
                    style="height: ${revBarStyle}" title="លក់បាន: ${formatUSD(stat.revenue)} (${stat.qty} ប្រអប់)"></div>
             </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${mLabel}</span>
+          <span class="text-[9.5px] ${isCurMonthBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${mLabel}</span>
         </div>
       `;
     }).join('');
@@ -11494,12 +11624,13 @@ function getAnalyticsViewHTML() {
     // expenses
     annualBarsHtml = displayMonths.map(m => {
       const stat = monthlyStats[m];
+      const isCurMonthBar = m === _curYM;
       const expRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.expense / maxRevenue)) : 0;
       const expBarStyle = stat.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       const parts = m.split('-');
       const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
               <span class="text-[7.5px] font-mono font-bold text-rose-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.expense)}</span>
@@ -11507,7 +11638,7 @@ function getAnalyticsViewHTML() {
                    style="height: ${expBarStyle}" title="ចំណាយ: ${formatUSD(stat.expense)}"></div>
             </div>
           </div>
-          <span class="text-[9.5px] text-slate-300 font-mono font-semibold leading-none shrink-0">${mLabel}</span>
+          <span class="text-[9.5px] ${isCurMonthBar ? 'text-orange-400 font-bold' : 'text-slate-300 font-semibold'} font-mono leading-none shrink-0">${mLabel}</span>
         </div>
       `;
     }).join('');
@@ -15460,7 +15591,7 @@ function getSettingsViewHTML() {
     <div id="settings-view-container" class="w-full p-3 space-y-3 main-dock-safe-bottom relative">
       
       <!-- Animated Khmer Apsara Motif with Twinkling Stars Behind (ផ្កាយក្រោយទេវតា និង Animation ទាំងទេវតា និងផ្កាយ) -->
-      <div class="absolute -top-3 right-3 w-28 h-32 pointer-events-none select-none overflow-hidden z-0 flex items-start justify-end">
+      <div id="settings-apsara-motif" class="absolute -top-3 right-3 w-28 h-32 pointer-events-none select-none overflow-hidden z-0 flex items-start justify-end" style="opacity: 1;">
         
         <!-- Twinkling Stars Behind Apsara (ផ្កាយនៅពីក្រោយទេវតា - ពន្លឺស្រទន់តិចៗ មិនភ្លឺចាំង) -->
         <div class="absolute inset-0 z-0 pointer-events-none">
@@ -18503,8 +18634,8 @@ function renderBoostModalList() {
     }
     html += `
       <div class="rounded-2xl bg-white/5 border border-white/10 p-6 text-center space-y-2.5">
-        <div class="w-11 h-11 mx-auto rounded-2xl overflow-hidden flex items-center justify-center shadow-sm">
-          ${renderMetaAdsIconSvg('w-11 h-11')}
+        <div class="boost-glass-badge w-11 h-11 mx-auto rounded-2xl bg-sky-500/20 border border-sky-400/35 flex items-center justify-center shadow-sm">
+          ${renderMetaAdsIconSvg('w-6 h-6')}
         </div>
         <p class="text-xs font-bold text-white">${isEn ? `No Ads Payments data for ${activeBoostYear}` : `មិនទាន់មានទិន្នន័យ Ads Payments ឆ្នាំ ${activeBoostYear} ទេ`}</p>
         <p class="text-[11px] text-slate-400 leading-relaxed">${isEn ? 'Months will appear automatically when Ads Payments or Boost expenses are recorded.' : 'ខែនីមួយៗនឹងបង្ហាញស្វ័យប្រវត្តិពេលមានទិន្នន័យពី Tab Ads Payments ឬ Daily Expenses (Boost)។'}</p>
@@ -23634,7 +23765,6 @@ function showToastNotification(msg) {
 // ==========================================
 function syncTopStatusBlurBackdrop(scrollTopOverride) {
   const el = document.getElementById('top-status-blur-backdrop');
-  if (!el) return;
   const view = appState && appState.currentView;
   let shouldShow = false;
   if (view === 'settings') {
@@ -23642,22 +23772,28 @@ function syncTopStatusBlurBackdrop(scrollTopOverride) {
       ? scrollTopOverride
       : ((document.getElementById('main-content') || {}).scrollTop || 0);
     shouldShow = top > 4;
+
+    const apsaraEl = document.getElementById('settings-apsara-motif');
+    if (apsaraEl) {
+      const fadeOpacity = Math.max(0, Math.min(1, 1 - (top / 20)));
+      apsaraEl.style.opacity = fadeOpacity.toFixed(3);
+      apsaraEl.classList.toggle('apsara-paused', fadeOpacity <= 0.01);
+    }
   } else if (view === 'customer') {
     const custH = document.getElementById('customer-view-header');
     shouldShow = Boolean(custH && custH.classList.contains('customer-header-scrolled'));
   }
-  if (el.classList.contains('top-blur-visible') !== shouldShow) {
+  if (el && el.classList.contains('top-blur-visible') !== shouldShow) {
     el.classList.toggle('top-blur-visible', shouldShow);
   }
 }
 
 let _metaAdsSvgSeq = 0;
-function renderMetaAdsIconSvg(cls = 'w-5 h-5') {
-  const gid = `metaAdsG${++_metaAdsSvgSeq}`;
-  return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="${gid}" x1="6" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#19D8EA"/><stop offset="48%" stop-color="#0B84FF"/><stop offset="100%" stop-color="#003ED6"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#${gid})"/><path d="M24 11.2L34.2 34.4C34.9 36.0 33.1 37.5 31.6 36.6L24 31.8L16.4 36.6C14.9 37.5 13.1 36.0 13.8 34.4L24 11.2Z" fill="#FFFFFF"/></svg>`;
+function renderMetaAdsIconSvg(cls = 'w-3 h-3') {
+  return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg>`;
 }
 
-const CURRENT_APP_VERSION = '67.84';
+const CURRENT_APP_VERSION = '67.85';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -23689,24 +23825,41 @@ window.applyAppUpdate = function() {
     }
   };
 
+  const cleanupTasks = [];
   if (typeof caches !== 'undefined' && caches.keys) {
-    caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))))
-      .then(performReload)
-      .catch(performReload);
+    cleanupTasks.push(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {}));
+  }
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+    cleanupTasks.push(navigator.serviceWorker.getRegistrations().then(regs => Promise.all(regs.map(r => r.unregister()))).catch(() => {}));
+  }
+  if (cleanupTasks.length > 0) {
+    Promise.all(cleanupTasks).then(performReload).catch(performReload);
   } else {
     performReload();
   }
 };
 
-async function checkAppVersionUpdate() {
+async function checkAppVersionUpdate(isInitialLaunch = false) {
   if (!navigator.onLine) return;
   try {
     const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) return;
     const info = await res.json();
-    if (info && info.version && isVersionNewer(info.version, CURRENT_APP_VERSION) && !isUpdateToastShown) {
-      isUpdateToastShown = true;
-      showUpdateAvailableToast(info.version);
+    if (info && info.version && isVersionNewer(info.version, CURRENT_APP_VERSION)) {
+      if (isInitialLaunch) {
+        const guardKey = 'sd_auto_upd_' + info.version;
+        let alreadyTried = false;
+        try { alreadyTried = sessionStorage.getItem(guardKey) === '1'; } catch (_) {}
+        if (!alreadyTried) {
+          try { sessionStorage.setItem(guardKey, '1'); } catch (_) {}
+          window.applyAppUpdate();
+          return;
+        }
+      }
+      if (!isUpdateToastShown) {
+        isUpdateToastShown = true;
+        showUpdateAvailableToast(info.version);
+      }
     }
   } catch (_) {}
 }
