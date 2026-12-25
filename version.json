@@ -1,5 +1,5 @@
 {
-  "version": "67.86",
+  "version": "67.87",
   "released": "2026-12-25",
-  "notes": "v67.86: Sync Nova v70.04-v70.18 (Mobile & Desktop: ប៊ូតុងឆ្លាស់ [ $ | ប្រអប់ ] លើវិភាគអាជីវកម្ម, រំញោចប៉ះកាតស្ដង់ដា iOS 0.992 គ្មានគម្លាតលោត, Pages Report មិនអណ្ដែតលើ English, ប៊ូតុង Mobile Mode តែលើកុំព្យូទ័រ និង Desktop ERP ត្រៀមឆ្នាំថ្មី — រក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ, Top Blur ដើម & Password /desktop ១០០%)។"
+  "notes": "v67.87: Sync Nova v70.19-v70.23 (ប្រភេទចំណាយ ២ ភាសា & Donut English UI, Telegram Order English, ឯកតា enUnit, Smart Auto-Scroll + ស៊ុមពណ៌ទឹកក្រូច is-expanded ទូទាំងកម្មវិធី, និងលក្ខខណ្ឌ ថ្ងៃប្ដូរក្រុម transferDate លើ គ្រប់គ្រងស្តុក & ទូទាត់ Mobile/Desktop, ពិនិត្យកុម្ម៉ង់, Manager Ledger & Pages Report — រក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ, Top Blur ដើម & Password /desktop ១០០%)។"
 }

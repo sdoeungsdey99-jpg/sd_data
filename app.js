@@ -534,12 +534,15 @@ function toggleSettingsItem(itemName) {
   if (itemName === 'cardLayout' || itemName === 'cardVisibility') {
     itemName = 'cardPreferences';
   }
-  if (appState.activeSettingsItem === itemName) {
-    appState.activeSettingsItem = null;
-  } else {
-    appState.activeSettingsItem = itemName;
-  }
+  const expanding = (appState.activeSettingsItem !== itemName);
+  const mainEl = document.getElementById('main-content');
+  const prevScroll = mainEl ? mainEl.scrollTop : 0;
+  appState.activeSettingsItem = expanding ? itemName : null;
   renderCurrentView();
+  if (mainEl) mainEl.scrollTop = prevScroll;
+  if (expanding && typeof scrollExpandedCardIntoFullView === 'function') {
+    scrollExpandedCardIntoFullView('main-content', `settings-item-${itemName}`);
+  }
 }
 
 function getLocalIsoDate(d = new Date()) {
@@ -658,6 +661,10 @@ if (typeof window !== 'undefined') {
 function t(key) {
   const lang = appState.language === 'en' ? 'en' : 'km';
   return translations[lang][key] || key;
+}
+
+function enUnit(n, singular, plural) {
+  return Math.abs(Number(n) || 0) === 1 ? singular : plural;
 }
 
 const DAILY_ENGLISH_WORDS = [
@@ -5718,6 +5725,9 @@ function toggleManagerRoster(idx, event) {
     if (chev) {
       chev.style.transform = isNowHidden ? 'rotate(0deg)' : 'rotate(180deg)';
     }
+    if (!isNowHidden && typeof scrollExpandedCardIntoFullView === 'function') {
+      scrollExpandedCardIntoFullView('main-content', roster.parentElement || roster);
+    }
   }
   if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {}
 }
@@ -8800,7 +8810,7 @@ function getDashboardViewHTML() {
           </div>
           <div class="flex items-baseline gap-1 mt-0.5">
             <span class="font-mono text-white font-bold text-base tracking-tight">${formatInt(totalBoxQty)}</span>
-            <span class="text-[10px] text-slate-400 font-sans">${t('boxUnit')}</span>
+            <span class="text-[10px] text-slate-400 font-sans">${appState.language === 'en' ? enUnit(totalBoxQty, 'Box', 'Boxes') : t('boxUnit')}</span>
           </div>
         </div>
 
@@ -8954,7 +8964,7 @@ function getDashboardViewHTML() {
 
       <!-- Expenses Footer Summary -->
       <div class="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between text-xs">
-        <span class="text-slate-400 text-[11px]">${isEn ? `Total (${sortedFilteredExpenses.length} items):` : `ចំណាយសរុប (${sortedFilteredExpenses.length} មុខ):`}</span>
+        <span class="text-slate-400 text-[11px]">${isEn ? `Total (${sortedFilteredExpenses.length} ${enUnit(sortedFilteredExpenses.length, 'item', 'items')}):` : `ចំណាយសរុប (${sortedFilteredExpenses.length} មុខ):`}</span>
         <span class="font-mono text-rose-400 font-bold text-sm">${formatUSD(totalExpenseAmt)}</span>
       </div>
 
@@ -10547,7 +10557,7 @@ function getAnalyticsViewHTML() {
                 <span class="w-5 h-5 -mr-0.5 rounded-lg bg-slate-500/15 text-slate-300 flex items-center justify-center shrink-0"><i data-lucide="list-ordered" class="w-3 h-3"></i></span>
               </div>
               <span class="font-mono font-bold text-slate-200 block tracking-tight leading-tight whitespace-nowrap" style="font-size: clamp(0.9rem, 3.8vw, 1.25rem);">
-                ${monthExpenses.length} ${isEn ? 'items' : 'ដង'}
+                ${monthExpenses.length} ${isEn ? enUnit(monthExpenses.length, 'item', 'items') : 'ដង'}
               </span>
             </div>
           </div>
@@ -10739,7 +10749,7 @@ function getAnalyticsViewHTML() {
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white flex items-center gap-1.5 truncate">
                   <span>${item.date || dayIso}</span>
-                  <span class="text-[10px] font-normal text-slate-400 font-mono shrink-0">(${item.count} orders)</span>
+                  <span class="text-[10px] font-normal text-slate-400 font-mono shrink-0">(${item.count} ${enUnit(item.count, 'order', 'orders')})</span>
                 </div>
                 <div class="text-[10px] text-slate-400 font-mono mt-0.5 truncate">
                   លក់បាន: <span class="text-slate-200 font-bold">${item.qty} ប្រអប់</span>
@@ -10778,7 +10788,7 @@ function getAnalyticsViewHTML() {
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white flex items-center gap-1.5 truncate">
                   <span>${item.date || dayIso}</span>
-                  <span class="text-[10px] font-normal text-slate-400 font-mono shrink-0">(${item.count} orders)</span>
+                  <span class="text-[10px] font-normal text-slate-400 font-mono shrink-0">(${item.count} ${enUnit(item.count, 'order', 'orders')})</span>
                 </div>
                 <div class="text-[10px] text-slate-400 font-mono mt-0.5 truncate">
                   លក់បាន: <span class="text-slate-200 font-bold">${item.qty} ប្រអប់</span>
@@ -10805,8 +10815,8 @@ function getAnalyticsViewHTML() {
             <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <span class="text-xs font-semibold text-white block truncate leading-tight">${e.category || e.description || 'ចំណាយទូទៅ'}</span>
-            <span class="text-[10px] text-slate-400 font-mono block truncate mt-0.5">${e.date || e.isoDate} ${e.note ? '• ' + e.note : ''}</span>
+            <span class="text-xs font-semibold text-white block truncate leading-tight">${e.category ? formatExpenseCategoryLabel(e.category, isEn) : (e.description || (isEn ? 'General Expense' : 'ចំណាយទូទៅ'))}</span>
+            <span class="text-[10px] text-slate-400 font-mono block truncate mt-0.5">${e.date || e.isoDate} ${(e.description && e.category) ? '• ' + e.description : (e.note ? '• ' + e.note : '')}</span>
           </div>
         </div>
         <div class="text-right shrink-0 pl-1">
@@ -10900,7 +10910,7 @@ function getAnalyticsViewHTML() {
           </div>
           ${firstExp ? renderExpItem(firstExp) : `
             <div class="py-8 text-center text-slate-400 text-xs">
-              មិនមានការចំណាយសម្រាប់ខែនេះទេ
+              ${isEn ? 'No expenses recorded for this month' : 'មិនមានការចំណាយសម្រាប់ខែនេះទេ'}
             </div>
           `}
           ${remainingExp.length > 0 ? `
@@ -11011,26 +11021,27 @@ function getAnalyticsViewHTML() {
               <span class="font-mono font-bold text-xl tracking-tight leading-none drop-shadow-md donut-center-amt ${isCatSelected ? 'text-amber-300' : 'text-white'}">
                 ${formatUSD(isCatSelected ? selectedCatObj.total : monthTotalExpense)}
               </span>
-              <span class="text-[9.5px] font-sans font-bold uppercase tracking-wider mt-1.5 truncate max-w-[110px] donut-center-sub ${isCatSelected ? 'text-orange-400' : 'text-slate-300'}">
-                ${isCatSelected ? selectedCatObj.name : 'ចំណាយសរុប'}
+              <span class="text-[9.5px] font-sans font-bold uppercase tracking-wider mt-1.5 truncate max-w-[114px] donut-center-sub ${isCatSelected ? 'text-orange-400' : 'text-slate-300'}">
+                ${isCatSelected ? formatExpenseCategoryLabel(selectedCatObj.name, isEn) : (isEn ? 'Total Spend' : 'ចំណាយសរុប')}
               </span>
               <span class="text-[9.5px] font-mono text-slate-400 mt-0.5 donut-center-count">
-                ${isCatSelected ? `${selectedCatObj.items.length} មុខ (${selectedCatObj.pct.toFixed(1)}%)` : `${monthExpenses.length} មុខ`}
+                ${isCatSelected ? (isEn ? `${selectedCatObj.items.length} ${enUnit(selectedCatObj.items.length, 'item', 'items')} (${selectedCatObj.pct.toFixed(1)}%)` : `${selectedCatObj.items.length} មុខ (${selectedCatObj.pct.toFixed(1)}%)`) : (isEn ? `${monthExpenses.length} ${enUnit(monthExpenses.length, 'item', 'items')}` : `${monthExpenses.length} មុខ`)}
               </span>
             </div>
           </div>
 
-          <!-- Category Legend Grid -->
+          <!-- Category Legend Grid (2-Column Option A with Short Standard Labels) -->
           <div class="w-full grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-white/10">
             ${sortedCats.map(c => {
               const isSelected = isCatSelected && (activeCatFilter.toLowerCase() === c.name.toLowerCase());
+              const shortCatLabel = formatExpenseCategoryLabel(c.name, isEn);
               return `
                 <div onclick="event.stopPropagation(); selectAnalyticsExpenseCategory('${encodeURIComponent(c.name)}')"
-                     title="ចុចដើម្បីបង្ហាញការចំណាយ ${c.name}"
+                     title="${isEn ? `Tap to view ${shortCatLabel}` : `ចុចដើម្បីបង្ហាញការចំណាយ ${c.name}`}"
                      class="p-2 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer select-none active:scale-[0.98] donut-legend-item ${isSelected ? 'bg-white/15 border-orange-400/80 ring-1 ring-orange-400 shadow-md' : 'bg-black/30 border-white/5 hover:border-white/15'}">
-                  <div class="flex items-center gap-2 min-w-0 pr-1">
+                  <div class="flex items-center gap-1.5 min-w-0 pr-1">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style="background-color: ${c.style.color}"></span>
-                    <span class="font-medium text-[11px] truncate leading-tight donut-cat-name ${isSelected ? 'text-orange-300 font-bold' : 'text-white'}">${c.name}</span>
+                    <span class="font-medium text-[11px] truncate leading-tight donut-cat-name ${isSelected ? 'text-orange-300 font-bold' : 'text-white'}">${shortCatLabel}</span>
                   </div>
                   <div class="text-right shrink-0">
                     <span class="font-mono font-bold text-[11px] block leading-tight text-rose-400">${formatUSD(c.total)}</span>
@@ -11041,19 +11052,19 @@ function getAnalyticsViewHTML() {
             }).join('')}
           </div>
 
-          <!-- Selected Category Items Drill-Down List ("ដោយប៉ះចំភាគរយ លើរង្វង Chart នឹងបង្ហាញ ការចំណាយនោះ") -->
+          <!-- Selected Category Items Drill-Down List -->
           ${isCatSelected ? `
             <div class="w-full mt-3 pt-2.5 border-t border-white/10 space-y-2 animate-fade-in">
-              <div class="flex items-center justify-between px-1">
-                <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center justify-between gap-2 px-1">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${selectedCatObj.style.color}"></span>
                   <span class="text-xs font-bold text-white truncate">
-                    បញ្ជីចំណាយ: ${selectedCatObj.name} (${selectedCatObj.items.length} មុខ)
+                    ${formatExpenseCategoryLabel(selectedCatObj.name, isEn)} (${selectedCatObj.items.length} ${isEn ? enUnit(selectedCatObj.items.length, 'item', 'items') : 'មុខ'})
                   </span>
                 </div>
                 <button onclick="event.stopPropagation(); selectAnalyticsExpenseCategory('all')" 
-                        class="text-[10.5px] text-orange-400 hover:text-orange-300 font-semibold px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 active:scale-95 transition">
-                  ✕ បង្ហាញទាំងអស់
+                        class="shrink-0 whitespace-nowrap text-[10.5px] text-orange-400 hover:text-orange-300 font-semibold px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 active:scale-95 transition">
+                  ✕ ${isEn ? 'All' : 'ទាំងអស់'}
                 </button>
               </div>
 
@@ -11065,7 +11076,7 @@ function getAnalyticsViewHTML() {
                         ${iIdx + 1}
                       </span>
                       <div class="min-w-0">
-                        <p class="text-white font-medium text-xs truncate leading-tight">${item.description || item.category || 'ចំណាយទូទៅ'}</p>
+                        <p class="text-white font-medium text-xs truncate leading-tight">${item.description || formatExpenseCategoryLabel(item.category, isEn) || (isEn ? 'General' : 'ចំណាយទូទៅ')}</p>
                         <div class="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5 font-mono">
                           <span>${item.date}</span>
                           ${item.time ? `<span class="text-amber-300">⏰ ${item.time}</span>` : ''}
@@ -11081,8 +11092,8 @@ function getAnalyticsViewHTML() {
             </div>
           ` : `
             <p class="text-[10.5px] text-slate-400 text-center mt-2.5 font-mono flex items-center justify-center gap-1.5 opacity-80">
-              <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-orange-400"></i>
-              <span>ចុចលើភាគរយ % នៃរង្វង់ Chart ដើម្បីបង្ហាញបញ្ជីចំណាយប្រភេទនោះ</span>
+              <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+              <span>${isEn ? 'Tap a % slice or category card to view items' : 'ចុចលើភាគរយ % នៃរង្វង់ Chart ដើម្បីបង្ហាញបញ្ជីចំណាយប្រភេទនោះ'}</span>
             </p>
           `}
         </div>
@@ -11749,7 +11760,7 @@ function getAnalyticsViewHTML() {
       <div onclick="setAnalyticsMonth('${m}')" class="flex items-center justify-between p-2.5 rounded-2xl bg-black/25 border border-white/5 hover:border-orange-500/30 cursor-pointer transition">
         <div>
           <span class="text-xs font-semibold text-white block">ខែ ${parts[1]} (${parts[0]})</span>
-          <span class="text-[10px] text-slate-400 font-mono">${stat.qty} ${t('boxUnit')}</span>
+          <span class="text-[10px] text-slate-400 font-mono">${stat.qty} ${isEn ? enUnit(stat.qty, 'Box', 'Boxes') : t('boxUnit')}</span>
         </div>
         <div class="text-right flex flex-col items-end">
           <span class="font-mono text-xs text-emerald-400 font-bold block">${formatUSD(stat.revenue)}</span>
@@ -11780,7 +11791,7 @@ function getAnalyticsViewHTML() {
       <div onclick="setAnalyticsMonth('${m}')" class="flex items-center justify-between p-2.5 rounded-2xl bg-black/25 border border-white/5 hover:border-orange-500/30 cursor-pointer transition">
         <div>
           <span class="text-xs font-semibold text-white block">ខែ ${parts[1]} (${parts[0]})</span>
-          <span class="text-[10px] text-slate-400 font-mono">${stat.qty} ${t('boxUnit')} • ${stat.salesCount || 0} orders</span>
+          <span class="text-[10px] text-slate-400 font-mono">${stat.qty} ${isEn ? enUnit(stat.qty, 'Box', 'Boxes') : t('boxUnit')} • ${stat.salesCount || 0} ${enUnit(stat.salesCount || 0, 'order', 'orders')}</span>
         </div>
         <div class="text-right flex flex-col items-end">
           <span class="font-mono text-xs text-emerald-400 font-bold block">${formatUSD(mDisplayRev)}</span>
@@ -12445,12 +12456,13 @@ async function setCustomerViewScope(mode) {
 
 function toggleCustomerViewOrderHistory(encodedKey) {
   const key = decodeURIComponent(encodedKey);
-  if (expandedCustomerViewKey === key) {
-    expandedCustomerViewKey = null;
-  } else {
-    expandedCustomerViewKey = key;
-  }
+  const expanding = (expandedCustomerViewKey !== key);
+  expandedCustomerViewKey = expanding ? key : null;
   renderCustomerViewList(true);
+  if (expanding && typeof scrollExpandedCardIntoFullView === 'function') {
+    const cardEl = document.querySelector(`#customer-view-list [data-cust-key="${encodedKey}"]`);
+    if (cardEl) scrollExpandedCardIntoFullView('main-content', cardEl);
+  }
 }
 
 const CUSTOMER_VIEW_CHUNK_SIZE = 40;
@@ -12464,7 +12476,7 @@ function getCustomerViewCardHTML(c, idx, isEn) {
   const fInfo = getCustomerFollowUpInfo(c);
 
   return `
-    <div class="ios-glass-card rounded-2xl py-2 px-3 border border-white/10 hover:border-orange-500/30 hover:bg-white/5 transition flex flex-col gap-1.5 select-none">
+    <div data-cust-key="${encodedKey}" class="ios-glass-card rounded-2xl py-2 px-3 border transition-all duration-200 flex flex-col gap-1.5 select-none ${isExpanded ? 'is-expanded border-orange-500/45 shadow-lg' : 'border-white/10 hover:border-orange-500/30 hover:bg-white/5'}">
       <div onclick="toggleCustomerViewOrderHistory('${encodedKey}')" class="flex items-stretch justify-between gap-2.5 cursor-pointer select-none">
         <!-- Left Column: 3-Row Layout (Explicitly Row-Locked with Right Column) -->
         <div class="min-w-0 flex-1 flex flex-col justify-between gap-[2px]">
@@ -12473,7 +12485,7 @@ function getCustomerViewCardHTML(c, idx, isEn) {
             <span class="font-mono font-bold text-[11px] text-orange-400 shrink-0">${idx + 1}.</span>
             <span class="font-mono text-[10px] text-slate-400 shrink-0 whitespace-nowrap">${c.lastDate || '—'}</span>
             <h4 class="font-bold text-xs text-white truncate min-w-0">${c.name}</h4>
-            <span class="px-1.5 py-0.2 rounded bg-white/10 text-[9px] font-mono text-slate-300 shrink-0 whitespace-nowrap">${c.totalOrders} ${isEn ? 'orders' : 'ដង'}</span>
+            <span class="px-1.5 py-0.2 rounded bg-white/10 text-[9px] font-mono text-slate-300 shrink-0 whitespace-nowrap">${c.totalOrders} ${isEn ? enUnit(c.totalOrders, 'order', 'orders') : 'ដង'}</span>
           </div>
           <!-- Row 2 (Left): Phone + Location (Locked to ฿/៛/---) -->
           <div class="flex items-center gap-1.5 text-[10px] text-slate-400 min-w-0 h-4">
@@ -12502,7 +12514,7 @@ function getCustomerViewCardHTML(c, idx, isEn) {
           </div>
           <!-- Row 3 (Right): Box quantity (Exact 16px matching Left Row 3) -->
           <div class="font-mono text-[10px] text-orange-400 font-semibold h-4 flex items-center justify-end leading-none">
-            ${formatInt(c.totalBoxes)} ${isEn ? 'boxes' : 'ប្រអប់'}
+            ${formatInt(c.totalBoxes)} ${isEn ? enUnit(c.totalBoxes, 'box', 'boxes') : 'ប្រអប់'}
           </div>
         </div>
       </div>
@@ -12580,7 +12592,7 @@ function getCustomerViewCardHTML(c, idx, isEn) {
                   <!-- Line 2: Box qty, Seller/Delivery on Left | Static COD Status Badge on Right (View-Only) -->
                   <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/5 text-[10.5px]">
                     <div class="flex items-center gap-1.5 text-slate-400 truncate min-w-0">
-                      <span class="font-mono text-orange-400 font-bold shrink-0">${o.totalBoxQty || o.boxes || 1} ${isEn ? 'boxes' : 'ប្រអប់'}</span>
+                      <span class="font-mono text-orange-400 font-bold shrink-0">${o.totalBoxQty || o.boxes || 1} ${isEn ? enUnit(o.totalBoxQty || o.boxes || 1, 'box', 'boxes') : 'ប្រអប់'}</span>
                       ${o.deliveryMethod ? `<span>•</span><span class="truncate max-w-[80px] sm:max-w-[120px]">${o.deliveryMethod}</span>` : ''}
                       ${o.seller ? `<span>•</span><span class="truncate max-w-[80px] sm:max-w-[120px]">👤 ${o.seller}</span>` : ''}
                     </div>
@@ -13308,7 +13320,7 @@ window.updateTrainerContentArea = updateTrainerContentArea;
 function renderSingleLessonCardHTML(l) {
   const isExpanded = appState.expandedLessons && appState.expandedLessons[l.num];
   return `
-    <div class="ios-glass-card rounded-2xl border border-white/10 overflow-hidden transition-all duration-300 hover:border-amber-500/30">
+    <div id="lesson-card-${l.num}" class="ios-glass-card rounded-2xl border overflow-hidden transition-all duration-300 ${isExpanded ? 'is-expanded border-orange-500/45 shadow-lg' : 'border-white/10 hover:border-amber-500/30'}">
       <!-- Header Bar (Click to toggle) -->
       <div onclick="toggleLessonAccordion(${l.num})" 
            class="p-3 flex items-start justify-between gap-2.5 cursor-pointer select-none hover:bg-white/[0.02] active:scale-[0.99] transition">
@@ -15010,15 +15022,28 @@ function renderLessonSpecificBody(l) {
 function toggleLessonAccordion(num) {
   if (!appState.expandedLessons) appState.expandedLessons = {};
   appState.expandedLessons[num] = !appState.expandedLessons[num];
+  const expanding = !!appState.expandedLessons[num];
   const body = document.getElementById(`lesson-body-${num}`);
   const chevron = document.getElementById(`lesson-chevron-${num}`);
+  const card = document.getElementById(`lesson-card-${num}`);
   if (body) {
-    if (appState.expandedLessons[num]) {
+    if (expanding) {
       body.classList.remove('hidden');
       if (chevron) chevron.classList.add('rotate-180');
+      if (card) {
+        card.classList.add('is-expanded', 'border-orange-500/45', 'shadow-lg');
+        card.classList.remove('border-white/10');
+      }
+      if (typeof scrollExpandedCardIntoFullView === 'function') {
+        scrollExpandedCardIntoFullView('main-content', `lesson-card-${num}`);
+      }
     } else {
       body.classList.add('hidden');
       if (chevron) chevron.classList.remove('rotate-180');
+      if (card) {
+        card.classList.remove('is-expanded', 'border-orange-500/45', 'shadow-lg');
+        card.classList.add('border-white/10');
+      }
     }
   }
 }
@@ -15884,7 +15909,7 @@ function getSettingsViewHTML() {
           </div>
 
         <!-- 2. ពណ៌ចម្បង (Theme Accent - ដកកូដពណ៌ចេញ ជំនួសដោយអក្សរ) -->
-        <div>
+        <div id="settings-item-accent" class="transition-colors duration-200 ${active === 'accent' ? 'bg-orange-500/[0.04]' : ''}">
           <div onclick="toggleSettingsItem('accent')" 
                class="settings-row p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all duration-150 select-none">
             <div class="settings-row-left flex items-center gap-3 min-w-0">
@@ -15950,7 +15975,7 @@ function getSettingsViewHTML() {
         </div>
 
         <!-- 3. ពុម្ពអក្សរ (Font Family - 9 ជម្រើសរួមមាន AKbalthom & SN Fonts) -->
-        <div>
+        <div id="settings-item-fonts" class="transition-colors duration-200 ${active === 'fonts' ? 'bg-orange-500/[0.04]' : ''}">
           <div onclick="toggleSettingsItem('fonts')" 
                class="settings-row p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all duration-150 select-none">
             <div class="settings-row-left flex items-center gap-3 min-w-0">
@@ -16043,7 +16068,7 @@ function getSettingsViewHTML() {
         </div>
 
         <!-- 4. ទំហំអក្សរ (Text Size - Accordion with >) -->
-        <div>
+        <div id="settings-item-textSize" class="transition-colors duration-200 ${active === 'textSize' ? 'bg-orange-500/[0.04]' : ''}">
           <div onclick="toggleSettingsItem('textSize')" 
                class="settings-row p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all duration-150 select-none">
             <div class="settings-row-left flex items-center gap-3 min-w-0">
@@ -16222,9 +16247,9 @@ function openPersonalSalesModal() {
     const totalRevSum = sortedSales.reduce((acc, cur) => acc + (cur.totalAmount || 0), 0);
     footer.innerHTML = `
       <div class="flex items-center gap-2 text-slate-300 text-xs">
-        <span class="font-semibold">${isEn ? `Total: ${sortedSales.length} orders` : `ចំនួនសរុប: ${sortedSales.length} កុម្ម៉ង់`}</span>
+        <span class="font-semibold">${isEn ? `Total: ${sortedSales.length} ${enUnit(sortedSales.length, 'order', 'orders')}` : `ចំនួនសរុប: ${sortedSales.length} កុម្ម៉ង់`}</span>
         <span class="text-slate-500">|</span>
-        <span class="text-orange-400 font-mono font-bold">${formatInt(totalBoxSum)} ${isEn ? 'Boxes' : 'ប្រអប់'}</span>
+        <span class="text-orange-400 font-mono font-bold">${formatInt(totalBoxSum)} ${isEn ? enUnit(totalBoxSum, 'Box', 'Boxes') : 'ប្រអប់'}</span>
       </div>
       <div class="flex items-center gap-1.5 font-mono font-bold text-sm text-emerald-400 text-right">
         <span class="text-[11px] text-slate-400 font-sans font-normal">${isEn ? 'Total:' : 'សរុបទឹកប្រាក់:'}</span>
@@ -17309,9 +17334,9 @@ function renderCodSummary() {
   if (footer) {
     footer.innerHTML = `
       <div class="flex items-center gap-2 text-slate-300 text-xs">
-        <span class="font-semibold">${isEn ? `Total: ${items.length} orders` : `សរុប: ${items.length} មុខ`}</span>
+        <span class="font-semibold">${isEn ? `Total: ${items.length} ${enUnit(items.length, 'order', 'orders')}` : `សរុប: ${items.length} មុខ`}</span>
         <span class="text-slate-500">|</span>
-        <span class="text-orange-400 font-mono font-bold">${totalBoxes} ${isEn ? 'Boxes' : 'ប្រអប់'}</span>
+        <span class="text-orange-400 font-mono font-bold">${totalBoxes} ${isEn ? enUnit(totalBoxes, 'Box', 'Boxes') : 'ប្រអប់'}</span>
       </div>
       <div class="flex flex-col items-end">
         <div class="flex items-center gap-1.5 font-mono font-bold text-sm text-amber-400 text-right">
@@ -17586,7 +17611,7 @@ function renderThaiCodOrders() {
 
   if (rateLabelEl) rateLabelEl.textContent = '';
   if (statParcelsEl) statParcelsEl.textContent = isEn ? `${orders.length} Parcels` : `${orders.length} កញ្ចប់`;
-  if (statBoxesEl) statBoxesEl.textContent = isEn ? `${totalBoxes} Boxes` : `${totalBoxes} ប្រអប់`;
+  if (statBoxesEl) statBoxesEl.textContent = isEn ? `${totalBoxes} ${enUnit(totalBoxes, 'Box', 'Boxes')}` : `${totalBoxes} ប្រអប់`;
   if (statBahtEl) statBahtEl.textContent = `${formatInt(totalBaht)} THB`;
   if (statShipEl) statShipEl.textContent = formatUSD(shippingFeeUSD);
   if (statRateEl) statRateEl.textContent = `${rate.toFixed(2)} B`;
@@ -17723,7 +17748,7 @@ function renderThaiCodOrders() {
             <span class="truncate max-w-[68px] sm:max-w-[110px]">👤 ${escapeHtml(o.seller || (isEn ? 'Seller' : 'អ្នកលក់'))}</span>
             ${phoneHtml ? `<span>•</span><span class="text-[11px] whitespace-nowrap shrink-0">📞 ${phoneHtml}</span>` : ''}
             <span>•</span>
-            <span class="font-mono text-slate-300 whitespace-nowrap shrink-0">${boxQty} ${isEn ? 'Boxes' : 'ប្រអប់'}</span>
+            <span class="font-mono text-slate-300 whitespace-nowrap shrink-0">${boxQty} ${isEn ? enUnit(boxQty, 'Box', 'Boxes') : 'ប្រអប់'}</span>
           </div>
           <span class="text-[10px] font-semibold py-0.5 px-2 rounded-lg border shrink-0 ${getCodStatusBadgeClass(currentStatus)}">
             ${getCodStatusDisplayLabel(currentStatus)}
@@ -18638,7 +18663,7 @@ function renderBoostModal() {
       <div class="flex items-center gap-1.5 text-slate-300 text-[11px] sm:text-xs min-w-0 truncate">
         <span class="font-semibold">${isEn ? 'Avg:' : 'មធ្យមភាគ:'} <span class="text-white font-mono font-bold">${formatUSD(avgPerMonth)}</span></span>
         <span class="text-slate-500">|</span>
-        <span class="text-sky-400 font-mono font-bold">${totalTxnsCount} ${isEn ? 'items' : 'ដង'}</span>
+        <span class="text-sky-400 font-mono font-bold">${totalTxnsCount} ${isEn ? enUnit(totalTxnsCount, 'item', 'items') : 'ដង'}</span>
       </div>
       <div class="flex items-center gap-1.5 font-mono font-bold text-sm text-rose-400 text-right shrink-0">
         <span class="text-[11px] text-slate-400 font-sans font-normal">${isEn ? 'Total:' : 'សរុប:'}</span>
@@ -19131,16 +19156,36 @@ async function downloadAdsPaymentsMonthPDF(monthNum, event) {
   if (host) host.innerHTML = '';
 }
 
-function scrollExpandedCardIntoFullView(listId, cardId) {
+function scrollExpandedCardIntoFullView(listId, cardOrId) {
   requestAnimationFrame(() => {
     setTimeout(() => {
-      const listEl = document.getElementById(listId);
-      const cardEl = document.getElementById(cardId);
+      const listEl = (typeof listId === 'string') ? document.getElementById(listId) : listId;
+      const cardEl = (typeof cardOrId === 'string') ? document.getElementById(cardOrId) : cardOrId;
       if (!listEl || !cardEl) return;
       const listRect = listEl.getBoundingClientRect();
       const cardRect = cardEl.getBoundingClientRect();
-      const padBottom = 20;
-      const padTop = 10;
+
+      let padTop = 10;
+      let padBottom = 20;
+      if (listEl.id === 'main-content') {
+        const dock = document.getElementById('bottom-dock');
+        if (dock && !dock.classList.contains('hidden') && !dock.classList.contains('dock-hidden')) {
+          const dockRect = dock.getBoundingClientRect();
+          if (dockRect.height > 0 && dockRect.top < listRect.bottom) {
+            padBottom = Math.max(20, Math.round(listRect.bottom - dockRect.top + 16));
+          } else {
+            padBottom = 104;
+          }
+        }
+        const stickyHdr = document.querySelector('#customer-view-header, #study-sticky-header');
+        if (stickyHdr) {
+          const hRect = stickyHdr.getBoundingClientRect();
+          if (hRect.height > 0 && hRect.bottom > listRect.top && hRect.bottom < listRect.bottom - 120) {
+            padTop = Math.max(padTop, Math.round(hRect.bottom - listRect.top + 10));
+          }
+        }
+      }
+
       if (cardRect.height >= listRect.height - (padTop + padBottom)) {
         const delta = (cardRect.top - listRect.top) - padTop;
         listEl.scrollBy({ top: delta, behavior: 'smooth' });
@@ -19688,7 +19733,7 @@ function renderTeamSetsModalContent() {
             <td class="py-2 px-1 text-center text-orange-300 text-[11px]">${sumSet4}</td>
             <td class="py-2 px-1 text-center text-pink-300 text-[11px]">${sumSet5}</td>
             <td class="py-2 px-1 text-center text-purple-300 text-[11px]">${sumSet6}</td>
-            <td class="py-2 px-1 text-center text-emerald-400 font-bold text-[11px]">${sumBoxes} ${isKm ? 'ប្រអប់' : 'boxes'}</td>
+            <td class="py-2 px-1 text-center text-emerald-400 font-bold text-[11px]">${sumBoxes} ${isKm ? 'ប្រអប់' : enUnit(sumBoxes, 'box', 'boxes')}</td>
             <td class="py-2 px-1 text-center text-purple-300 text-[11px]">${sumBoost > 0 ? '$' + sumBoost.toFixed(2) : '—'}</td>
           </tr>
         </tfoot>
@@ -20120,8 +20165,8 @@ function applyExpensesFilterAndRender() {
   expensesFilterState.currentPeriodLabel = periodLabel;
   if (subtitle) {
     subtitle.textContent = (periodLabel === 'ទាំងអស់' || periodLabel === 'All')
-      ? (isEn ? `All Expenses (${sortedExpenses.length} items)` : `ចំណាយទាំងអស់ (${sortedExpenses.length} មុខ)`)
-      : (isEn ? `${periodLabel} (${sortedExpenses.length} items)` : `ចំណាយតាម ${periodLabel} (${sortedExpenses.length} មុខ)`);
+      ? (isEn ? `All Expenses (${sortedExpenses.length} ${enUnit(sortedExpenses.length, 'item', 'items')})` : `ចំណាយទាំងអស់ (${sortedExpenses.length} មុខ)`)
+      : (isEn ? `${periodLabel} (${sortedExpenses.length} ${enUnit(sortedExpenses.length, 'item', 'items')})` : `ចំណាយតាម ${periodLabel} (${sortedExpenses.length} មុខ)`);
   }
 
   currentLoadedExpenses = sortedExpenses;
@@ -20309,6 +20354,51 @@ function getExpenseCategoryStyle(name, index) {
   return fallbackColors[index % fallbackColors.length];
 }
 
+// Short, standardized bilingual display label for Expense Categories (preserves raw Google Sheet category key)
+function formatExpenseCategoryLabel(name, isEn = (appState && appState.language === 'en')) {
+  const raw = String(name || '').trim();
+  if (!raw) return isEn ? 'Others' : 'ផ្សេងៗ';
+  const n = raw.toLowerCase();
+  if (n.includes('ads') || n.includes('boost') || n.includes('ផ្សព្វផ្សាយ')) {
+    return isEn ? 'Ads & Boost' : 'ផ្សព្វផ្សាយ';
+  }
+  if (n.includes('ថេរ') || n.includes('ផ្ទះ') || n.includes('បន្ទប់') || n.includes('ទឹកភ្លើង') || n.includes('ជួល') || n === 'fixed bills') {
+    return isEn ? 'Fixed Bills' : 'ចំណាយថេរ';
+  }
+  if (n.includes('ហូប') || n.includes('បាយ') || n.includes('ម្ហូប') || n.includes('អាហារ') || n.includes('ញ៉ាំ') || n === 'food & daily') {
+    return isEn ? 'Food & Daily' : 'ហូបចុក';
+  }
+  if (n.includes('វិនិយោគ') || n.includes('អភិវឌ្ឍន៍') || n === 'investment') {
+    return isEn ? 'Investment' : 'វិនិយោគ';
+  }
+  if (n.includes('កម្សាន្ត') || n.includes('ចំណង់') || n === 'lifestyle' || n === 'leisure') {
+    return isEn ? 'Lifestyle' : 'កម្សាន្ត';
+  }
+  if (n.includes('ទាន') || n.includes('បន្ទាន់') || n.includes('សង្គ្រោះ') || n === 'charity & aid') {
+    return isEn ? 'Charity & Aid' : 'ធម៌ទាន';
+  }
+  if (n.includes('សុខភាព') || n.includes('ថែទាំ') || n.includes('ថ្នាំ') || n.includes('ពេទ្យ') || n === 'healthcare') {
+    return isEn ? 'Healthcare' : 'សុខភាព';
+  }
+  if (n.includes('ដឹក') || n.includes('សាំង') || n.includes('កង់បី') || n.includes('passapp') || n.includes('ធ្វើដំណើរ') || n === 'transport') {
+    return isEn ? 'Transport' : 'ធ្វើដំណើរ';
+  }
+  if (n.includes('ស្តុក') || n.includes('វេចខ្ចប់') || n === 'stock & pack') {
+    return isEn ? 'Stock & Pack' : 'ស្តុក & ខ្ចប់';
+  }
+  if (n.includes('បុគ្គលិក') || n.includes('កម្រៃជើងសា') || n === 'staff & comm.') {
+    return isEn ? 'Staff & Comm.' : 'បុគ្គលិក';
+  }
+  if (n.includes('ទូរស័ព្ទ') || n.includes('wifi') || n.includes('internet') || n.includes('net')) {
+    return isEn ? 'Internet' : 'អ៊ីនធឺណិត';
+  }
+  if (n === 'ផ្សេងៗ' || n === 'ទូទៅ' || n === 'others' || n === 'other') {
+    return isEn ? 'Others' : 'ផ្សេងៗ';
+  }
+  return raw;
+}
+window.formatExpenseCategoryLabel = formatExpenseCategoryLabel;
+
 function setExpensesViewTab(tab) {
   expensesFilterState.viewTab = tab;
   updateExpensesViewTabButtons();
@@ -20346,17 +20436,21 @@ function updateExpensesViewTabButtons() {
 
 function toggleExpenseCategoryAccordion(catName, catId) {
   const isExp = !!expensesFilterState.expandedCategories[catName];
-  expensesFilterState.expandedCategories[catName] = !isExp;
+  const expanding = !isExp;
+  expensesFilterState.expandedCategories[catName] = expanding;
 
   const subEl = document.getElementById(`exp-subitems-${catId}`);
   const chevEl = document.getElementById(`exp-chevron-${catId}`);
   if (subEl) {
-    if (!isExp) subEl.classList.remove('hidden');
+    if (expanding) subEl.classList.remove('hidden');
     else subEl.classList.add('hidden');
   }
   if (chevEl) {
-    if (!isExp) chevEl.classList.add('rotate-180', 'text-orange-400');
+    if (expanding) chevEl.classList.add('rotate-180', 'text-orange-400');
     else chevEl.classList.remove('rotate-180', 'text-orange-400');
+  }
+  if (expanding && typeof scrollExpandedCardIntoFullView === 'function') {
+    scrollExpandedCardIntoFullView('expenses-modal-list', `exp-cat-group-${catId}`);
   }
   if (window.lucide) window.lucide.createIcons();
 }
@@ -20455,7 +20549,8 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
     accumulatedPct += cat.pct;
   });
 
-  const periodLabel = expensesFilterState.currentPeriodLabel || 'ទាំងអស់';
+  const isEn = appState.language === 'en';
+  const periodLabel = expensesFilterState.currentPeriodLabel || (isEn ? 'All' : 'ទាំងអស់');
 
   listEl.innerHTML = `
     <!-- 1. Top Donut Chart Container (iOS Storage Style) -->
@@ -20478,18 +20573,18 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
             ${formatUSD(totalAmount)}
           </span>
           <span class="text-[10px] sm:text-[11px] font-sans font-bold text-slate-300 uppercase tracking-wider mt-1.5">
-            ចំណាយសរុប
+            ${isEn ? 'Total Spend' : 'ចំណាយសរុប'}
           </span>
           <span class="text-[10px] font-mono text-slate-400 mt-0.5">
-            ${items.length} មុខ
+            ${items.length} ${isEn ? enUnit(items.length, 'item', 'items') : 'មុខ'}
           </span>
         </div>
       </div>
 
       <!-- Title & Subtitle -->
       <div class="text-center mt-2 mb-2">
-        <h4 class="text-sm font-bold text-white tracking-tight">ការបែងចែកចំណាយ (Expense Breakdown)</h4>
-        <p class="text-[11px] text-slate-400 mt-0.5 font-mono">${periodLabel} • សរុប ${items.length} មុខ</p>
+        <h4 class="text-sm font-bold text-white tracking-tight">${isEn ? 'Expense Breakdown' : 'ការបែងចែកចំណាយ (Expense Breakdown)'}</h4>
+        <p class="text-[11px] text-slate-400 mt-0.5 font-mono">${periodLabel} • ${isEn ? `Total ${items.length} ${enUnit(items.length, 'item', 'items')}` : `សរុប ${items.length} មុខ`}</p>
       </div>
     </div>
 
@@ -20499,7 +20594,7 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
         <button type="button" onclick="filterExpensesByCategory('all')"
                 ${activeCat === 'all' ? 'id="active-expense-cat-pill"' : ''}
                 class="py-1.5 px-3 rounded-xl transition whitespace-nowrap active:scale-95 shrink-0 ${activeCat === 'all' ? 'bg-orange-500 text-white font-bold shadow-md shadow-orange-500/30' : 'text-slate-400 hover:text-white'}">
-          ទាំងអស់ (${items.length})
+          ${isEn ? 'All' : 'ទាំងអស់'} (${items.length})
         </button>
         ${allCategories.map(c => {
           const isSelected = activeCat.toLowerCase() === c.name.toLowerCase();
@@ -20508,7 +20603,7 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
                     ${isSelected ? 'id="active-expense-cat-pill"' : ''}
                     class="py-1.5 px-2.5 rounded-xl transition whitespace-nowrap active:scale-95 shrink-0 flex items-center gap-1.5 ${isSelected ? 'bg-white/25 text-white font-bold shadow-md ring-2 ring-orange-400/80 border border-white/30' : 'text-slate-400 hover:text-white border border-transparent'}">
               <span class="w-2 h-2 rounded-full shrink-0 ${isSelected ? 'animate-pulse' : ''}" style="background-color: ${c.style.color};"></span>
-              <span>${c.name}</span>
+              <span>${formatExpenseCategoryLabel(c.name, isEn)}</span>
             </button>
           `;
         }).join('')}
@@ -20521,7 +20616,7 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
         const isExpanded = !!expensesFilterState.expandedCategories[c.name] || (activeCat.toLowerCase() === c.name.toLowerCase());
         const catId = `cat-${idx}`;
         return `
-          <div class="category-accordion-group">
+          <div id="exp-cat-group-${catId}" class="category-accordion-group">
             <!-- Header Row -->
             <div onclick="toggleExpenseCategoryAccordion('${c.name.replace(/'/g, "\\'")}', '${catId}')"
                  class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] active:bg-white/[0.08] transition select-none">
@@ -20531,10 +20626,10 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="font-bold text-xs sm:text-sm text-white truncate">${c.name}</span>
+                    <span class="font-bold text-xs sm:text-sm text-white truncate">${formatExpenseCategoryLabel(c.name, isEn)}</span>
                     <span class="text-[11px] font-mono text-slate-400 font-semibold">${c.pct.toFixed(1)}%</span>
                   </div>
-                  <p class="text-[10px] text-slate-500 font-mono mt-0.5">${c.items.length} ប្រតិបត្តិការ</p>
+                  <p class="text-[10px] text-slate-500 font-mono mt-0.5">${c.items.length} ${isEn ? enUnit(c.items.length, 'item', 'items') : 'ប្រតិបត្តិការ'}</p>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -20586,6 +20681,7 @@ function renderExpensesBreakdownView(items, totalAmount, listEl) {
 }
 
 function getExpenseModalRowHTML(item, idx) {
+  const isEn = appState.language === 'en';
   return `
       <div class="p-2.5 px-3 rounded-2xl ios-glass-card border border-white/10 hover:border-rose-500/30 flex flex-col gap-1.5 transition select-none shadow-sm">
         <div class="flex items-center justify-between">
@@ -20593,16 +20689,16 @@ function getExpenseModalRowHTML(item, idx) {
             <span class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">
               ${idx + 1}
             </span>
-            <span class="font-bold text-xs text-white truncate">${item.description || item.category}</span>
+            <span class="font-bold text-xs text-white truncate">${item.description || formatExpenseCategoryLabel(item.category, isEn)}</span>
           </div>
           <span class="font-mono text-rose-400 font-bold text-xs shrink-0 whitespace-nowrap">${formatUSD(item.amount)}</span>
         </div>
         <div class="text-[10px] text-slate-400 flex items-center justify-between pt-1 border-t border-white/5">
           <div class="flex items-center gap-2">
-            <span>កាលបរិច្ឆេទ: <strong class="text-white">${item.date}</strong></span>
+            <span>${isEn ? 'Date:' : 'កាលបរិច្ឆេទ:'} <strong class="text-white">${item.date}</strong></span>
             ${item.time ? `<span class="text-amber-300 font-mono">⏰ ${item.time}</span>` : ''}
           </div>
-          <span>ប្រភេទ: <strong class="text-slate-300">${item.category || 'ទូទៅ'}</strong></span>
+          <span>${isEn ? 'Type:' : 'ប្រភេទ:'} <strong class="text-slate-300">${formatExpenseCategoryLabel(item.category || 'ផ្សេងៗ', isEn)}</strong></span>
         </div>
       </div>
     `;
@@ -23890,7 +23986,7 @@ function renderMetaAdsIconSvg(cls = 'w-3 h-3') {
   return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg>`;
 }
 
-const CURRENT_APP_VERSION = '67.86';
+const CURRENT_APP_VERSION = '67.87';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -28274,8 +28370,8 @@ function renderProfileDrawerContent() {
               </div>
             </div>
             <div class="text-right font-mono shrink-0">
-              <div class="font-bold text-xs text-amber-400 leading-tight">${todayGroupBoxes} ${isEn ? 'boxes' : 'ប្រអប់'}</div>
-              <div class="text-[10px] text-slate-400 leading-tight mt-0.5">${todayGroupOrders} ${isEn ? 'orders' : 'កុម្ម៉ង់'}</div>
+              <div class="font-bold text-xs text-amber-400 leading-tight">${todayGroupBoxes} ${isEn ? enUnit(todayGroupBoxes, 'box', 'boxes') : 'ប្រអប់'}</div>
+              <div class="text-[10px] text-slate-400 leading-tight mt-0.5">${todayGroupOrders} ${isEn ? enUnit(todayGroupOrders, 'order', 'orders') : 'កុម្ម៉ង់'}</div>
             </div>
           </div>
         </div>
@@ -29170,8 +29266,13 @@ async function loadAndActivateMasterCustomers(seller) {
 
 function toggleCustomerOrderHistory(encodedKey) {
   const key = decodeURIComponent(encodedKey);
-  expandedCustomerKey = (expandedCustomerKey === key) ? null : key;
+  const expanding = (expandedCustomerKey !== key);
+  expandedCustomerKey = expanding ? key : null;
   renderAllCustomersList(true);
+  if (expanding && typeof scrollExpandedCardIntoFullView === 'function') {
+    const cardEl = document.querySelector(`#all-customers-list [data-cust-key="${encodedKey}"]`);
+    if (cardEl) scrollExpandedCardIntoFullView('all-customers-list', cardEl);
+  }
 }
 
 function getOrderProductSummary(o) {
@@ -29193,7 +29294,7 @@ function getAllCustomerCardHTML(c, idx, expandFirstFromUrl, isEn) {
   const fInfo = getCustomerFollowUpInfo(c);
 
   return `
-      <div class="ios-glass-card rounded-2xl py-2 px-3 border border-white/10 hover:border-orange-500/30 hover:bg-white/5 transition flex flex-col gap-1.5 select-none">
+      <div data-cust-key="${encodedKey}" class="ios-glass-card rounded-2xl py-2 px-3 border transition-all duration-200 flex flex-col gap-1.5 select-none ${isExpanded ? 'is-expanded border-orange-500/45 shadow-lg' : 'border-white/10 hover:border-orange-500/30 hover:bg-white/5'}">
         <div onclick="toggleCustomerOrderHistory('${encodedKey}')" class="flex items-stretch justify-between gap-2.5 cursor-pointer select-none">
           <!-- Left Column: 3-Row Layout (Explicitly Row-Locked with Right Column) -->
           <div class="min-w-0 flex-1 flex flex-col justify-between gap-[2px]">
@@ -29202,7 +29303,7 @@ function getAllCustomerCardHTML(c, idx, expandFirstFromUrl, isEn) {
               <span class="font-mono font-bold text-[11px] text-orange-400 shrink-0">${idx + 1}.</span>
               <span class="font-mono text-[10px] text-slate-400 shrink-0 whitespace-nowrap">${c.lastDate || '—'}</span>
               <h4 class="font-bold text-xs text-white truncate min-w-0">${c.name}</h4>
-              <span class="px-1.5 py-0.2 rounded bg-white/10 text-[9px] font-mono text-slate-300 shrink-0 whitespace-nowrap">${c.totalOrders} ${isEn ? 'orders' : 'ដង'}</span>
+              <span class="px-1.5 py-0.2 rounded bg-white/10 text-[9px] font-mono text-slate-300 shrink-0 whitespace-nowrap">${c.totalOrders} ${isEn ? enUnit(c.totalOrders, 'order', 'orders') : 'ដង'}</span>
             </div>
 
             <!-- Row 2 (Left): Phone + Location (Locked to ฿/៛/---) -->
@@ -29234,7 +29335,7 @@ function getAllCustomerCardHTML(c, idx, expandFirstFromUrl, isEn) {
             </div>
             <!-- Row 3 (Right): Box quantity (Exact 16px matching Left Row 3) -->
             <div class="font-mono text-[10px] text-orange-400 font-semibold h-4 flex items-center justify-end leading-none">
-              ${c.totalBoxes} ${isEn ? 'Boxes' : 'ប្រអប់'}
+              ${c.totalBoxes} ${isEn ? enUnit(c.totalBoxes, 'box', 'boxes') : 'ប្រអប់'}
             </div>
           </div>
         </div>
@@ -29311,7 +29412,7 @@ function getAllCustomerCardHTML(c, idx, expandFirstFromUrl, isEn) {
                     <!-- Line 2: Box qty, Seller/Delivery on Left | Static COD Status Badge on Right (View-Only) -->
                     <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/5 text-[10.5px]">
                       <div class="flex items-center gap-1.5 text-slate-400 truncate min-w-0">
-                        <span class="font-mono text-orange-400 font-bold shrink-0">${o.totalBoxQty || 1} ${isEn ? 'boxes' : 'ប្រអប់'}</span>
+                        <span class="font-mono text-orange-400 font-bold shrink-0">${o.totalBoxQty || 1} ${isEn ? enUnit(o.totalBoxQty || 1, 'box', 'boxes') : 'ប្រអប់'}</span>
                         ${o.deliveryMethod ? `<span>•</span><span class="truncate max-w-[80px] sm:max-w-[120px]">${o.deliveryMethod}</span>` : ''}
                         ${o.seller ? `<span>•</span><span class="truncate max-w-[80px] sm:max-w-[120px]">👤 ${o.seller}</span>` : ''}
                       </div>
@@ -29444,7 +29545,7 @@ function renderAllCustomersList(preserveCount = false) {
       </div>
       <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 shadow-sm">
         <span class="text-[10px] text-slate-400 block">${isEn ? 'Total Boxes' : 'សរុបប្រអប់'}</span>
-        <span class="font-mono font-bold text-xs text-orange-400">${formatInt(totalBoxesSum)} ${isEn ? 'Boxes' : 'ប្រអប់'}</span>
+        <span class="font-mono font-bold text-xs text-orange-400">${formatInt(totalBoxesSum)} ${isEn ? enUnit(totalBoxesSum, 'Box', 'Boxes') : 'ប្រអប់'}</span>
       </div>
       <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 shadow-sm">
         <span class="text-[10px] text-slate-400 block">${isEn ? 'Total Revenue' : 'ទឹកប្រាក់សរុប'}</span>
@@ -31387,11 +31488,11 @@ function renderTeamMembersList() {
       </div>
       <div class="p-2 rounded-xl bg-black/30 border border-white/5 flex flex-col justify-between">
         <span class="text-[10px] text-slate-400 font-semibold truncate">${isEn ? '📦 Total Sold' : '📦 លក់សរុប'}</span>
-        <span class="font-mono text-emerald-400 font-bold text-xs sm:text-sm mt-0.5">${formatInt(totalTeamBoxes)} <span class="text-[9.5px] font-sans font-normal text-slate-400">${isEn ? 'boxes' : 'ប្រអប់'}</span></span>
+        <span class="font-mono text-emerald-400 font-bold text-xs sm:text-sm mt-0.5">${formatInt(totalTeamBoxes)} <span class="text-[9.5px] font-sans font-normal text-slate-400">${isEn ? enUnit(totalTeamBoxes, 'box', 'boxes') : 'ប្រអប់'}</span></span>
       </div>
       <div class="p-2 rounded-xl bg-black/30 border border-white/5 flex flex-col justify-between">
         <span class="text-[10px] text-slate-400 font-semibold truncate">${isEn ? '🧾 Total Orders' : '🧾 កុម្ម៉ង់សរុប'}</span>
-        <span class="font-mono text-sky-400 font-bold text-xs sm:text-sm mt-0.5">${formatInt(totalTeamOrders)} <span class="text-[9.5px] font-sans font-normal text-slate-400">${isEn ? 'orders' : 'កុម្ម៉ង់'}</span></span>
+        <span class="font-mono text-sky-400 font-bold text-xs sm:text-sm mt-0.5">${formatInt(totalTeamOrders)} <span class="text-[9.5px] font-sans font-normal text-slate-400">${isEn ? enUnit(totalTeamOrders, 'order', 'orders') : 'កុម្ម៉ង់'}</span></span>
       </div>
     `;
   }
@@ -31594,7 +31695,7 @@ function openTeamMemberDetail(sellerKmName) {
             <span>${appState.language === 'en' ? 'Total Boxes Sold' : 'ប្រអប់លក់សរុប'}</span>
           </div>
           <div class="text-base sm:text-lg font-black text-emerald-400 font-mono">
-            ${totalBoxes} <span class="text-[10px] font-bold text-emerald-400/80 font-sans">${appState.language === 'en' ? 'boxes' : 'ប្រអប់'}</span>
+            ${totalBoxes} <span class="text-[10px] font-bold text-emerald-400/80 font-sans">${appState.language === 'en' ? enUnit(totalBoxes, 'box', 'boxes') : 'ប្រអប់'}</span>
           </div>
         </div>
         <div class="p-3 rounded-2xl bg-[#0F1B2E] border border-white/10 text-center space-y-1 shadow-lg">
@@ -31603,7 +31704,7 @@ function openTeamMemberDetail(sellerKmName) {
             <span>${appState.language === 'en' ? 'Total Orders' : 'កុម្ម៉ង់សរុប'}</span>
           </div>
           <div class="text-base sm:text-lg font-black text-sky-400 font-mono">
-            ${totalOrders} <span class="text-[10px] font-bold text-sky-400/80 font-sans">${appState.language === 'en' ? 'orders' : 'កុម្ម៉ង់'}</span>
+            ${totalOrders} <span class="text-[10px] font-bold text-sky-400/80 font-sans">${appState.language === 'en' ? enUnit(totalOrders, 'order', 'orders') : 'កុម្ម៉ង់'}</span>
           </div>
         </div>
       </div>
@@ -32382,7 +32483,7 @@ function calculateDailyReportMetrics() {
 
   const totalDisp = document.getElementById('rep-total-summary-disp');
   if (totalDisp) {
-    totalDisp.innerText = appState.language === 'en' ? `${totalBoxes} Boxes` : `${totalBoxes} ប្រអប់`;
+    totalDisp.innerText = appState.language === 'en' ? `${totalBoxes} ${enUnit(totalBoxes, 'Box', 'Boxes')}` : `${totalBoxes} ប្រអប់`;
   }
 
   renderDailyReportMoraleCard(totalBoxes);
@@ -32412,7 +32513,7 @@ function renderDailyReportMoraleCard(totalBoxes) {
     title = isEn ? 'Daily Sales Champion!' : 'ជើងឯកប្រចាំថ្ងៃ Champion!';
     sub = isEn ? 'Top Daily Performer • Bostar Group' : 'កំពូលអ្នកលក់ប្រចាំថ្ងៃ Bostar Group';
     message = isEn
-      ? `🎉 Outstanding! ${totalBoxes} boxes sold today is a Champion result! Congratulations on today’s victory!`
+      ? `🎉 Outstanding! ${totalBoxes} ${enUnit(totalBoxes, 'box', 'boxes')} sold today is a Champion result! Congratulations on today’s victory!`
       : `🎉 វ៉ោវ! អស្ចារ្យហួសថ្លែង! លក់បាន ${totalBoxes} ប្រអប់ គឺជាលទ្ធផលកម្រិតជើងឯក (Champion Sales)! ប្អូនជាគំរូដ៏ឆ្នើមរបស់ក្រុមការងារ។ សូមអបអរសាទរចំពោះជ័យជម្នះថ្ងៃនេះ!`;
     borderClass = 'border-amber-400/60 shadow-[0_0_25px_rgba(251,191,36,0.2)]';
     bgClass = 'bg-gradient-to-br from-amber-500/25 via-yellow-500/10 to-black/60';
@@ -32422,7 +32523,7 @@ function renderDailyReportMoraleCard(totalBoxes) {
     title = isEn ? 'High Performer!' : 'កំពូលអ្នកលក់ឆ្នើម (High Performer)!';
     sub = isEn ? 'Remarkable sales achievement' : 'សមិទ្ធផលលេចធ្លោខ្លាំងគួរឱ្យកោតសរសើរ';
     message = isEn
-      ? `Congratulations! ${totalBoxes} boxes today is an impressive result. Keep this amazing energy going!`
+      ? `Congratulations! ${totalBoxes} ${enUnit(totalBoxes, 'box', 'boxes')} today is an impressive result. Keep this amazing energy going!`
       : `អបអរសាទរ! លទ្ធផល ${totalBoxes} ប្រអប់ថ្ងៃនេះលេចធ្លោខ្លាំងណាស់។ ក្រុមការងារពិតជាមានមោទនភាពចំពោះការតស៊ូ និងភាពសកម្មរបស់ប្អូន។ រក្សាថាមពលដ៏អស្ចារ្យនេះបន្តទៀត!`;
     borderClass = 'border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.15)]';
     bgClass = 'bg-gradient-to-br from-purple-500/20 via-pink-500/10 to-black/60';
@@ -32432,7 +32533,7 @@ function renderDailyReportMoraleCard(totalBoxes) {
     title = isEn ? 'Strong Sales Pace!' : 'ស្តង់ដារលក់ល្អប្រសើរ!';
     sub = isEn ? 'Consistent closing rhythm' : 'ល្បឿន និងស្ថិរភាពលក់រឹងមាំ';
     message = isEn
-      ? `Great job! ${totalBoxes} boxes today shows solid closing skill. Carry this momentum into tomorrow!`
+      ? `Great job! ${totalBoxes} ${enUnit(totalBoxes, 'box', 'boxes')} today shows solid closing skill. Carry this momentum into tomorrow!`
       : `ពិតជាធ្វើបានល្អណាស់! លទ្ធផល ${totalBoxes} ប្រអប់ថ្ងៃនេះបង្ហាញពីភាពប៉ិនប្រសប់ក្នុងការបិទការលក់។ បន្តទម្រង់លេងដ៏ល្អនេះទៅកាន់ថ្ងៃស្អែក!`;
     borderClass = 'border-emerald-500/35';
     bgClass = 'bg-gradient-to-br from-emerald-500/15 via-teal-500/10 to-black/60';
@@ -32462,12 +32563,12 @@ function renderDailyReportMoraleCard(totalBoxes) {
   } else if (buyOldB >= 3) {
     tipColor = 'text-teal-300';
     tipHtml = isEn
-      ? `🤝 Great customer care! Repeat customers ordered <strong>${buyOldB} boxes</strong> today.`
+      ? `🤝 Great customer care! Repeat customers ordered <strong>${buyOldB} ${enUnit(buyOldB, 'box', 'boxes')}</strong> today.`
       : `🤝 ពូកែថែទាំភ្ញៀវចាស់មែនទែន! ភ្ញៀវចាស់ទិញថែម <strong>${buyOldB} ប្រអប់</strong> ថ្ងៃនេះ។`;
   } else if (buyFollowB >= 3) {
     tipColor = 'text-sky-300';
     tipHtml = isEn
-      ? `🔄 Strong follow-up! Converted <strong>${buyFollowB} boxes</strong> from follow-ups.`
+      ? `🔄 Strong follow-up! Converted <strong>${buyFollowB} ${enUnit(buyFollowB, 'box', 'boxes')}</strong> from follow-ups.`
       : `🔄 ជំនាញ Follow-up ខ្លាំងណាស់! តាមដានភ្ញៀវរហូតទិញបាន <strong>${buyFollowB} ប្រអប់</strong>។`;
   }
 
@@ -32484,7 +32585,7 @@ function renderDailyReportMoraleCard(totalBoxes) {
             </div>
           </div>
           <span id="rep-morale-boxes" class="px-2 py-0.5 rounded-full bg-white/10 text-white font-mono font-bold text-[10px]">
-            ${totalBoxes} ${isEn ? 'Boxes' : 'ប្រអប់'}
+            ${totalBoxes} ${isEn ? enUnit(totalBoxes, 'Box', 'Boxes') : 'ប្រអប់'}
           </span>
         </div>
         <p id="rep-morale-msg" class="text-[11px] text-slate-200 leading-relaxed italic">
@@ -33225,6 +33326,8 @@ function getManagedMembersForCurrentUser() {
     });
     const leaderNames = myLeaders.map(l => l.km.trim());
     const memberNames = members.filter(m => {
+      const st = String((m && m.status) || '').trim();
+      if (st.includes('ប្ដូរក្រុម') || st.includes('ប្តូរក្រុម')) return false;
       const mLead = (m.leader || '').replace('លោក ', '').replace('អ្នកគ្រូ ', '').trim();
       return myLeaders.some(l => l.km.includes(mLead) || mLead.includes(l.km.replace('លោក ', '').replace('អ្នកគ្រូ ', '').trim()));
     }).map(m => m.km.trim());
@@ -33236,6 +33339,8 @@ function getManagedMembersForCurrentUser() {
   if (userRole.role === 'leader') {
     const ldrClean = (userRole.name || '').replace('លោក ', '').replace('អ្នកគ្រូ ', '').trim();
     const memberNames = members.filter(m => {
+      const st = String((m && m.status) || '').trim();
+      if (st.includes('ប្ដូរក្រុម') || st.includes('ប្តូរក្រុម')) return false;
       const mLead = (m.leader || '').replace('លោក ', '').replace('អ្នកគ្រូ ', '').trim();
       return mLead === ldrClean || (mLead && ldrClean.includes(mLead));
     }).map(m => m.km.trim());
@@ -33525,12 +33630,12 @@ function updatePagesReportViewInPlace() {
   const timeEl = document.getElementById('pages-rep-time-label');
   if (timeEl) timeEl.textContent = m.timeDisplayLabel;
   const countEl = document.getElementById('pages-rep-count-label');
-  if (countEl) countEl.textContent = `(${m.entries.length} ${m.isEn ? 'Reports' : 'របាយការណ៍'})`;
+  if (countEl) countEl.textContent = `(${m.entries.length} ${m.isEn ? enUnit(m.entries.length, 'Report', 'Reports') : 'របាយការណ៍'})`;
 
   const boxesEl = document.getElementById('pages-rep-macro-boxes');
   if (boxesEl) {
     boxesEl.className = `px-2.5 py-1 rounded-xl font-mono font-black text-sm sm:text-base ${m.macroBoxBadgeClass}`;
-    boxesEl.textContent = `${m.totalBoxes} ${m.isEn ? 'Boxes' : 'ប្រអប់'} 🏆`;
+    boxesEl.textContent = `${m.totalBoxes} ${m.isEn ? enUnit(m.totalBoxes, 'Box', 'Boxes') : 'ប្រអប់'} 🏆`;
   }
   const chatEl = document.getElementById('pages-rep-macro-chat');
   if (chatEl) {
@@ -33542,7 +33647,7 @@ function updatePagesReportViewInPlace() {
     `;
   }
   const callsEl = document.getElementById('pages-rep-macro-calls');
-  if (callsEl) callsEl.textContent = `${m.totalCalls} ${m.isEn ? 'Calls' : 'នាក់'}`;
+  if (callsEl) callsEl.textContent = `${m.totalCalls} ${m.isEn ? enUnit(m.totalCalls, 'Call', 'Calls') : 'នាក់'}`;
 
   const salesEl = document.getElementById('pages-rep-macro-sales');
   if (salesEl) {
@@ -33624,7 +33729,7 @@ function renderPagesReportViewContent() {
           <div class="flex items-center gap-1.5 text-slate-300 font-semibold theme-light-text">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="pages-rep-time-label" class="font-mono text-emerald-400 font-bold text-xs sm:text-sm theme-light-stepper-text">${timeDisplayLabel}</span>
-            <span id="pages-rep-count-label" class="text-[11px] text-slate-400 font-medium theme-light-text-sub">(${entries.length} ${isEn ? 'Reports' : 'របាយការណ៍'})</span>
+            <span id="pages-rep-count-label" class="text-[11px] text-slate-400 font-medium theme-light-text-sub">(${entries.length} ${isEn ? enUnit(entries.length, 'Report', 'Reports') : 'របាយការណ៍'})</span>
           </div>
 
           ${userRole.isExecutive && managedMembers.length > 1 ? `
@@ -33658,7 +33763,7 @@ function renderPagesReportViewContent() {
             <span>${isEn ? 'Total Boxes Sold' : 'សរុបលក់បានទាំងអស់'}</span>
           </span>
           <span id="pages-rep-macro-boxes" class="px-2.5 py-1 rounded-xl font-mono font-black text-sm sm:text-base ${macroBoxBadgeClass}">
-            ${totalBoxes} ${isEn ? 'Boxes' : 'ប្រអប់'} 🏆
+            ${totalBoxes} ${isEn ? enUnit(totalBoxes, 'Box', 'Boxes') : 'ប្រអប់'} 🏆
           </span>
         </div>
 
@@ -33674,7 +33779,7 @@ function renderPagesReportViewContent() {
           </div>
           <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
             <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ${isEn ? 'Calls' : 'ខល'}៖</span>
-            <span id="pages-rep-macro-calls" class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${totalCalls} ${isEn ? 'Calls' : 'នាក់'}</span>
+            <span id="pages-rep-macro-calls" class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${totalCalls} ${isEn ? enUnit(totalCalls, 'Call', 'Calls') : 'នាក់'}</span>
           </div>
         </div>
 
@@ -33813,7 +33918,7 @@ function renderPagesReportDetailSection(entries = []) {
                   </span>
                 </div>
                 <span class="px-2.5 py-1 rounded-xl font-mono font-bold text-xs shrink-0 ${boxBadgeClass}">
-                  ${g.boxes} ${isEn ? 'Boxes' : 'ប្រអប់'} 🏆
+                  ${g.boxes} ${isEn ? enUnit(g.boxes, 'Box', 'Boxes') : 'ប្រអប់'} 🏆
                 </span>
               </div>
 
@@ -33829,7 +33934,7 @@ function renderPagesReportDetailSection(entries = []) {
                 </div>
                 <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
                   <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ${isEn ? 'Calls' : 'ខល'}៖</span>
-                  <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} ${isEn ? 'Calls' : 'នាក់'}</span>
+                  <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} ${isEn ? enUnit(g.calls, 'Call', 'Calls') : 'នាក់'}</span>
                 </div>
               </div>
 
@@ -33897,7 +34002,7 @@ function renderPagesReportDetailSection(entries = []) {
                 </span>
               </div>
               <span class="px-2.5 py-1 rounded-xl font-mono font-bold text-xs shrink-0 ${boxBadgeClass}">
-                ${g.boxes} ${isEn ? 'Boxes' : 'ប្រអប់'} 🏆
+                ${g.boxes} ${isEn ? enUnit(g.boxes, 'Box', 'Boxes') : 'ប្រអប់'} 🏆
               </span>
             </div>
 
@@ -33913,7 +34018,7 @@ function renderPagesReportDetailSection(entries = []) {
               </div>
               <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
                 <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ${isEn ? 'Calls' : 'ខល'}៖</span>
-                <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} ${isEn ? 'Calls' : 'នាក់'}</span>
+                <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${g.calls} ${isEn ? enUnit(g.calls, 'Call', 'Calls') : 'នាក់'}</span>
               </div>
             </div>
 
@@ -33969,7 +34074,7 @@ function renderSingleCompactPageReportCard(e) {
 
         <div class="text-right shrink-0">
           <span class="px-2.5 py-1 rounded-xl font-mono text-xs font-bold ${boxBadgeStyle}">
-            ${boxes} ${isEn ? 'Boxes' : 'ប្រអប់'} 🏆
+            ${boxes} ${isEn ? enUnit(boxes, 'Box', 'Boxes') : 'ប្រអប់'} 🏆
           </span>
         </div>
       </div>
@@ -33987,7 +34092,7 @@ function renderSingleCompactPageReportCard(e) {
         </div>
         <div class="px-2 py-1.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-1 min-w-0">
           <span class="text-slate-300 font-medium theme-light-text-sub whitespace-nowrap shrink-0">📞 ${isEn ? 'Calls' : 'ខល'}៖</span>
-          <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${e.callDirect || 0} ${isEn ? 'Calls' : 'នាក់'}</span>
+          <span class="font-mono font-bold text-white theme-light-text whitespace-nowrap shrink-0">${e.callDirect || 0} ${isEn ? enUnit(e.callDirect || 0, 'Call', 'Calls') : 'នាក់'}</span>
         </div>
       </div>
 
@@ -36032,7 +36137,7 @@ function openNewOrderModal(mode = 'dock') {
 
   if (currentOrderEntryMode === 'telegram') {
     cleanupAssistantOrders();
-    if (modalTitle) modalTitle.textContent = isKm ? 'កត់ត្រាពី Telegram' : 'Record from Telegram';
+    if (modalTitle) modalTitle.textContent = isKm ? 'កត់ត្រាពី Telegram' : 'Telegram Order';
     
     // Check saved state in sessionStorage
     try {
@@ -37358,7 +37463,7 @@ function updateProductQtyDisplay() {
                 (currentOrderProducts.emmi || 0) + (currentOrderProducts.sgp || 0);
 
   const badge = document.getElementById('order-total-boxes-badge');
-  if (badge) badge.innerText = appState.language === 'en' ? `Total: ${total} boxes` : `សរុប: ${total} ប្រអប់`;
+  if (badge) badge.innerText = appState.language === 'en' ? `Total: ${total} ${enUnit(total, 'box', 'boxes')}` : `សរុប: ${total} ប្រអប់`;
 
   updateBonusCardState();
   syncTeamFieldForEmmi();
@@ -39613,7 +39718,7 @@ function updateModalLanguage() {
 
   if (orderTitle) {
     orderTitle.textContent = currentOrderEntryMode === 'telegram'
-      ? (isKm ? 'កត់ត្រាពី Telegram' : 'Record from Telegram')
+      ? (isKm ? 'កត់ត្រាពី Telegram' : 'Telegram Order')
       : (isKm ? 'បញ្ចូលការកុម្ម៉ង់ថ្មី' : 'New Order Entry');
   }
   if (orderSubtitle) {
@@ -39624,10 +39729,10 @@ function updateModalLanguage() {
   if (orderBtnClear) orderBtnClear.textContent = isKm ? 'សម្អាត' : 'Clear';
   if (orderPastePrompt) orderPastePrompt.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i><span>${isKm ? 'សារពី Telegram:' : 'Telegram Message:'}</span>`;
   if (orderLabelType) orderLabelType.textContent = isKm ? 'ប្រភេទការលក់:' : 'Order Type:';
-  if (btnTypeStdText) btnTypeStdText.textContent = isKm ? 'ស្តុកក្រុមហ៊ុន' : 'Company Stock';
+  if (btnTypeStdText) btnTypeStdText.textContent = isKm ? 'ស្តុកក្រុមហ៊ុន' : 'Standard';
   if (btnTypeRwdText) btnTypeRwdText.textContent = isKm ? 'លក់រង្វាន់' : 'Reward Sale';
   const btnTypeRetText = document.getElementById('btn-type-return-text');
-  if (btnTypeRetText) btnTypeRetText.textContent = isKm ? 'លក់អីវ៉ាន់ត្រឡប់' : 'Returned Resale';
+  if (btnTypeRetText) btnTypeRetText.textContent = isKm ? 'លក់អីវ៉ាន់ត្រឡប់' : 'Return';
   if (orderTypeDesc) {
     if (currentOrderType === 'reward') {
       orderTypeDesc.textContent = isKm ? 'ថ្លៃដើមផលិតផលរង្វាន់៖ $5/ប្រអប់' : 'Reward product cost: $5/box';
@@ -39695,7 +39800,7 @@ function updateModalLanguage() {
   if (typeof syncOrderCodStatusUI === 'function') syncOrderCodStatusUI();
   const totalBoxesOrder = (currentOrderProducts.yl || 0) + (currentOrderProducts.ylp || 0) + (currentOrderProducts.kn || 0) + (currentOrderProducts.pdo || 0) + (currentOrderProducts.emmi || 0) + (currentOrderProducts.sgp || 0);
   const ordBoxBadge = document.getElementById('order-total-boxes-badge');
-  if (ordBoxBadge) ordBoxBadge.innerText = isKm ? `សរុប: ${totalBoxesOrder} ប្រអប់` : `Total: ${totalBoxesOrder} boxes`;
+  if (ordBoxBadge) ordBoxBadge.innerText = isKm ? `សរុប: ${totalBoxesOrder} ប្រអប់` : `Total: ${totalBoxesOrder} ${enUnit(totalBoxesOrder, 'box', 'boxes')}`;
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -39818,7 +39923,13 @@ function getTeamHierarchyRefForMonth(year, monthNum) {
     }).map(l => String(l.km || '').replace(/^(លោកគ្រូ|អ្នកគ្រូ|លោក|កញ្ញា)\s+/g, '').trim().toLowerCase());
     if (!myLeaders.includes(myNorm)) myLeaders.push(myNorm);
 
+    const refIso = `${ym}-01`;
     const memberNames = (d.teamHierarchy.members || []).filter(mem => {
+      const st = String((mem && mem.status) || '').trim();
+      const isTr = st.includes('ប្ដូរក្រុម') || st.includes('ប្តូរក្រុម');
+      const td = String((mem && mem.transferDate) || '').trim();
+      if (isTr && !(td && refIso < td)) return false;
+      if (!isTr && td && refIso < td) return false;
       const lNorm = String(mem.leader || '').replace(/^(លោកគ្រូ|អ្នកគ្រូ|លោក|កញ្ញា)\s+/g, '').trim().toLowerCase();
       return lNorm && myLeaders.some(ln => lNorm.includes(ln) || ln.includes(lNorm));
     }).map(mem => String(mem.km || '').replace(/^(លោកគ្រូ|អ្នកគ្រូ|លោក|កញ្ញា)\s+/g, '').trim().toLowerCase());
@@ -40102,7 +40213,7 @@ function renderManagerLedgerModal() {
               ${ref.boxes > 0 ? `
                 <div class="px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
                   <span class="text-slate-400">${isEn ? 'Team Boxes (BostarTrack)' : 'យោងប្រអប់ក្រុម (BostarTrack)'}</span>
-                  <span class="font-mono text-sky-400 font-semibold">${ref.boxes} ${isEn ? 'boxes' : 'ប្រអប់'}</span>
+                  <span class="font-mono text-sky-400 font-semibold">${ref.boxes} ${isEn ? enUnit(ref.boxes, 'box', 'boxes') : 'ប្រអប់'}</span>
                 </div>
               ` : ''}
               ${row.note ? `
@@ -41579,7 +41690,7 @@ function renderBostarGiftLeaderboard() {
     isMe: (normCurrentSeller && normCurrentSeller !== 'សមាជិក' && (k === normCurrentSeller || k.includes(normCurrentSeller) || normCurrentSeller.includes(k)))
   })).sort((a, b) => b.count - a.count);
 
-  if (totalOrdersEl) totalOrdersEl.textContent = `${campaignOrders.length} Orders`;
+  if (totalOrdersEl) totalOrdersEl.textContent = `${campaignOrders.length} ${enUnit(campaignOrders.length, 'Order', 'Orders')}`;
   if (totalMembersEl) totalMembersEl.textContent = `${ranking.length} នាក់`;
 
   if (ranking.length === 0) {
@@ -42723,12 +42834,23 @@ function getStock2027LeaderOptions() {
   return role.name ? [role.name] : [];
 }
 
-function getStock2027ScopedMembers(selectedLeaderName, scopeMode) {
+function isHierarchyMemberActiveForDate(m, refDateIso) {
+  const st = String((m && m.status) || '').trim();
+  const isTransferred = st.includes('ប្ដូរក្រុម') || st.includes('ប្តូរក្រុម');
+  const td = String((m && m.transferDate) || '').trim();
+  if (!refDateIso) return !isTransferred;
+  if (isTransferred) return Boolean(td && refDateIso < td);
+  if (td) return refDateIso >= td;
+  return true;
+}
+
+function getStock2027ScopedMembers(selectedLeaderName, scopeMode, refDateIso) {
   const d = (window.DataService && window.DataService.data) ? window.DataService.data : {};
   const hierarchy = d.teamHierarchy || {};
   const members = Array.isArray(hierarchy.members) ? hierarchy.members : [];
   const leaders = Array.isArray(hierarchy.leaders) ? hierarchy.leaders : [];
   const targetClean = cleanKhmerTitlePrefix(selectedLeaderName);
+  const refIso = refDateIso || (typeof getLocalIsoDate === 'function' ? getLocalIsoDate(new Date()) : new Date().toISOString().slice(0, 10));
   const set = new Set();
 
   if (scopeMode === 'manager') {
@@ -42739,6 +42861,7 @@ function getStock2027ScopedMembers(selectedLeaderName, scopeMode) {
     const leaderCleans = myLeaders.map(l => cleanKhmerTitlePrefix(l.km));
     leaderCleans.forEach(lc => { if (lc) set.add(lc); });
     members.forEach(m => {
+      if (!isHierarchyMemberActiveForDate(m, refIso)) return;
       const mLead = cleanKhmerTitlePrefix(m.leader);
       if (mLead === targetClean || leaderCleans.includes(mLead)) {
         if (m.km) set.add(String(m.km).trim());
@@ -42748,6 +42871,7 @@ function getStock2027ScopedMembers(selectedLeaderName, scopeMode) {
     // Direct members of the selected Leader only
     if (targetClean) set.add(targetClean);
     members.forEach(m => {
+      if (!isHierarchyMemberActiveForDate(m, refIso)) return;
       if (cleanKhmerTitlePrefix(m.leader) === targetClean && m.km) {
         set.add(String(m.km).trim());
       }
@@ -43066,22 +43190,26 @@ function renderStock2027Dashboard() {
 
   const selectedLeader = stock2027State.selectedLeader || document.getElementById('stock-2027-leader-select')?.value || '';
   const ownCtx = getStock2027OwnTeamContext();
-  const scopedMembers = getStock2027ScopedMembers(selectedLeader, stock2027State.scope);
   const sales = (window.DataService && Array.isArray(window.DataService.masterDataSalesCache))
     ? window.DataService.masterDataSalesCache
     : [];
 
   let periodLabel = '';
   let cycleBounds = null;
+  let periodRefIso = '';
   if (stock2027State.mode === 'daily') {
     const parts = dateIso.split('-');
     periodLabel = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateIso;
+    periodRefIso = dateIso;
   } else if (stock2027State.mode === 'cycle') {
     cycleBounds = get4DayCycleBoundsMethod1(year, month, cycleIdx);
     periodLabel = cycleBounds.label;
+    periodRefIso = `${year}-${String(month).padStart(2, '0')}-${String(cycleBounds.startDay).padStart(2, '0')}`;
   } else {
     periodLabel = `ខែ ${String(month).padStart(2, '0')}/${year}`;
+    periodRefIso = `${year}-${String(month).padStart(2, '0')}-01`;
   }
+  const scopedMembers = getStock2027ScopedMembers(selectedLeader, stock2027State.scope, periodRefIso);
 
   const memberMap = {};
   sales.forEach(order => {
@@ -43337,7 +43465,7 @@ function renderStock2027Dashboard() {
 
     const maskMoney = Boolean(ownCtx.isMemberOnly && !r.isSelf);
     return `
-      <div class="stock-2027-card ios-glass-card rounded-2xl p-3.5 border border-white/10 space-y-2.5">
+      <div data-s27-member="${encodeURIComponent(r.member)}" class="stock-2027-card ios-glass-card rounded-2xl p-3.5 border transition-all duration-200 space-y-2.5 ${isExpanded ? 'is-expanded border-orange-500/45 shadow-lg' : 'border-white/10'}">
         <div class="flex items-center justify-between gap-2">
           <button type="button" onclick="toggleStock2027MemberDaily('${safeMember}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left active:opacity-75 transition">
             <span class="w-6 h-6 rounded-lg bg-white/10 text-[11px] font-mono font-bold text-slate-300 flex items-center justify-center shrink-0">${idx + 1}</span>
@@ -43379,13 +43507,18 @@ function renderStock2027Dashboard() {
 }
 
 function toggleStock2027MemberDaily(memberName) {
-  if (stock2027State.expandedMembers.has(memberName)) {
-    stock2027State.expandedMembers.delete(memberName);
-  } else {
+  const expanding = !stock2027State.expandedMembers.has(memberName);
+  if (expanding) {
     stock2027State.expandedMembers.add(memberName);
+  } else {
+    stock2027State.expandedMembers.delete(memberName);
   }
   if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {}
   renderStock2027Dashboard();
+  if (expanding && typeof scrollExpandedCardIntoFullView === 'function') {
+    const cardEl = document.querySelector(`#stock-2027-body [data-s27-member="${encodeURIComponent(memberName)}"]`);
+    if (cardEl) scrollExpandedCardIntoFullView('stock-2027-body', cardEl);
+  }
 }
 
 function formatStock2027CaptionPeriod(periodLabel) {
@@ -43638,14 +43771,6 @@ function renderStock2027VerifyList() {
   const selectedLeader = stock2027State.selectedLeader || document.getElementById('stock-2027-leader-select')?.value || '';
   const leaderDisplay = selectedLeader ? `ក្រុម ${cleanKhmerTitlePrefix(selectedLeader)}` : ((stock2027State.currentSummary && stock2027State.currentSummary.leaderLabel) || 'ក្រុម');
 
-  // Strict Manager-group scoping across ALL buttons/modes (never show members outside Manager's group)
-  const rawScoped = getStock2027ScopedMembers(selectedLeader, 'manager');
-  const scopedCleanSet = new Set();
-  rawScoped.forEach(nm => {
-    const c = cleanKhmerTitlePrefix(nm).toLowerCase();
-    if (c) scopedCleanSet.add(c);
-  });
-
   // Compute active period bounds & label
   let startIso = '', endIso = '', periodDesc = '';
   const mode = stock2027VerifyState.mode || 'cycle';
@@ -43670,6 +43795,14 @@ function renderStock2027VerifyList() {
     endIso = `${y}-${String(m).padStart(2, '0')}-${String(b.endDay).padStart(2, '0')}`;
     periodDesc = formatStock2027CaptionPeriod(b.label);
   }
+
+  // Strict Manager-group scoping across ALL buttons/modes (never show members outside Manager's group)
+  const rawScoped = getStock2027ScopedMembers(selectedLeader, 'manager', startIso);
+  const scopedCleanSet = new Set();
+  rawScoped.forEach(nm => {
+    const c = cleanKhmerTitlePrefix(nm).toLowerCase();
+    if (c) scopedCleanSet.add(c);
+  });
 
   if (subEl) {
     subEl.textContent = `${leaderDisplay} · ${periodDesc}`;
