@@ -1,5 +1,5 @@
 {
-  "version": "67.87",
-  "released": "2026-12-25",
-  "notes": "v67.87: Sync Nova v70.19-v70.23 (ប្រភេទចំណាយ ២ ភាសា & Donut English UI, Telegram Order English, ឯកតា enUnit, Smart Auto-Scroll + ស៊ុមពណ៌ទឹកក្រូច is-expanded ទូទាំងកម្មវិធី, និងលក្ខខណ្ឌ ថ្ងៃប្ដូរក្រុម transferDate លើ គ្រប់គ្រងស្តុក & ទូទាត់ Mobile/Desktop, ពិនិត្យកុម្ម៉ង់, Manager Ledger & Pages Report — រក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ, Top Blur ដើម & Password /desktop ១០០%)។"
+  "version": "67.88",
+  "released": "2026-12-26",
+  "notes": "v67.88: Sync Nova v70.24-v70.31 (របារច្រោះឯកភាព ថ្ងៃ|ខែ|ឆ្នាំ|ជ្រើសរើស ⌄ មាន [ចាប់ពី]→[ដល់ថ្ងៃ][ទាំងអស់] លើ ទំព័រដើម, ចំណាយផ្ទាល់ខ្លួន & រចនាសម្ព័ន្ធក្រុម + All-Time Boost, Profile Drawer Grid ២×២ 🚩 របាយការណ៍ Pages & 🧾 ចំណាយផ្ទាល់ខ្លួន, ប៊ូតុងច្រោះ ១ ចុច បានដាក់ការកុម្ម៉ង់ លើ អតិថិជន & បញ្ជីការលក់លម្អិត និងចុចចម្លងឈ្មោះ/លេខទូរសព្ទដោយសម្ងាត់ — រក្សាវគ្គ ៥ ថ្ងៃ / ៦ វគ្គ, Top Blur ដើម & Password /desktop ១០០%)។"
 }

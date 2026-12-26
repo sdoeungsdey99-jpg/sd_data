@@ -4298,24 +4298,46 @@ function selectCustomRangeDay(isoDate, event) {
 }
 window.selectCustomRangeDay = selectCustomRangeDay;
 
-function renderCustomRangeCalendar() {
-  const menu = document.getElementById('custom-dropdown-menu');
-  if (!menu) return;
+function formatCompactDDMMYY(iso) {
+  if (!iso || typeof iso !== 'string') return '';
+  const p = iso.split('-');
+  if (p.length !== 3) return iso;
+  return `${p[2]}/${p[1]}/${p[0].slice(-2)}`;
+}
 
+function formatCompactRangePillLabel(startIso, endIso) {
+  if (!startIso) return '';
+  const s = startIso.split('-');
+  const e = (endIso || startIso).split('-');
+  if (startIso === (endIso || startIso)) return `${s[2]}/${s[1]}`;
+  if (s[0] === e[0] && s[1] === e[1]) return `${s[2]}–${e[2]}/${s[1]}`;
+  return `${s[2]}/${s[1]}–${e[2]}/${e[1]}`;
+}
+
+function buildCustomRangeCalendarPopoverHTML({
+  calYear,
+  calMonth,
+  draftStart,
+  draftEnd,
+  step,
+  isCustomActive,
+  isAllActive,
+  onStepStart,
+  onStepEnd,
+  onSelectAll,
+  onPrevMonth,
+  onNextMonth,
+  onSelectDay,
+  onCancel,
+  onApply
+}) {
   const isEn = appState.language === 'en';
-  const isCustomActive = appState.periodFilter === 'custom';
   const calMonths = getCalMonthNames();
-  const y = customRangeCalState.calYear;
-  const m = customRangeCalState.calMonth;
-  const monthTitle = `${calMonths[m - 1]} ${y}`;
-
+  const monthTitle = `${calMonths[calMonth - 1]} ${calYear}`;
   const realTodayIso = getLocalIsoDate(new Date());
-  const sIso = customRangeCalState.draftStart;
-  const eIso = customRangeCalState.draftEnd;
-  const step = customRangeCalState.step;
 
-  const firstDayOfWeek = new Date(y, m - 1, 1).getDay();
-  const daysInMonth = new Date(y, m, 0).getDate();
+  const firstDayOfWeek = new Date(calYear, calMonth - 1, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth, 0).getDate();
 
   let daysGridHtml = '';
   for (let i = 0; i < firstDayOfWeek; i++) {
@@ -4324,12 +4346,12 @@ function renderCustomRangeCalendar() {
 
   for (let day = 1; day <= daysInMonth; day++) {
     const dayStr = String(day).padStart(2, '0');
-    const monthStr = String(m).padStart(2, '0');
-    const thisIso = `${y}-${monthStr}-${dayStr}`;
+    const monthStr = String(calMonth).padStart(2, '0');
+    const thisIso = `${calYear}-${monthStr}-${dayStr}`;
 
-    const isStart = sIso && thisIso === sIso;
-    const isEnd = eIso && thisIso === eIso;
-    const isInRange = sIso && eIso && thisIso > sIso && thisIso < eIso;
+    const isStart = draftStart && thisIso === draftStart;
+    const isEnd = draftEnd && thisIso === draftEnd;
+    const isInRange = draftStart && draftEnd && thisIso > draftStart && thisIso < draftEnd;
     const isToday = thisIso === realTodayIso;
 
     let cellClasses = 'h-8 flex items-center justify-center text-xs font-semibold cursor-pointer active:scale-95 transition ';
@@ -4344,40 +4366,46 @@ function renderCustomRangeCalendar() {
     }
 
     daysGridHtml += `
-      <button type="button" onclick="selectCustomRangeDay('${thisIso}', event)"
+      <button type="button" onclick="${onSelectDay}('${thisIso}', event)"
               class="${cellClasses}" ${(isStart || isEnd) ? 'style="color: #FFFFFF !important;"' : ''}>
         ${day}
       </button>
     `;
   }
 
-  const startDisp = sIso ? formatShortDDMMYYYY(sIso) : (isEn ? 'Select...' : 'រើសថ្ងៃ...');
-  const endDisp = eIso ? formatShortDDMMYYYY(eIso) : (isEn ? 'Pick end...' : 'រើសថ្ងៃបញ្ចប់...');
+  const startDisp = draftStart ? formatCompactDDMMYY(draftStart) : (isEn ? 'Pick...' : 'រើសថ្ងៃ...');
+  const endDisp = draftEnd ? formatCompactDDMMYY(draftEnd) : (isEn ? 'End...' : 'ថ្ងៃបញ្ចប់...');
 
-  menu.innerHTML = `
-    <!-- Range Endpoint Chips (Tap either box to adjust Start or End) -->
-    <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 pb-2 border-b border-white/10">
-      <button type="button" onclick="setCustomRangeStep('start', event)"
-              class="custom-range-chip px-2 py-1.5 rounded-xl text-left transition border ${step === 'start' ? 'custom-range-chip-active bg-orange-500/15 border-orange-500/60' : 'bg-white/5 border-white/10'}">
-        <span class="block text-[9.5px] font-semibold leading-tight ${step === 'start' ? 'text-orange-400' : 'text-slate-400'}">${isEn ? 'From' : 'ចាប់ពីថ្ងៃទី'}</span>
-        <span class="block text-[11px] font-bold font-mono text-white leading-tight mt-0.5 truncate">${startDisp}</span>
+  return `
+    <!-- Single Compact Top Row: [From] -> [To] [All] (0px extra height) -->
+    <div class="grid grid-cols-[1fr_auto_1fr_auto] items-stretch gap-1 pb-2 border-b border-white/10">
+      <button type="button" onclick="${onStepStart}"
+              class="custom-range-chip px-1.5 py-1.5 rounded-xl text-left transition border min-w-0 ${!isAllActive && step === 'start' ? 'custom-range-chip-active bg-orange-500/15 border-orange-500/60' : 'bg-white/5 border-white/10'}">
+        <span class="block text-[9px] font-semibold leading-tight truncate ${!isAllActive && step === 'start' ? 'text-orange-400' : 'text-slate-400'}">${isEn ? 'From' : 'ចាប់ពី'}</span>
+        <span class="block text-[10.5px] font-bold font-mono text-white leading-tight mt-0.5 truncate">${startDisp}</span>
       </button>
-      <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
-      <button type="button" onclick="setCustomRangeStep('end', event)"
-              class="custom-range-chip px-2 py-1.5 rounded-xl text-left transition border ${step === 'end' ? 'custom-range-chip-active bg-orange-500/15 border-orange-500/60' : 'bg-white/5 border-white/10'}">
-        <span class="block text-[9.5px] font-semibold leading-tight ${step === 'end' ? 'text-orange-400' : 'text-slate-400'}">${isEn ? 'To' : 'ដល់ថ្ងៃទី'}</span>
-        <span class="block text-[11px] font-bold font-mono ${eIso ? 'text-white' : 'text-orange-300'} leading-tight mt-0.5 truncate">${endDisp}</span>
+      <div class="flex items-center justify-center shrink-0">
+        <i data-lucide="arrow-right" class="w-3 h-3 text-orange-400"></i>
+      </div>
+      <button type="button" onclick="${onStepEnd}"
+              class="custom-range-chip px-1.5 py-1.5 rounded-xl text-left transition border min-w-0 ${!isAllActive && step === 'end' ? 'custom-range-chip-active bg-orange-500/15 border-orange-500/60' : 'bg-white/5 border-white/10'}">
+        <span class="block text-[9px] font-semibold leading-tight truncate ${!isAllActive && step === 'end' ? 'text-orange-400' : 'text-slate-400'}">${isEn ? 'To' : 'ដល់ថ្ងៃ'}</span>
+        <span class="block text-[10.5px] font-bold font-mono ${draftEnd ? 'text-white' : 'text-orange-300'} leading-tight mt-0.5 truncate">${endDisp}</span>
+      </button>
+      <button type="button" onclick="${onSelectAll}"
+              class="custom-range-all-btn px-2 py-1.5 rounded-xl text-[10.5px] font-bold whitespace-nowrap transition active:scale-95 flex items-center justify-center shrink-0 border ${isAllActive ? 'accent-solid-btn border-transparent text-white shadow-sm' : 'custom-range-chip bg-white/5 border-white/10 text-slate-200 hover:border-orange-500/40'}">
+        ${isEn ? 'All' : 'ទាំងអស់'}
       </button>
     </div>
 
-    <!-- Month Navigation Header (Matches Day Calendar 100%) -->
+    <!-- Month Navigation Header -->
     <div class="flex items-center justify-between pb-2 border-b border-white/10">
-      <button type="button" onclick="navigateCustomCalendarMonth(-1, event)"
+      <button type="button" onclick="${onPrevMonth}"
               class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition active:scale-90">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>
       </button>
       <span class="text-xs font-bold text-white tracking-wide font-sans">${monthTitle}</span>
-      <button type="button" onclick="navigateCustomCalendarMonth(1, event)"
+      <button type="button" onclick="${onNextMonth}"
               class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition active:scale-90">
         <i data-lucide="chevron-right" class="w-4 h-4"></i>
       </button>
@@ -4395,16 +4423,48 @@ function renderCustomRangeCalendar() {
 
     <!-- Bottom Action Buttons -->
     <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
-      <button id="custom-date-cancel-btn" type="button" onclick="cancelCustomDateFilter(event)"
+      <button type="button" onclick="${onCancel}"
               class="h-8 rounded-xl bg-white/5 hover:bg-white/15 active:scale-95 text-slate-300 hover:text-white text-xs font-bold transition">
-        ${isCustomActive ? (isEn ? 'Reset' : 'កំណត់ដើម') : (isEn ? 'Cancel' : 'បោះបង់')}
+        ${(isCustomActive || isAllActive) ? (isEn ? 'Reset' : 'កំណត់ដើម') : (isEn ? 'Cancel' : 'បោះបង់')}
       </button>
-      <button id="custom-date-submit-btn" type="button" onclick="applyCustomRangeFilter(event)"
+      <button type="button" onclick="${onApply}"
               class="h-8 rounded-xl accent-solid-btn text-white font-bold text-xs transition active:scale-95 shadow-md">
         ${isEn ? 'Apply' : 'យល់ព្រម'}
       </button>
     </div>
   `;
+}
+
+function selectHomeAllPeriod(event) {
+  if (event) event.stopPropagation();
+  appState.periodFilter = 'all';
+  closeAllFilterDropdowns();
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  renderCurrentView();
+}
+window.selectHomeAllPeriod = selectHomeAllPeriod;
+
+function renderCustomRangeCalendar() {
+  const menu = document.getElementById('custom-dropdown-menu');
+  if (!menu) return;
+
+  menu.innerHTML = buildCustomRangeCalendarPopoverHTML({
+    calYear: customRangeCalState.calYear,
+    calMonth: customRangeCalState.calMonth,
+    draftStart: customRangeCalState.draftStart,
+    draftEnd: customRangeCalState.draftEnd,
+    step: customRangeCalState.step,
+    isCustomActive: appState.periodFilter === 'custom',
+    isAllActive: appState.periodFilter === 'all',
+    onStepStart: "setCustomRangeStep('start', event)",
+    onStepEnd: "setCustomRangeStep('end', event)",
+    onSelectAll: "selectHomeAllPeriod(event)",
+    onPrevMonth: "navigateCustomCalendarMonth(-1, event)",
+    onNextMonth: "navigateCustomCalendarMonth(1, event)",
+    onSelectDay: "selectCustomRangeDay",
+    onCancel: "cancelCustomDateFilter(event)",
+    onApply: "applyCustomRangeFilter(event)"
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -4503,7 +4563,7 @@ window.handleCustomDateInputChange = handleCustomDateInputChange;
 function cancelCustomDateFilter(event) {
   if (event) event.stopPropagation();
   closeAllFilterDropdowns();
-  if (appState.periodFilter !== 'custom') return;
+  if (appState.periodFilter !== 'custom' && appState.periodFilter !== 'all') return;
   customRangeCalState.draftStart = '';
   customRangeCalState.draftEnd = '';
   appState.customStartDate = null;
@@ -5842,9 +5902,12 @@ function syncExecHierarchyWithHomeFilter(force = false) {
     const targetYear = appState.selectedYear ? String(appState.selectedYear) : currentIsoYear;
     execHierarchyFilterState.selectedYear = targetYear;
     execHierarchyFilterState.calYear = parseInt(targetYear, 10);
+  } else if (appState.periodFilter === 'all') {
+    execHierarchyFilterState.mode = 'all';
   } else if (appState.periodFilter === 'custom' && appState.customStartDate) {
-    execHierarchyFilterState.mode = 'day';
-    execHierarchyFilterState.selectedDate = appState.customStartDate;
+    execHierarchyFilterState.mode = 'custom';
+    execHierarchyFilterState.customStartDate = appState.customStartDate;
+    execHierarchyFilterState.customEndDate = appState.customEndDate || appState.customStartDate;
     const parts = appState.customStartDate.split('-');
     execHierarchyFilterState.calYear = parseInt(parts[0], 10);
     execHierarchyFilterState.calMonth = parseInt(parts[1], 10);
@@ -5866,6 +5929,10 @@ function closeAllExecDropdowns(except = null) {
   if (except !== 'year') {
     const y = document.getElementById('exec-year-dropdown-menu');
     if (y) y.classList.add('hidden');
+  }
+  if (except !== 'custom') {
+    const c = document.getElementById('exec-custom-dropdown-menu');
+    if (c) c.classList.add('hidden');
   }
   if (!except && backdrop) {
     backdrop.classList.add('hidden');
@@ -6131,6 +6198,135 @@ function selectExecYear(y, event) {
   renderExecutiveHierarchyModalContent();
   if (window.lucide) window.lucide.createIcons();
 }
+
+const execCustomRangeState = {
+  calYear: (new Date()).getFullYear(),
+  calMonth: (new Date()).getMonth() + 1,
+  draftStart: '',
+  draftEnd: '',
+  step: 'start'
+};
+
+function toggleExecCustomDropdown(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('exec-custom-dropdown-menu');
+  const backdrop = document.getElementById('exec-dropdown-backdrop');
+  if (!menu) return;
+  const isHidden = menu.classList.contains('hidden');
+  closeAllExecDropdowns('custom');
+  if (isHidden) {
+    const todayIso = getLocalIsoDate(new Date());
+    const initStart = execHierarchyFilterState.customStartDate || todayIso;
+    const initEnd = execHierarchyFilterState.customEndDate || initStart;
+    execCustomRangeState.draftStart = initStart;
+    execCustomRangeState.draftEnd = initEnd;
+    execCustomRangeState.step = 'start';
+    const p = initStart.split('-');
+    execCustomRangeState.calYear = parseInt(p[0], 10) || (new Date()).getFullYear();
+    execCustomRangeState.calMonth = parseInt(p[1], 10) || ((new Date()).getMonth() + 1);
+    renderExecCustomCalendar();
+    menu.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
+  } else {
+    menu.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+}
+window.toggleExecCustomDropdown = toggleExecCustomDropdown;
+
+function renderExecCustomCalendar() {
+  const menu = document.getElementById('exec-custom-dropdown-menu');
+  if (!menu) return;
+  menu.innerHTML = buildCustomRangeCalendarPopoverHTML({
+    calYear: execCustomRangeState.calYear,
+    calMonth: execCustomRangeState.calMonth,
+    draftStart: execCustomRangeState.draftStart,
+    draftEnd: execCustomRangeState.draftEnd,
+    step: execCustomRangeState.step,
+    isCustomActive: execHierarchyFilterState.mode === 'custom',
+    isAllActive: execHierarchyFilterState.mode === 'all',
+    onStepStart: "setExecCustomStep('start', event)",
+    onStepEnd: "setExecCustomStep('end', event)",
+    onSelectAll: "setExecPeriodFilter('all', null, event)",
+    onPrevMonth: "navigateExecCustomMonth(-1, event)",
+    onNextMonth: "navigateExecCustomMonth(1, event)",
+    onSelectDay: "selectExecCustomDay",
+    onCancel: "cancelExecCustomFilter(event)",
+    onApply: "applyExecCustomFilter(event)"
+  });
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function setExecCustomStep(step, event) {
+  if (event) event.stopPropagation();
+  execCustomRangeState.step = step;
+  const target = step === 'end' ? execCustomRangeState.draftEnd : execCustomRangeState.draftStart;
+  if (target) {
+    const p = target.split('-');
+    execCustomRangeState.calYear = parseInt(p[0], 10);
+    execCustomRangeState.calMonth = parseInt(p[1], 10);
+  }
+  renderExecCustomCalendar();
+}
+window.setExecCustomStep = setExecCustomStep;
+
+function navigateExecCustomMonth(delta, event) {
+  if (event) event.stopPropagation();
+  execCustomRangeState.calMonth += delta;
+  if (execCustomRangeState.calMonth < 1) { execCustomRangeState.calMonth = 12; execCustomRangeState.calYear--; }
+  else if (execCustomRangeState.calMonth > 12) { execCustomRangeState.calMonth = 1; execCustomRangeState.calYear++; }
+  renderExecCustomCalendar();
+}
+window.navigateExecCustomMonth = navigateExecCustomMonth;
+
+function selectExecCustomDay(isoDate, event) {
+  if (event) event.stopPropagation();
+  if (execCustomRangeState.step === 'start' || !execCustomRangeState.draftStart) {
+    execCustomRangeState.draftStart = isoDate;
+    execCustomRangeState.draftEnd = '';
+    execCustomRangeState.step = 'end';
+  } else {
+    if (isoDate < execCustomRangeState.draftStart) {
+      execCustomRangeState.draftEnd = execCustomRangeState.draftStart;
+      execCustomRangeState.draftStart = isoDate;
+    } else {
+      execCustomRangeState.draftEnd = isoDate;
+    }
+    execCustomRangeState.step = 'start';
+  }
+  renderExecCustomCalendar();
+}
+window.selectExecCustomDay = selectExecCustomDay;
+
+function cancelExecCustomFilter(event) {
+  if (event) event.stopPropagation();
+  closeAllExecDropdowns();
+  if (execHierarchyFilterState.mode === 'custom' || execHierarchyFilterState.mode === 'all') {
+    execHierarchyFilterState.mode = 'month';
+    execHierarchyFilterState.selectedMonth = getLocalIsoDate(new Date()).slice(0, 7);
+    renderExecutiveHierarchyDateFilterBar();
+    renderExecutiveRoleSwitcherHtml('modal');
+    renderExecutiveHierarchyModalContent();
+    if (window.lucide) window.lucide.createIcons();
+  }
+}
+window.cancelExecCustomFilter = cancelExecCustomFilter;
+
+function applyExecCustomFilter(event) {
+  if (event) event.stopPropagation();
+  const s = execCustomRangeState.draftStart || getLocalIsoDate(new Date());
+  const e = execCustomRangeState.draftEnd || s;
+  execHierarchyFilterState.userInteracted = true;
+  execHierarchyFilterState.mode = 'custom';
+  execHierarchyFilterState.customStartDate = s <= e ? s : e;
+  execHierarchyFilterState.customEndDate = s <= e ? e : s;
+  closeAllExecDropdowns();
+  renderExecutiveHierarchyDateFilterBar();
+  renderExecutiveRoleSwitcherHtml('modal');
+  renderExecutiveHierarchyModalContent();
+  if (window.lucide) window.lucide.createIcons();
+}
+window.applyExecCustomFilter = applyExecCustomFilter;
 
 function setExecPeriodFilter(mode, val, event) {
   if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
@@ -6637,12 +6833,18 @@ function renderExecutiveHierarchyDateFilterBar() {
         </div>
       </div>
 
-      <!-- 4. All Period Pill -->
-      <button onclick="setExecPeriodFilter('all', null, event)" id="exec-filter-btn-all" 
-              class="flex-1 py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 whitespace-nowrap ${mode === 'all' ? activeBtnClasses : inactiveBtnClasses}">
-        <span class="truncate">${isEn ? 'All' : 'ទាំងអស់'}</span>
-        <i data-lucide="layers" class="w-3 h-3 opacity-80 shrink-0"></i>
-      </button>
+      <!-- 4. Custom & All Period Pill (ជ្រើសរើស ⌄) -->
+      <div class="relative ${mode === 'custom' ? 'flex-[1.2]' : 'flex-1'} min-w-0">
+        <button onclick="toggleExecCustomDropdown(event)" id="exec-filter-btn-all" 
+                class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn flex items-center justify-center gap-1 whitespace-nowrap ${(mode === 'all' || mode === 'custom') ? activeBtnClasses : inactiveBtnClasses}">
+          <span class="truncate ${mode === 'custom' ? 'font-mono text-[11px] tracking-tight' : ''}">${mode === 'all' ? (isEn ? 'All' : 'ទាំងអស់') : (mode === 'custom' && execHierarchyFilterState.customStartDate ? formatCompactRangePillLabel(execHierarchyFilterState.customStartDate, execHierarchyFilterState.customEndDate) : (isEn ? 'Custom' : 'ជ្រើសរើស'))}</span>
+          <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
+        </button>
+
+        <div id="exec-custom-dropdown-menu" onclick="event.stopPropagation()"
+             class="custom-range-popover-menu hidden absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
+        </div>
+      </div>
     </div>
   `;
 
@@ -6740,6 +6942,10 @@ function getExecFilteredStats(d) {
   } else if (mode === 'year') {
     const targetYear = execHierarchyFilterState.selectedYear || currentIsoYear;
     filtered = allOrders.filter(o => o.isoDate && o.isoDate.startsWith(targetYear));
+  } else if (mode === 'custom' && execHierarchyFilterState.customStartDate) {
+    const cs = execHierarchyFilterState.customStartDate;
+    const ce = execHierarchyFilterState.customEndDate || cs;
+    filtered = allOrders.filter(o => o.isoDate && o.isoDate >= cs && o.isoDate <= ce);
   } else if (mode === 'all') {
     filtered = allOrders; // Full 1-Year All-Time view across all BostarTrack orders (17,408 boxes)
   }
@@ -7894,7 +8100,7 @@ function renderExecutiveHierarchyModalContent() {
 
   const btLen = (d && Array.isArray(d.bostarTrackSales)) ? d.bostarTrackSales.length : 0;
   const memLen = (d && d.teamHierarchy && Array.isArray(d.teamHierarchy.members)) ? d.teamHierarchy.members.length : 0;
-  const cacheSig = `${execHierarchyFilterState.mode}|${execHierarchyFilterState.selectedDate}|${execHierarchyFilterState.selectedMonth}|${execHierarchyFilterState.selectedYear}|${btLen}|${memLen}`;
+  const cacheSig = `${execHierarchyFilterState.mode}|${execHierarchyFilterState.selectedDate}|${execHierarchyFilterState.selectedMonth}|${execHierarchyFilterState.selectedYear}|${execHierarchyFilterState.customStartDate || ''}|${execHierarchyFilterState.customEndDate || ''}|${btLen}|${memLen}`;
 
   let parsed = null;
   let prevParsed = null;
@@ -8512,17 +8718,13 @@ function getStickyFilterBarHTML() {
     yearLabel = isEn ? yr : `ឆ្នាំ ${yr}`;
   }
 
+  const isAllActive = appState.periodFilter === 'all';
+  const isFourthActive = isCustomActive || isAllActive;
   let customLabel = isEn ? 'Custom' : 'ជ្រើសរើស';
-  if (isCustomActive && appState.customStartDate) {
-    const s = appState.customStartDate.split('-');
-    const e = (appState.customEndDate || appState.customStartDate).split('-');
-    if (appState.customStartDate === (appState.customEndDate || appState.customStartDate)) {
-      customLabel = `${s[2]}/${s[1]}`;
-    } else if (s[0] === e[0] && s[1] === e[1]) {
-      customLabel = `${s[2]}–${e[2]}/${s[1]}`;
-    } else {
-      customLabel = `${s[2]}/${s[1]}–${e[2]}/${e[1]}`;
-    }
+  if (isAllActive) {
+    customLabel = isEn ? 'All' : 'ទាំងអស់';
+  } else if (isCustomActive && appState.customStartDate) {
+    customLabel = formatCompactRangePillLabel(appState.customStartDate, appState.customEndDate);
   }
 
   return `
@@ -8578,17 +8780,17 @@ function getStickyFilterBarHTML() {
           </div>
         </div>
 
-        <!-- 4. Custom Range Popover Pill (ជ្រើសរើស ⌄) -> Khmer Interactive Range Calendar -->
+        <!-- 4. Custom Range & All Popover Pill (ជ្រើសរើស ⌄) -> Khmer Interactive Range Calendar -->
         <div class="relative ${isCustomActive ? 'flex-[1.2]' : 'flex-1'} min-w-0">
           <button onclick="toggleCustomDateDropdown(event)" id="filter-btn-custom" 
-                  class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn ${isCustomActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1 whitespace-nowrap">
+                  class="w-full py-1.5 px-1.5 rounded-xl text-xs font-semibold text-center transition dock-btn ${isFourthActive ? 'accent-solid-btn shadow-md' : 'text-slate-400 hover:text-white'} flex items-center justify-center gap-1 whitespace-nowrap">
             <span id="custom-pill-label" class="truncate ${isCustomActive ? 'font-mono text-[11px] tracking-tight' : ''}">${customLabel}</span>
             <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
           </button>
 
           <!-- Interactive Khmer Range Calendar Popover -->
           <div id="custom-dropdown-menu" 
-               class="hidden absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
+               class="custom-range-popover-menu hidden absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-2xl p-3.5 z-50 flex flex-col gap-2.5 font-sans animate-fade-in">
             <!-- Rendered dynamically by renderCustomRangeCalendar() -->
           </div>
         </div>
@@ -8669,7 +8871,9 @@ function getDashboardViewHTML() {
     filteredExpenses = d.expenses.filter(e => e.isoDate && e.isoDate >= appState.customStartDate && e.isoDate <= appState.customEndDate);
     activePeriodDisplay = `${displayDDMMYYYY(appState.customStartDate)} ➔ ${displayDDMMYYYY(appState.customEndDate)}`;
   } else {
-    activePeriodDisplay = 'All Period';
+    filteredSales = d.personalSales;
+    filteredExpenses = d.expenses;
+    activePeriodDisplay = isEn ? 'All Time' : 'ទាំងអស់';
   }
 
   // Monthly Expense & Budget ($450/mo target) Calculation based on selected period
@@ -8726,6 +8930,8 @@ function getDashboardViewHTML() {
     dynamicExpenseTitle = isEn
       ? `Expenses (${cs[2]}/${cs[1]}–${ce[2]}/${ce[1]})`
       : `ការចំណាយ (${displayDDMMYYYY(appState.customStartDate)} - ${displayDDMMYYYY(appState.customEndDate)})`;
+  } else if (appState.periodFilter === 'all') {
+    dynamicExpenseTitle = isEn ? 'All Expenses' : 'ការចំណាយទាំងអស់';
   }
 
   // Strict sorting from latest to earliest (Day 31 ➔ 01, Month 12 ➔ 01, latest row first)
@@ -8752,13 +8958,15 @@ function getDashboardViewHTML() {
   `;
 
   let activeBoostAmt = 0;
-  if (appState.periodFilter === 'year') {
+  if (appState.periodFilter === 'all') {
+    activeBoostAmt = typeof getAllTimeTotalBoost === 'function' ? getAllTimeTotalBoost() : monthlyBoostAmt;
+  } else if (appState.periodFilter === 'year') {
     activeBoostAmt = typeof getYearlyTotalBoost === 'function' ? getYearlyTotalBoost(targetYear) : Object.values(d.boostByMonth || {}).reduce((sum, v) => sum + (v || 0), 0);
   } else {
     activeBoostAmt = monthlyBoostAmt;
   }
 
-  const canToggleProfit = (appState.periodFilter === 'month' || appState.periodFilter === 'year');
+  const canToggleProfit = (appState.periodFilter === 'month' || appState.periodFilter === 'year' || appState.periodFilter === 'all');
   const isNetProfit = canToggleProfit && appState.profitNetBoostMode;
   const displayedProfit = isNetProfit ? (totalGrossProfit - activeBoostAmt) : totalGrossProfit;
   const profitTitle = isNetProfit ? (isEn ? 'Net Result:' : 'លទ្ធផលសម្រេច:') : (isEn ? 'Gross Profit:' : 'ចំណេញដុល:');
@@ -11975,6 +12183,23 @@ function getAnalyticsViewHTML() {
 // ==========================================
 let customerViewScopeMode = 'personal'; // 'personal' or 'all'
 let customerViewSortMode = 'latest'; // 'latest', 'top', 'name'
+let customerViewStatusFilter = 'all'; // 'all' | 'ordered'
+
+const CUSTOMER_STATUS_FILTERS = [
+  { key: 'all', km: 'ទាំងអស់', en: 'All', dot: '#94A3B8' },
+  { key: 'ordered', km: 'បានដាក់ការកុម្ម៉ង់', en: 'Ordered', dot: '#38BDF8' }
+];
+
+function getCustomerLatestStatusKey(c) {
+  if (!c || !Array.isArray(c.orders) || c.orders.length === 0) return 'other';
+  let latest = c.orders[0];
+  for (let i = 1; i < c.orders.length; i++) {
+    if ((c.orders[i].isoDate || '') > (latest.isoDate || '')) latest = c.orders[i];
+  }
+  const s = String(latest.codStatus || '').trim();
+  if (s.includes('បានដាក់ការកុម្ម')) return 'ordered';
+  return 'other';
+}
 let expandedCustomerViewKey = null;
 let customerViewHeartbeatFilterActive = false;
 
@@ -12177,6 +12402,23 @@ function copyCustomerPhoneWithFeedback(btn, phone) {
   }, 1200);
 }
 
+function copyCustomerNameSilent(encodedName, el) {
+  let name = '';
+  try { name = decodeURIComponent(encodedName || '').trim(); } catch (_) { name = String(encodedName || '').trim(); }
+  if (!name || name === '—') return;
+  fallbackCopyText(name);
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  if (el) {
+    el.classList.add('text-emerald-400');
+    setTimeout(() => el.classList.remove('text-emerald-400'), 650);
+  }
+  const isEn = appState.language === 'en';
+  if (typeof showToastNotification === 'function') {
+    showToastNotification(isEn ? `✓ Copied: ${name}` : `✓ បានចម្លង: ${name}`);
+  }
+}
+window.copyCustomerNameSilent = copyCustomerNameSilent;
+
 function toggleCustomerViewFollowupFilter() {
   customerViewHeartbeatFilterActive = !customerViewHeartbeatFilterActive;
   const btn = document.getElementById('btn-customer-view-followup-toggle');
@@ -12224,7 +12466,7 @@ function getCustomerViewHTML() {
               </div>
             </div>
 
-            <!-- Action Buttons Group (Search Button + Sort Dropdown Trigger) -->
+            <!-- Action Buttons Group (Search + 1-Tap Ordered Filter + Sort/Scope Menu) -->
             <div class="flex items-center gap-1.5 shrink-0">
               <!-- Search Toggle Button -->
               <button id="btn-customer-view-search-toggle" onclick="toggleCustomerViewSearch()" 
@@ -12233,33 +12475,43 @@ function getCustomerViewHTML() {
                 <i data-lucide="search" class="w-4 h-4 text-orange-400"></i>
               </button>
 
-              <!-- Sort Option Dropdown Trigger (3 lines / Menu icon) -->
+              <!-- 1-Tap Ordered Filter Toggle Button -->
+              <button type="button" id="btn-customer-view-ordered-toggle" onclick="event.stopPropagation(); toggleCustomerViewOrderedFilter()"
+                      class="relative w-9 h-9 rounded-xl bg-[#0F1B2E] hover:bg-[#16253D] active:scale-95 border border-white/10 text-sky-400 flex items-center justify-center transition shadow-sm shrink-0"
+                      title="${isEn ? 'Ordered' : 'បានដាក់ការកុម្ម៉ង់'}">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <span id="cust-view-ordered-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-sky-500 text-white text-[9px] font-bold font-mono flex items-center justify-center ring-[1.5px] ring-[#070D18] pointer-events-none">0</span>
+              </button>
+
+              <!-- Sort & Scope Dropdown Trigger (3 lines / Menu icon) -->
               <div class="relative">
                 <button id="btn-customer-view-sort-trigger" onclick="toggleCustomerViewSortMenu(event)" 
-                        class="w-9 h-9 rounded-xl bg-[#0F1B2E] hover:bg-[#16253D] active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center transition shadow-sm shrink-0"
+                        class="relative w-9 h-9 rounded-xl bg-[#0F1B2E] hover:bg-[#16253D] active:scale-95 border border-white/10 text-slate-200 flex items-center justify-center transition shadow-sm shrink-0"
                         title="${isEn ? 'Sort & Scope' : 'ជម្រើស និងការតម្រៀប'}">
                   <i data-lucide="menu" class="w-4 h-4 text-orange-400"></i>
                 </button>
                 
-                <!-- Dropdown Menu (Newest -> Oldest [Default], Top Buyer + Scope Master Data) -->
-                <div id="customer-view-sort-dropdown" 
-                     class="hidden absolute right-0 top-full mt-1.5 w-52 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-[100] divide-y divide-white/10 animate-fade-in select-none">
+                <!-- Dropdown Menu (Sort + Data Scope) -->
+                <div id="customer-view-sort-dropdown" onclick="event.stopPropagation()"
+                     class="hidden absolute right-0 top-full mt-1.5 w-52 bg-[#0C1425]/98 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-1.5 z-[100] select-none">
                   <div class="space-y-0.5 pb-1">
-                    <button onclick="setCustomerViewSort('latest'); toggleCustomerViewSortMenu();" 
-                            class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
+                    <button type="button" onclick="setCustomerViewSort('latest'); toggleCustomerViewSortMenu();" 
+                            class="cust-menu-item w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
                       <span class="flex items-center gap-2">
                         <i data-lucide="clock" class="w-3.5 h-3.5 text-orange-400"></i>
                         <span>${isEn ? 'Newest (31 ➔ 01)' : 'ថ្មីបំផុត (31 ➔ 01)'}</span>
                       </span>
-                      <span id="cust-view-check-latest" class="text-orange-400 shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+                      <span id="cust-view-check-latest" class="text-orange-400 shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
                     </button>
-                    <button onclick="setCustomerViewSort('top'); toggleCustomerViewSortMenu();" 
-                            class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
+                    <button type="button" onclick="setCustomerViewSort('top'); toggleCustomerViewSortMenu();" 
+                            class="cust-menu-item w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition">
                       <span class="flex items-center gap-2">
                         <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-400"></i>
                         <span>${isEn ? 'Top Buyers' : 'ទិញច្រើនបំផុត'}</span>
                       </span>
-                      <span id="cust-view-check-top" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+                      <span id="cust-view-check-top" class="text-orange-400 shrink-0 hidden"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
                     </button>
                   </div>
 
@@ -12271,23 +12523,23 @@ function getCustomerViewHTML() {
                     </div>
 
                     <!-- Personal Data Option -->
-                    <button id="btn-cust-view-scope-personal" onclick="setCustomerViewScope('personal'); toggleCustomerViewSortMenu();" 
-                            class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition group">
+                    <button type="button" id="btn-cust-view-scope-personal" onclick="setCustomerViewScope('personal'); toggleCustomerViewSortMenu();" 
+                            class="cust-menu-item w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition group">
                       <span class="flex items-center gap-2">
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-400 group-hover:scale-110 transition"></i>
                         <span class="font-medium text-slate-200">${isEn ? 'Personal Data' : 'ទិន្នន័យផ្ទាល់ខ្លួន'}</span>
                       </span>
-                      <span id="cust-view-check-scope-personal" class="text-orange-400 shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+                      <span id="cust-view-check-scope-personal" class="text-orange-400 shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
                     </button>
 
                     <!-- Master Data Option (Auto-verified without code prompt) -->
-                    <button id="btn-cust-view-scope-all" onclick="setCustomerViewScope('all'); toggleCustomerViewSortMenu();" 
-                            class="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition group">
+                    <button type="button" id="btn-cust-view-scope-all" onclick="setCustomerViewScope('all'); toggleCustomerViewSortMenu();" 
+                            class="cust-menu-item w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 rounded-xl flex items-center justify-between transition group">
                       <span class="flex items-center gap-2">
                         <i data-lucide="database" class="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition"></i>
                         <span class="font-bold text-amber-300">${isEn ? 'All Customers' : 'អតិថិជនទាំងអស់'}</span>
                       </span>
-                      <span id="cust-view-check-scope-all" class="text-orange-400 shrink-0 hidden"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+                      <span id="cust-view-check-scope-all" class="text-orange-400 shrink-0 hidden"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
                     </button>
                   </div>
                 </div>
@@ -12403,6 +12655,24 @@ function toggleCustomerViewSortMenu(event) {
   menu.classList.toggle('hidden');
 }
 
+function setCustomerViewStatusFilter(statusKey) {
+  customerViewStatusFilter = (statusKey === 'ordered') ? 'ordered' : 'all';
+  expandedCustomerViewKey = null;
+  const menu = document.getElementById('customer-view-sort-dropdown');
+  if (menu) menu.classList.add('hidden');
+  const mainEl = document.getElementById('main-content');
+  if (mainEl && mainEl.scrollTop > 0) mainEl.scrollTop = 0;
+  const custHeader = document.getElementById('customer-view-header');
+  if (custHeader) custHeader.classList.remove('customer-header-scrolled');
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  renderCustomerViewList();
+}
+function toggleCustomerViewOrderedFilter() {
+  setCustomerViewStatusFilter(customerViewStatusFilter === 'ordered' ? 'all' : 'ordered');
+}
+window.toggleCustomerViewOrderedFilter = toggleCustomerViewOrderedFilter;
+window.setCustomerViewStatusFilter = setCustomerViewStatusFilter;
+
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#btn-customer-view-sort-trigger') && !e.target.closest('#customer-view-sort-dropdown')) {
     const menu = document.getElementById('customer-view-sort-dropdown');
@@ -12484,7 +12754,7 @@ function getCustomerViewCardHTML(c, idx, isEn) {
           <div class="flex items-center gap-1.5 min-w-0 h-[18px]">
             <span class="font-mono font-bold text-[11px] text-orange-400 shrink-0">${idx + 1}.</span>
             <span class="font-mono text-[10px] text-slate-400 shrink-0 whitespace-nowrap">${c.lastDate || '—'}</span>
-            <h4 class="font-bold text-xs text-white truncate min-w-0">${c.name}</h4>
+            <h4 onclick="event.stopPropagation(); copyCustomerNameSilent('${encodeURIComponent(c.name || '')}', this)" class="font-bold text-xs text-white truncate min-w-0 active:opacity-70 transition-colors">${c.name}</h4>
             <span class="px-1.5 py-0.2 rounded bg-white/10 text-[9px] font-mono text-slate-300 shrink-0 whitespace-nowrap">${c.totalOrders} ${isEn ? enUnit(c.totalOrders, 'order', 'orders') : 'ដង'}</span>
           </div>
           <!-- Row 2 (Left): Phone + Location (Locked to ฿/៛/---) -->
@@ -12637,6 +12907,24 @@ function renderCustomerViewBatch(isAppend = false, countOverride = null) {
       return;
     }
 
+    if (customerViewStatusFilter !== 'all') {
+      const curSt = CUSTOMER_STATUS_FILTERS.find(s => s.key === customerViewStatusFilter);
+      const stName = curSt ? (isEn ? curSt.en : curSt.km) : customerViewStatusFilter;
+      listEl.innerHTML = `
+        <div class="text-center py-12 px-4 space-y-2.5 select-none">
+          <div class="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
+            <span class="w-3 h-3 rounded-full" style="background:${curSt ? curSt.dot : '#FB923C'}"></span>
+          </div>
+          <p class="text-xs font-bold text-white">${isEn ? `No customers in "${stName}"` : `មិនមានអតិថិជនក្នុងស្ថានភាព «${stName}» ទេ`}</p>
+          <button onclick="setCustomerViewStatusFilter('all')" class="mt-1 px-3.5 py-1.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/35 active:scale-95 text-xs text-orange-300 font-semibold transition">
+            ${isEn ? 'Show All Customers' : 'បង្ហាញអតិថិជនទាំងអស់'}
+          </button>
+        </div>`;
+      customerViewRenderedCount = 0;
+      if (window.lucide) window.lucide.createIcons();
+      return;
+    }
+
     listEl.innerHTML = (customerViewScopeMode === 'all'
       ? `<div class="text-center py-12 px-4 space-y-2">
            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center mx-auto text-amber-400">
@@ -12708,6 +12996,27 @@ function renderCustomerViewList(preserveCount = false) {
     customers = customers.filter(c => getCustomerFollowUpInfo(c).hasHeartbeat);
   }
 
+  // Update 1-Tap Ordered Filter Button & Badge (Column S Latest Order)
+  const isEn = appState.language === 'en';
+  const orderedCount = customers.reduce((acc, c) => acc + (getCustomerLatestStatusKey(c) === 'ordered' ? 1 : 0), 0);
+  const isOrderedAct = (customerViewStatusFilter === 'ordered');
+  const orderedBtnEl = document.getElementById('btn-customer-view-ordered-toggle');
+  const orderedBadgeEl = document.getElementById('cust-view-ordered-badge');
+  if (orderedBtnEl) orderedBtnEl.classList.toggle('ordered-filter-active', isOrderedAct);
+  if (orderedBadgeEl) {
+    if (orderedCount > 0) {
+      orderedBadgeEl.textContent = orderedCount;
+      orderedBadgeEl.classList.remove('hidden');
+    } else {
+      orderedBadgeEl.classList.add('hidden');
+    }
+  }
+
+  // Apply Column S Status Filter (Latest Order)
+  if (isOrderedAct) {
+    customers = customers.filter(c => getCustomerLatestStatusKey(c) === 'ordered');
+  }
+
   if (q) {
     customers = customers.filter(c =>
       c.name.toLowerCase().includes(q) ||
@@ -12727,7 +13036,6 @@ function renderCustomerViewList(preserveCount = false) {
 
   currentCustomerViewList = customers;
 
-  const isEn = appState.language === 'en';
   const heading = document.getElementById('customer-view-title-heading');
   const countText = document.getElementById('customer-view-count-text');
   const countDisplay = isEn ? `(${customers.length} Cust)` : `(${customers.length} នាក់)`;
@@ -12741,6 +13049,16 @@ function renderCustomerViewList(preserveCount = false) {
         </div>
         <p class="followup-subtitle text-[11.5px] text-sky-300 font-semibold leading-tight truncate">
           ${isEn ? 'Due for check-in:' : 'អតិថិជនត្រូវតាមដាន និង សួរសុខទុក្ខ:'} <span class="font-mono text-white font-bold">${isEn ? customers.length : `${customers.length} នាក់`}</span>
+        </p>
+      `;
+    } else if (isOrderedAct) {
+      heading.innerHTML = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]"></span>
+          <h1 class="font-bold text-[15.5px] text-white leading-tight brand-title truncate">${isEn ? 'Ordered' : 'បានដាក់ការកុម្ម៉ង់'}</h1>
+        </div>
+        <p class="text-[11.5px] text-amber-400 font-semibold leading-tight truncate">
+          ${isEn ? 'Total:' : 'ចំនួនសរុប:'} <span id="customer-view-count-text" class="font-mono text-blue-300">${countDisplay}</span>
         </p>
       `;
     } else if (customerViewScopeMode === 'all') {
@@ -16180,36 +16498,69 @@ function getSettingsViewHTML() {
 // 8. Drill-down Modals & Actions
 // ==========================================
 
-function openPersonalSalesModal() {
+let salesModalOrderedOnly = false;
+
+function toggleSalesModalOrderedFilter() {
+  salesModalOrderedOnly = !salesModalOrderedOnly;
+  const listEl = document.getElementById('sales-modal-list');
+  if (listEl) listEl.scrollTop = 0;
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  renderPersonalSalesModalBody();
+}
+window.toggleSalesModalOrderedFilter = toggleSalesModalOrderedFilter;
+
+function renderPersonalSalesModalBody() {
   const d = DataService.data;
   if (!d) return;
 
-  const modal = document.getElementById('sales-modal');
   const listEl = document.getElementById('sales-modal-list');
   const subtitle = document.getElementById('sales-modal-subtitle');
+  if (!listEl) return;
 
-  const sortedSales = [...d.personalSales].sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+  const allSorted = [...d.personalSales].sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+  const isOrderedItem = (item) => String(item.codStatus || '').trim().includes('បានដាក់ការកុម្ម');
+  const orderedCount = allSorted.reduce((acc, item) => acc + (isOrderedItem(item) ? 1 : 0), 0);
+  const sortedSales = salesModalOrderedOnly ? allSorted.filter(isOrderedItem) : allSorted;
+
+  const toggleBtn = document.getElementById('btn-sales-modal-ordered-toggle');
+  const badgeEl = document.getElementById('sales-modal-ordered-badge');
+  if (toggleBtn) toggleBtn.classList.toggle('ordered-filter-active', salesModalOrderedOnly);
+  if (badgeEl) {
+    if (orderedCount > 0) {
+      badgeEl.textContent = orderedCount;
+      badgeEl.classList.remove('hidden');
+    } else {
+      badgeEl.classList.add('hidden');
+    }
+  }
 
   const isEn = appState.language === 'en';
-  const salesTitleEl = document.querySelector('#sales-modal h3');
-  if (salesTitleEl) salesTitleEl.textContent = isEn ? 'Sales Orders' : 'បញ្ជីការលក់លម្អិត';
-  subtitle.textContent = isEn
-    ? `All Orders (${sortedSales.length}) — Newest First`
-    : `តារាងកុម្ម៉ង់ទាំងអស់ (${sortedSales.length} នាក់) - ពីថ្ងៃចុងក្រោយមកមុន`;
+  const salesTitleEl = document.getElementById('sales-modal-title');
+  if (salesTitleEl) {
+    salesTitleEl.textContent = salesModalOrderedOnly
+      ? (isEn ? 'Ordered' : 'បានដាក់ការកុម្ម៉ង់')
+      : (isEn ? 'Sales Orders' : 'បញ្ជីការលក់លម្អិត');
+  }
+  if (subtitle) {
+    subtitle.textContent = salesModalOrderedOnly
+      ? (isEn ? `Ordered (${sortedSales.length})` : `កុម្ម៉ង់ដែលបានដាក់ (${sortedSales.length} កុម្ម៉ង់)`)
+      : (isEn ? `All Orders (${sortedSales.length})` : `កុម្ម៉ង់ទាំងអស់ (${sortedSales.length} កុម្ម៉ង់)`);
+  }
 
   listEl.innerHTML = sortedSales.slice(0, 80).map(item => {
     const currentStatus = String(item.codStatus || 'បានដាក់ការកុម្ម៉ង់').trim();
     const formattedPhone = (typeof formatTab1PlainPhone === 'function') 
       ? formatTab1PlainPhone(item.phone) 
       : String(item.phone || '').trim();
+    const custName = item.customer || (isEn ? 'Customer' : 'អតិថិជន');
 
     return `
       <div class="ios-glass-card rounded-2xl p-3 border border-white/10 shadow-md shadow-black/25 hover:border-orange-500/30 hover:bg-white/5 transition flex flex-col gap-1.5 select-none">
-        <!-- Row 1: Left: Phone (in front) + Customer Name | Right: Total Amount -->
+        <!-- Row 1: Left: Phone (in front) + Customer Name (Silent Tap-to-Copy) | Right: Total Amount -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
-            ${formattedPhone ? `<span class="font-mono font-bold text-white text-xs shrink-0 whitespace-nowrap">📞 ${formattedPhone}</span><span class="text-slate-500 text-xs shrink-0">•</span>` : ''}
-            <span class="font-bold text-xs text-white truncate min-w-0" title="${escapeHtml(item.customer || '')}">${escapeHtml(item.customer || (isEn ? 'Customer' : 'អតិថិជន'))}</span>
+            ${formattedPhone ? `<span onclick="event.stopPropagation(); copyCustomerNameSilent('${encodeURIComponent(formattedPhone)}', this)" class="font-mono font-bold text-white text-xs shrink-0 whitespace-nowrap cursor-pointer active:opacity-70 transition-colors" title="${escapeHtml(formattedPhone)}">📞 ${formattedPhone}</span><span class="text-slate-500 text-xs shrink-0">•</span>` : ''}
+            <span onclick="event.stopPropagation(); copyCustomerNameSilent('${encodeURIComponent(item.customer || '')}', this)" class="font-bold text-xs text-white truncate min-w-0 cursor-pointer active:opacity-70 transition-colors" title="${escapeHtml(item.customer || '')}">${escapeHtml(custName)}</span>
             ${item.note && item.note.includes('[SG Pro]') ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/25 text-purple-300 font-bold border border-purple-500/40 shrink-0">SG Pro</span>' : ''}
           </div>
           <span class="font-mono text-emerald-400 font-bold text-xs sm:text-sm whitespace-nowrap shrink-0">${formatUSD(item.totalAmount)}</span>
@@ -16239,7 +16590,7 @@ function openPersonalSalesModal() {
     `;
   }).join('') || (DataService.isLoading
     ? sdRenderLoadingSkeleton(4)
-    : sdRenderEmptyState({ icon: 'shopping-bag', title: isEn ? 'No sales orders yet' : 'មិនទាន់មានទិន្នន័យការលក់ទេ', subtitle: isEn ? 'Recorded orders will appear here' : 'រាល់ការកុម្ម៉ង់ដែលបានកត់ត្រានឹងបង្ហាញនៅទីនេះ' }));
+    : sdRenderEmptyState({ icon: 'shopping-bag', title: salesModalOrderedOnly ? (isEn ? 'No Ordered sales' : 'មិនមានកុម្ម៉ង់ «បានដាក់ការកុម្ម៉ង់» ទេ') : (isEn ? 'No sales orders yet' : 'មិនទាន់មានទិន្នន័យការលក់ទេ'), subtitle: salesModalOrderedOnly ? (isEn ? 'Tap the blue filter button to view all' : 'ចុចប៊ូតុងច្រោះពណ៌ខៀវម្ដងទៀតដើម្បីមើលទាំងអស់') : (isEn ? 'Recorded orders will appear here' : 'រាល់ការកុម្ម៉ង់ដែលបានកត់ត្រានឹងបង្ហាញនៅទីនេះ') }));
 
   const footer = document.getElementById('sales-modal-footer');
   if (footer) {
@@ -16257,6 +16608,16 @@ function openPersonalSalesModal() {
       </div>
     `;
   }
+}
+
+function openPersonalSalesModal() {
+  const d = DataService.data;
+  if (!d) return;
+
+  const modal = document.getElementById('sales-modal');
+  const listEl = document.getElementById('sales-modal-list');
+  salesModalOrderedOnly = false;
+  renderPersonalSalesModalBody();
 
   modal.classList.remove('hidden');
   if (window.lucide) window.lucide.createIcons();
@@ -18153,6 +18514,19 @@ function getYearlyTotalBoost(year) {
   return total;
 }
 
+function getAllTimeTotalBoost() {
+  const d = (typeof DataService !== 'undefined' && DataService.data) ? DataService.data : {};
+  const years = new Set([String((new Date()).getFullYear()), '2026']);
+  (d.personalSales || []).forEach(s => { if (s && s.isoDate && s.isoDate.length >= 4) years.add(s.isoDate.slice(0, 4)); });
+  (d.expenses || []).forEach(e => { if (e && e.isoDate && e.isoDate.length >= 4) years.add(e.isoDate.slice(0, 4)); });
+  Object.keys(d.adsPaymentsByMonth || {}).forEach(k => { if (k && k.length >= 4) years.add(k.slice(0, 4)); });
+  Object.keys(d.dailyExpensesBoostByMonth || {}).forEach(k => { if (k && k.length >= 4) years.add(k.slice(0, 4)); });
+  Object.keys(getCustomBoosts() || {}).forEach(k => { if (k && k.length >= 4) years.add(k.slice(0, 4)); });
+  let total = 0;
+  years.forEach(yr => { total += getYearlyTotalBoost(yr); });
+  return total;
+}
+
 // Single Tap vs Double Tap Handler for Box 4 on Dashboard Card
 function handleBoostBoxClick(e) {
   if (e) {
@@ -19813,10 +20187,136 @@ function closeAllExpensesDropdowns(except = null) {
     const y = document.getElementById('expenses-year-dropdown-menu');
     if (y) y.classList.add('hidden');
   }
+  if (except !== 'custom') {
+    const c = document.getElementById('expenses-custom-dropdown-menu');
+    if (c) c.classList.add('hidden');
+  }
   if (!except && backdrop) {
     backdrop.classList.add('hidden');
   }
 }
+
+const expensesCustomRangeState = {
+  calYear: (new Date()).getFullYear(),
+  calMonth: (new Date()).getMonth() + 1,
+  draftStart: '',
+  draftEnd: '',
+  step: 'start'
+};
+
+function toggleExpensesCustomDropdown(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('expenses-custom-dropdown-menu');
+  const backdrop = document.getElementById('expenses-dropdown-backdrop');
+  if (!menu) return;
+  const isHidden = menu.classList.contains('hidden');
+  closeAllExpensesDropdowns('custom');
+  if (isHidden) {
+    const todayIso = getLocalIsoDate(new Date());
+    const initStart = expensesFilterState.customStartDate || todayIso;
+    const initEnd = expensesFilterState.customEndDate || initStart;
+    expensesCustomRangeState.draftStart = initStart;
+    expensesCustomRangeState.draftEnd = initEnd;
+    expensesCustomRangeState.step = 'start';
+    const p = initStart.split('-');
+    expensesCustomRangeState.calYear = parseInt(p[0], 10) || (new Date()).getFullYear();
+    expensesCustomRangeState.calMonth = parseInt(p[1], 10) || ((new Date()).getMonth() + 1);
+    renderExpensesCustomCalendar();
+    menu.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
+  } else {
+    menu.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+}
+window.toggleExpensesCustomDropdown = toggleExpensesCustomDropdown;
+
+function renderExpensesCustomCalendar() {
+  const menu = document.getElementById('expenses-custom-dropdown-menu');
+  if (!menu) return;
+  menu.innerHTML = buildCustomRangeCalendarPopoverHTML({
+    calYear: expensesCustomRangeState.calYear,
+    calMonth: expensesCustomRangeState.calMonth,
+    draftStart: expensesCustomRangeState.draftStart,
+    draftEnd: expensesCustomRangeState.draftEnd,
+    step: expensesCustomRangeState.step,
+    isCustomActive: expensesFilterState.mode === 'custom',
+    isAllActive: expensesFilterState.mode === 'all',
+    onStepStart: "setExpensesCustomStep('start', event)",
+    onStepEnd: "setExpensesCustomStep('end', event)",
+    onSelectAll: "setExpensesPeriodFilter('all', null, event)",
+    onPrevMonth: "navigateExpensesCustomMonth(-1, event)",
+    onNextMonth: "navigateExpensesCustomMonth(1, event)",
+    onSelectDay: "selectExpensesCustomDay",
+    onCancel: "cancelExpensesCustomFilter(event)",
+    onApply: "applyExpensesCustomFilter(event)"
+  });
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function setExpensesCustomStep(step, event) {
+  if (event) event.stopPropagation();
+  expensesCustomRangeState.step = step;
+  const target = step === 'end' ? expensesCustomRangeState.draftEnd : expensesCustomRangeState.draftStart;
+  if (target) {
+    const p = target.split('-');
+    expensesCustomRangeState.calYear = parseInt(p[0], 10);
+    expensesCustomRangeState.calMonth = parseInt(p[1], 10);
+  }
+  renderExpensesCustomCalendar();
+}
+window.setExpensesCustomStep = setExpensesCustomStep;
+
+function navigateExpensesCustomMonth(delta, event) {
+  if (event) event.stopPropagation();
+  expensesCustomRangeState.calMonth += delta;
+  if (expensesCustomRangeState.calMonth < 1) { expensesCustomRangeState.calMonth = 12; expensesCustomRangeState.calYear--; }
+  else if (expensesCustomRangeState.calMonth > 12) { expensesCustomRangeState.calMonth = 1; expensesCustomRangeState.calYear++; }
+  renderExpensesCustomCalendar();
+}
+window.navigateExpensesCustomMonth = navigateExpensesCustomMonth;
+
+function selectExpensesCustomDay(isoDate, event) {
+  if (event) event.stopPropagation();
+  if (expensesCustomRangeState.step === 'start' || !expensesCustomRangeState.draftStart) {
+    expensesCustomRangeState.draftStart = isoDate;
+    expensesCustomRangeState.draftEnd = '';
+    expensesCustomRangeState.step = 'end';
+  } else {
+    if (isoDate < expensesCustomRangeState.draftStart) {
+      expensesCustomRangeState.draftEnd = expensesCustomRangeState.draftStart;
+      expensesCustomRangeState.draftStart = isoDate;
+    } else {
+      expensesCustomRangeState.draftEnd = isoDate;
+    }
+    expensesCustomRangeState.step = 'start';
+  }
+  renderExpensesCustomCalendar();
+}
+window.selectExpensesCustomDay = selectExpensesCustomDay;
+
+function cancelExpensesCustomFilter(event) {
+  if (event) event.stopPropagation();
+  closeAllExpensesDropdowns();
+  if (expensesFilterState.mode === 'custom' || expensesFilterState.mode === 'all') {
+    expensesFilterState.mode = 'month';
+    expensesFilterState.selectedMonth = getLocalIsoDate(new Date()).slice(0, 7);
+    applyExpensesFilterAndRender();
+  }
+}
+window.cancelExpensesCustomFilter = cancelExpensesCustomFilter;
+
+function applyExpensesCustomFilter(event) {
+  if (event) event.stopPropagation();
+  const s = expensesCustomRangeState.draftStart || getLocalIsoDate(new Date());
+  const e = expensesCustomRangeState.draftEnd || s;
+  expensesFilterState.mode = 'custom';
+  expensesFilterState.customStartDate = s <= e ? s : e;
+  expensesFilterState.customEndDate = s <= e ? e : s;
+  closeAllExpensesDropdowns();
+  applyExpensesFilterAndRender();
+}
+window.applyExpensesCustomFilter = applyExpensesCustomFilter;
 
 function toggleExpensesDayDropdown(event) {
   if (event) event.stopPropagation();
@@ -20114,8 +20614,18 @@ function applyExpensesFilterAndRender() {
   }
 
   const isEn = appState.language === 'en';
+  const expTitleEl = document.getElementById('expenses-modal-title');
+  if (expTitleEl) expTitleEl.textContent = isEn ? 'Expenses' : 'ចំណាយផ្ទាល់ខ្លួន';
   const lblAll = document.getElementById('expenses-all-pill-label');
-  if (lblAll) lblAll.textContent = isEn ? 'All' : 'ទាំងអស់';
+  const wrapAll = document.getElementById('expenses-filter-wrap-all');
+  if (lblAll) {
+    lblAll.textContent = isEn ? 'Custom' : 'ជ្រើសរើស';
+    lblAll.classList.remove('font-mono', 'text-[11px]', 'tracking-tight');
+  }
+  if (wrapAll) {
+    wrapAll.classList.remove('flex-[1.2]');
+    wrapAll.classList.add('flex-1');
+  }
   let filtered = d.expenses || [];
   let periodLabel = isEn ? 'All' : 'ទាំងអស់';
 
@@ -20145,12 +20655,30 @@ function applyExpensesFilterAndRender() {
     if (lblMonth) lblMonth.textContent = isEn ? 'Month' : 'ខែ';
     if (lblYear) lblYear.textContent = isEn ? String(targetYear) : `ឆ្នាំ ${targetYear}`;
     periodLabel = isEn ? `Year ${targetYear}` : `ឆ្នាំ ${targetYear}`;
+  } else if (expensesFilterState.mode === 'custom' && expensesFilterState.customStartDate) {
+    setPillActive(btnAll);
+    const cs = expensesFilterState.customStartDate;
+    const ce = expensesFilterState.customEndDate || cs;
+    filtered = (d.expenses || []).filter(e => e.isoDate && e.isoDate >= cs && e.isoDate <= ce);
+    if (lblDay) lblDay.textContent = isEn ? 'Day' : 'ថ្ងៃទី';
+    if (lblMonth) lblMonth.textContent = isEn ? 'Month' : 'ខែ';
+    if (lblYear) lblYear.textContent = isEn ? 'Year' : 'ឆ្នាំ';
+    if (lblAll) {
+      lblAll.textContent = formatCompactRangePillLabel(cs, ce);
+      lblAll.classList.add('font-mono', 'text-[11px]', 'tracking-tight');
+    }
+    if (wrapAll) {
+      wrapAll.classList.remove('flex-1');
+      wrapAll.classList.add('flex-[1.2]');
+    }
+    periodLabel = `${displayDDMMYYYY(cs)} ➔ ${displayDDMMYYYY(ce)}`;
   } else {
     // Mode is 'all'
     setPillActive(btnAll);
     if (lblDay) lblDay.textContent = isEn ? 'Day' : 'ថ្ងៃទី';
     if (lblMonth) lblMonth.textContent = isEn ? 'Month' : 'ខែ';
     if (lblYear) lblYear.textContent = isEn ? 'Year' : 'ឆ្នាំ';
+    if (lblAll) lblAll.textContent = isEn ? 'All' : 'ទាំងអស់';
     periodLabel = isEn ? 'All' : 'ទាំងអស់';
   }
 
@@ -20226,7 +20754,7 @@ function openExpensesModal(mode = false, fromDrawer = false) {
     expensesFilterState.calMonth = now.getMonth() + 1;
   } else if (mode === true || mode === 'month') {
     expensesFilterState.mode = 'month';
-    expensesFilterState.selectedMonth = appState.selectedMonthKey || currentIsoMonth;
+    expensesFilterState.selectedMonth = fromDrawer ? currentIsoMonth : (appState.selectedMonthKey || currentIsoMonth);
     const parts = expensesFilterState.selectedMonth.split('-');
     expensesFilterState.calYear = parseInt(parts[0], 10);
     expensesFilterState.calMonth = parseInt(parts[1], 10);
@@ -23986,7 +24514,7 @@ function renderMetaAdsIconSvg(cls = 'w-3 h-3') {
   return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg>`;
 }
 
-const CURRENT_APP_VERSION = '67.87';
+const CURRENT_APP_VERSION = '67.88';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -28319,22 +28847,41 @@ function renderProfileDrawerContent() {
   if (!container) return;
 
   const todayIso = (typeof getLocalIsoDate === 'function') ? getLocalIsoDate(new Date()) : new Date().toISOString().slice(0, 10);
+  const currentYm = todayIso.slice(0, 7);
+  const [curY, curM] = currentYm.split('-');
+  const currentMonthLabel = `${curM}/${curY}`;
   const todayTrackOrders = (d && Array.isArray(d.bostarTrackSales))
     ? d.bostarTrackSales.filter(o => o && o.isoDate === todayIso)
     : [];
   const todayGroupBoxes = todayTrackOrders.reduce((sum, o) => sum + (Number(o.totalBoxQty ?? o.boxes) || 0), 0);
   const todayGroupOrders = todayTrackOrders.length;
+
+  // Today Pages Report summary for Profile Drawer card
+  const allDailyReports = (d && Array.isArray(d.dailyReportEntries)) ? d.dailyReportEntries : [];
+  const todayPageReports = allDailyReports.filter(e => e && e.isoDate === todayIso);
+  const todayPagesBoxes = todayPageReports.reduce((sum, e) => sum + (Number(e.totalBoxes) || 0), 0);
+  const pagesPillText = todayPagesBoxes > 0
+    ? `${todayPagesBoxes} ${isEn ? enUnit(todayPagesBoxes, 'Box', 'Boxes') : 'ប្រអប់'}`
+    : (isEn ? 'Live' : 'ប្រចាំថ្ងៃ');
+
+  // Current Month Personal Expenses summary for Profile Drawer card
+  const monthExpenses = (d && Array.isArray(d.expenses))
+    ? d.expenses.filter(e => e && String(e.isoDate || '').startsWith(currentYm))
+    : [];
+  const monthExpTotal = monthExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const monthExpCount = monthExpenses.length;
+
   const activeDrawerExecRole = (typeof getExecActiveRole === 'function') ? getExecActiveRole() : (sessionStorage.getItem('sd_exec_role') || 'manager');
   const drawerSegBtnClass = (roleKey) => (activeDrawerExecRole === roleKey)
     ? 'drawer-exec-seg-active py-1.5 px-2 rounded-[9px] bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-[11px] flex items-center justify-center gap-1 shadow-sm active:scale-95 transition'
     : 'drawer-exec-seg-inactive py-1.5 px-2 rounded-[9px] text-slate-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1 active:scale-95 transition';
 
   container.innerHTML = `
-    <!-- ZONE 1: GRID SHORTCUTS (រចនាសម្ព័ន្ធក្រុម + វត្តមាន + ឯកសារ និងមេរៀន) -->
+    <!-- ZONE 1: GRID SHORTCUTS (រចនាសម្ព័ន្ធក្រុម + 2x2: វត្តមាន | ឯកសារ និងមេរៀន | របាយការណ៍ Pages | ចំណាយផ្ទាល់ខ្លួន) -->
     <div>
       <div class="flex items-center justify-between px-1 mb-2">
         <span class="text-xs font-bold text-slate-300">${isEn ? 'Shortcuts' : 'មុខងារចម្បង'}</span>
-        <span class="text-[10px] text-slate-400 font-mono">3 ${isEn ? 'Items' : 'មុខងារ'}</span>
+        <span class="text-[10px] text-slate-400 font-mono">5 ${isEn ? 'Items' : 'មុខងារ'}</span>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -28407,6 +28954,40 @@ function renderProfileDrawerContent() {
           <div>
             <h3 class="font-bold text-xs text-white leading-tight">${isEn ? 'Documents' : 'ឯកសារ និងមេរៀន'}</h3>
             <p class="text-[9.5px] text-slate-400 mt-0.5 card-subtitle">${isEn ? 'CEO · Gynecology · English' : 'មេរៀន CEO · រោគស្ត្រី · អង់គ្លេស'}</p>
+          </div>
+        </div>
+
+        <!-- 4. របាយការណ៍ Pages (Pages Report Modal) -->
+        <div onclick="closeProfileDrawer(); openDailyReportModal(true);" 
+             class="ios-glass-card rounded-2xl p-2.5 border border-white/10 cursor-pointer active:scale-95 transition flex flex-col justify-between hover:border-sky-500/40">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center">
+              <i data-lucide="flag" class="w-4 h-4"></i>
+            </div>
+            <span class="drawer-soft-pill-sky px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold font-mono text-[9.5px] leading-tight shrink-0">
+              ${pagesPillText}
+            </span>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-white leading-tight">${isEn ? 'Pages Report' : 'របាយការណ៍ Pages'}</h3>
+            <p class="text-[9.5px] text-slate-400 mt-0.5 card-subtitle">${isEn ? 'Pages Report • Tab Report' : 'របាយការណ៍ Pages • Tab Report'}</p>
+          </div>
+        </div>
+
+        <!-- 5. ចំណាយផ្ទាល់ខ្លួន (Personal Expenses Modal — Opens Current Month) -->
+        <div onclick="closeProfileDrawer(); openExpensesModal('month', true);" 
+             class="ios-glass-card rounded-2xl p-2.5 border border-white/10 cursor-pointer active:scale-95 transition flex flex-col justify-between hover:border-rose-500/40">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center">
+              <i data-lucide="receipt" class="w-4 h-4"></i>
+            </div>
+            <span class="drawer-soft-pill-rose px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold font-mono text-[9.5px] leading-tight shrink-0">
+              ${formatUSD(monthExpTotal)}
+            </span>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-white leading-tight">${isEn ? 'Expenses' : 'ចំណាយផ្ទាល់ខ្លួន'}</h3>
+            <p class="text-[9.5px] text-slate-400 mt-0.5 card-subtitle">${isEn ? `${currentMonthLabel} • ${monthExpCount} ${enUnit(monthExpCount, 'item', 'items')}` : `ខែ ${currentMonthLabel} • ${monthExpCount} មុខ`}</p>
           </div>
         </div>
       </div>
@@ -29302,7 +29883,7 @@ function getAllCustomerCardHTML(c, idx, expandFirstFromUrl, isEn) {
             <div class="flex items-center gap-1.5 min-w-0 h-[18px]">
               <span class="font-mono font-bold text-[11px] text-orange-400 shrink-0">${idx + 1}.</span>
               <span class="font-mono text-[10px] text-slate-400 shrink-0 whitespace-nowrap">${c.lastDate || '—'}</span>
-              <h4 class="font-bold text-xs text-white truncate min-w-0">${c.name}</h4>
+              <h4 onclick="event.stopPropagation(); copyCustomerNameSilent('${encodeURIComponent(c.name || '')}', this)" class="font-bold text-xs text-white truncate min-w-0 active:opacity-70 transition-colors">${c.name}</h4>
               <span class="px-1.5 py-0.2 rounded bg-white/10 text-[9px] font-mono text-slate-300 shrink-0 whitespace-nowrap">${c.totalOrders} ${isEn ? enUnit(c.totalOrders, 'order', 'orders') : 'ដង'}</span>
             </div>
 
@@ -34132,7 +34713,7 @@ function renderDailyReportModal() {
   if (pagesReportState.currentTab === 'view') {
     if (headerTitle) headerTitle.textContent = isEn ? 'Pages Report' : 'របាយការណ៍ Pages';
     if (headerSubtitle) headerSubtitle.textContent = isEn ? 'Real-time sync from Tab Report' : 'ស្រង់ទិន្នន័យជាក់ស្តែងតាមផេក និងសមាជិក';
-    syncHeaderIcon('layout-grid');
+    syncHeaderIcon('flag');
     if (refreshBtn) refreshBtn.classList.remove('hidden');
     if (resetBtn) resetBtn.classList.add('hidden');
     container.innerHTML = renderPagesReportViewContent();
