@@ -3768,7 +3768,7 @@ function toggleUnifiedSelectDropdown(selectId, btnId, ev) {
 }
 window.toggleUnifiedSelectDropdown = toggleUnifiedSelectDropdown;
 
-let _unifiedDateState = { inputId: null, btnId: null, y: 2026, m: 12 };
+let _unifiedDateState = { inputId: null, btnId: null, y: new Date().getFullYear(), m: new Date().getMonth() + 1 };
 
 function getCalMonthNames(shortEn = false) {
   if (appState.language === 'en') {
@@ -10488,23 +10488,29 @@ function getAnalyticsViewHTML() {
       maxDailyVal = Math.max(...daysSorted.map(day => Math.max(dailyMap[day].revenue, dailyMap[day].expense)), 10);
     }
 
-    // Animated SVG Runner (Overview tab shows 6 days across iPhone 17 Pro viewport; Business/Expenses keep compact columns)
+    // Centered Exact Column Geometry for iPhone 17 Pro (402px): Overview = 6 cols, Business & Expenses = 8 cols
     const _vpW = (typeof window !== 'undefined' && window.innerWidth) ? Math.min(window.innerWidth, 448) : 402;
-    const _chartInnerW = Math.max(_vpW - 84, 276);
-    const _overviewColPx = Math.floor((_chartInnerW - 40) / 6);
+    const _chartVpW = Math.max(_vpW - 56, 280);
+    const _dailyVisCols = (currentTab === 'all') ? 6 : 8;
+    const _dailyGapPx = (currentTab === 'all') ? 8 : 6;
+    const _dailyColPx = Math.floor(((_chartVpW - 16) - _dailyGapPx * (_dailyVisCols - 1)) / _dailyVisCols);
+    const _dailyUsedW = _dailyVisCols * _dailyColPx + (_dailyVisCols - 1) * _dailyGapPx;
+    const _dailySidePad = Math.max(8, Math.floor((_chartVpW - _dailyUsedW) / 2));
+    const _dailyCount = daysSorted.length;
+    const _dailyCentered = _dailyCount > 0 && _dailyCount < _dailyVisCols;
+    const dailyW = _dailyCount >= _dailyVisCols
+      ? (_dailyCount * _dailyColPx + (_dailyCount - 1) * _dailyGapPx + _dailySidePad * 2)
+      : _chartVpW;
+    const _dailyStageStyle = `height: calc(14.3rem - 39px); min-height: 168px; width: ${dailyW}px; min-width: ${dailyW}px; gap: ${_dailyGapPx}px; padding-left: ${_dailySidePad}px; padding-right: ${_dailySidePad}px;${_dailyCentered ? ' justify-content: center;' : ''}`;
     let dailySvgRunner = '';
-    const dailyW = currentTab === 'all'
-      ? (daysSorted.length >= 6 ? (daysSorted.length * (_overviewColPx + 8) + 16) : _chartInnerW)
-      : Math.max(daysSorted.length * 40, 300);
-    if (daysSorted.length > 1) {
-      const colW = dailyW / daysSorted.length;
+    if (_dailyCount > 1) {
+      const _groupW = _dailyCount * _dailyColPx + (_dailyCount - 1) * _dailyGapPx;
+      const _startX = _dailyCentered ? ((_chartVpW - _groupW) / 2) : _dailySidePad;
       const pts = daysSorted.map((dIso, idx) => {
         const item = dailyMap[dIso];
         const val = isBoxChart ? (item.qty || 0) : (currentTab === 'expenses' ? item.expense : item.revenue);
         const rH = val > 0 ? Math.max(8, Math.round((val / maxDailyVal) * 154)) : 4;
-        const x = (currentTab === 'all' && daysSorted.length >= 6)
-          ? Math.round(8 + (idx + 0.5) * (_overviewColPx + 8))
-          : Math.round((idx + 0.5) * colW);
+        const x = Math.round(_startX + idx * (_dailyColPx + _dailyGapPx) + (_dailyColPx / 2));
         const y = Math.round(177 - rH);
         return { x, y };
       });
@@ -10811,12 +10817,8 @@ function getAnalyticsViewHTML() {
     let chartLegendHtml = '';
     if (currentTab === 'all') {
       chartLegendHtml = `<span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${isEn ? 'Rev' : 'ចំណូល'}</span><span class="text-slate-600">|</span><span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${isEn ? 'Exp' : 'ចំណាយ'}</span>`;
-      const dayColClass = daysSorted.length >= 6
-        ? 'shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20'
-        : 'flex-1 min-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20';
-      const dayColStyle = daysSorted.length >= 6
-        ? `flex: 0 0 ${_overviewColPx}px; width: ${_overviewColPx}px;`
-        : '';
+      const dayColClass = 'shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20';
+      const dayColStyle = `flex: 0 0 ${_dailyColPx}px; width: ${_dailyColPx}px;`;
       const _nowD = new Date();
       const _todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, '0')}-${String(_nowD.getDate()).padStart(2, '0')}`;
       chartBarsHtml = daysSorted.map(dayIso => {
@@ -10869,7 +10871,7 @@ function getAnalyticsViewHTML() {
           const boxRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, (item.qty || 0) / maxDailyVal)) : 0;
           const boxBarStyle = (item.qty || 0) > 0 ? `max(8px, calc(${boxRatio.toFixed(4)} * (100% - 14px)))` : '4px';
           return `
-            <div data-chart-key="${dayIso}" class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+            <div data-chart-key="${dayIso}" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20" style="flex: 0 0 ${_dailyColPx}px; width: ${_dailyColPx}px;">
               <div class="w-full flex-1 relative min-h-0">
                 <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
                   <span class="text-[7.5px] font-mono font-bold text-amber-300 text-center leading-none whitespace-nowrap shrink-0">${item.qty || 0}</span>
@@ -10884,7 +10886,7 @@ function getAnalyticsViewHTML() {
         const revRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.revenue / maxDailyVal)) : 0;
         const revBarStyle = item.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
-          <div data-chart-key="${dayIso}" class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+          <div data-chart-key="${dayIso}" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20" style="flex: 0 0 ${_dailyColPx}px; width: ${_dailyColPx}px;">
             <div class="w-full flex-1 relative min-h-0">
               <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
                 <span class="text-[7.5px] font-mono font-bold text-emerald-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(item.revenue)}</span>
@@ -10908,7 +10910,7 @@ function getAnalyticsViewHTML() {
         const expRatio = maxDailyVal > 0 ? Math.min(1, Math.max(0, item.expense / maxDailyVal)) : 0;
         const expBarStyle = item.expense > 0 ? `max(6px, calc(${expRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
-          <div data-chart-key="${dayIso}" class="flex-1 min-w-[32px] max-w-[42px] h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20">
+          <div data-chart-key="${dayIso}" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group select-none relative z-20" style="flex: 0 0 ${_dailyColPx}px; width: ${_dailyColPx}px;">
             <div class="w-full flex-1 relative min-h-0">
               <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
                 <span class="text-[7.5px] font-mono font-bold text-rose-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(item.expense)}</span>
@@ -11310,7 +11312,7 @@ function getAnalyticsViewHTML() {
       const trendBarsContentHtml = `
         <div id="analytics-trend-bars-view" class="space-y-1.5">
           <div class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
-            <div class="analytics-bar-chart-stage flex items-stretch gap-2 px-3 pb-2 pt-2.5 relative" style="height: calc(14.3rem - 39px); min-height: 168px; min-width: ${dailyW}px;">
+            <div class="analytics-bar-chart-stage flex items-stretch pb-2 pt-2.5 relative" style="${_dailyStageStyle}">
               ${dailySvgRunner}
               ${chartBarsHtml || '<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs py-10">មិនទាន់មានទិន្នន័យប្រចាំថ្ងៃសម្រាប់ខែនេះនៅឡើយទេ</div>'}
             </div>
@@ -11371,7 +11373,7 @@ function getAnalyticsViewHTML() {
           
           <div ${currentTab === 'business' ? `onclick="toggleAnalyticsChartMetric(event)" title="${isEn ? 'Tap bars to switch $ / Boxes' : 'ចុចលើសសរដើម្បីឆ្លាស់ $ ⇄ ប្រអប់'}"` : ''}
                class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5 ${currentTab === 'business' ? 'cursor-pointer' : ''}" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
-            <div class="analytics-bar-chart-stage flex items-stretch gap-2 px-3 pb-2 pt-2.5 relative" style="height: calc(14.3rem - 39px); min-height: 168px; min-width: ${dailyW}px;">
+            <div class="analytics-bar-chart-stage flex items-stretch pb-2 pt-2.5 relative" style="${_dailyStageStyle}">
               ${dailySvgRunner}
               ${chartBarsHtml || '<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs py-10">មិនទាន់មានទិន្នន័យប្រចាំថ្ងៃសម្រាប់ខែនេះនៅឡើយទេ</div>'}
             </div>
@@ -11519,25 +11521,24 @@ function getAnalyticsViewHTML() {
     maxRevenue = Math.max(...displayMonths.map(m => Math.max(monthlyStats[m].revenue, monthlyStats[m].expense)), 100);
   }
 
-  // Animated SVG Trend Polyline with runner arrow for Annual chart (Overview shows 6 months across iPhone 17 Pro viewport, identical style to Month View)
+  // Animated SVG Trend Polyline with runner arrow for Annual chart (Overview 6 cols, Business & Expenses 8 cols centered on iPhone 17 Pro)
   const _annualVpW = (typeof window !== 'undefined' && window.innerWidth) ? Math.min(window.innerWidth, 448) : 402;
-  const _annualChartInnerW = Math.max(_annualVpW - 84, 276);
-  const _annualOverviewColPx = Math.floor((_annualChartInnerW - 40) / 6);
+  const _annualChartVpW = Math.max(_annualVpW - 56, 280);
+  const _annualVisCols = (currentTab === 'all') ? 6 : 8;
+  const _annualGapPx = (currentTab === 'all') ? 8 : 6;
+  const _annualColPx = Math.floor(((_annualChartVpW - 16) - _annualGapPx * (_annualVisCols - 1)) / _annualVisCols);
+  const _annualUsedW = _annualVisCols * _annualColPx + (_annualVisCols - 1) * _annualGapPx;
+  const _annualSidePad = Math.max(8, Math.floor((_annualChartVpW - _annualUsedW) / 2));
+  const annualW = displayMonths.length * _annualColPx + (displayMonths.length - 1) * _annualGapPx + _annualSidePad * 2;
+  const _annualStageStyle = `height: calc(14.3rem - 39px); min-height: 168px; width: ${annualW}px; min-width: ${annualW}px; gap: ${_annualGapPx}px; padding-left: ${_annualSidePad}px; padding-right: ${_annualSidePad}px;`;
   let annualSvgRunner = '';
-  const annualW = currentTab === 'all'
-    ? (displayMonths.length * (_annualOverviewColPx + 8) + 16)
-    : Math.max(displayMonths.length * 44, 320);
   const hasSomeAnnualData = displayMonths.some(m => (monthlyStats[m]?.revenue || 0) > 0 || (monthlyStats[m]?.expense || 0) > 0 || (monthlyStats[m]?.qty || 0) > 0);
   if (displayMonths.length > 1 && hasSomeAnnualData) {
-    const svgW = annualW;
-    const colW = svgW / displayMonths.length;
     const pts = displayMonths.map((m, idx) => {
       const stat = monthlyStats[m];
       const val = isAnnualBoxChart ? (stat.qty || 0) : (currentTab === 'expenses' ? stat.expense : stat.revenue);
       const rH = val > 0 ? Math.max(8, Math.round((val / maxRevenue) * 154)) : 4;
-      const x = currentTab === 'all'
-        ? Math.round(8 + (idx + 0.5) * (_annualOverviewColPx + 8))
-        : Math.round((idx + 0.5) * colW);
+      const x = Math.round(_annualSidePad + idx * (_annualColPx + _annualGapPx) + (_annualColPx / 2));
       const y = Math.round(177 - rH);
       return { x, y };
     });
@@ -11873,7 +11874,7 @@ function getAnalyticsViewHTML() {
       const parts = m.split('-');
       const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualOverviewColPx}px; width: ${_annualOverviewColPx}px;">
+        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualColPx}px; width: ${_annualColPx}px;">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex items-end justify-center gap-0.5">
               <div class="w-1/2 h-full flex flex-col items-center justify-end gap-1">
@@ -11903,7 +11904,7 @@ function getAnalyticsViewHTML() {
         const boxRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, (stat.qty || 0) / maxRevenue)) : 0;
         const boxBarStyle = (stat.qty || 0) > 0 ? `max(8px, calc(${boxRatio.toFixed(4)} * (100% - 14px)))` : '4px';
         return `
-          <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+          <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualColPx}px; width: ${_annualColPx}px;">
             <div class="w-full flex-1 relative min-h-0">
               <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
                 <span class="text-[7.5px] font-mono font-bold text-amber-300 text-center leading-none whitespace-nowrap shrink-0">${stat.qty || 0}</span>
@@ -11918,7 +11919,7 @@ function getAnalyticsViewHTML() {
       const revRatio = maxRevenue > 0 ? Math.min(1, Math.max(0, stat.revenue / maxRevenue)) : 0;
       const revBarStyle = stat.revenue > 0 ? `max(8px, calc(${revRatio.toFixed(4)} * (100% - 14px)))` : '4px';
       return `
-        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualColPx}px; width: ${_annualColPx}px;">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
               <span class="text-[7.5px] font-mono font-bold text-emerald-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.revenue)}</span>
@@ -11940,7 +11941,7 @@ function getAnalyticsViewHTML() {
       const parts = m.split('-');
       const mLabel = isEn ? (enShortMonthNames[parseInt(parts[1], 10) - 1] || parts[1]) : `ខែ ${parts[1]}`;
       return `
-        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="flex-1 min-w-[36px] max-w-[44px] h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20">
+        <div data-chart-key="${m}" onclick="setAnalyticsMonth('${m}')" class="shrink-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer select-none relative z-20" style="flex: 0 0 ${_annualColPx}px; width: ${_annualColPx}px;">
           <div class="w-full flex-1 relative min-h-0">
             <div class="absolute inset-0 flex flex-col items-center justify-end gap-1">
               <span class="text-[7.5px] font-mono font-bold text-rose-400 text-center leading-none whitespace-nowrap shrink-0">$${Math.round(stat.expense)}</span>
@@ -12161,7 +12162,7 @@ function getAnalyticsViewHTML() {
           </div>
 
           <div class="overflow-x-auto pb-1 pt-0 no-scrollbar rounded-2xl bg-black/20 border border-white/5" style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;">
-            <div class="analytics-bar-chart-stage flex items-stretch gap-2 px-3 pb-2 pt-2.5 relative" style="height: calc(14.3rem - 39px); min-height: 168px; min-width: ${annualW}px;">
+            <div class="analytics-bar-chart-stage flex items-stretch pb-2 pt-2.5 relative" style="${_annualStageStyle}">
               ${annualSvgRunner}
               ${annualBarsHtml}
             </div>
@@ -16732,7 +16733,7 @@ function getPayablesCycleStockData(cycleNum, monthKey) {
     if (o.isoDate < range.startIso || o.isoDate > range.endIso) return false;
 
     const isRwd = o.isReward || (o.note && o.note.includes('រង្វាន់'));
-    const isRet = o.isReturn || (o.note && o.note.includes('ត្រឡប់'));
+    const isRet = o.isReturn || (o.note && (o.note.includes('ត្រឡប់') || o.note.includes('ថ្នាំចាស់')));
     if (isRwd || isRet) return false;
 
     return true;
@@ -24514,7 +24515,7 @@ function renderMetaAdsIconSvg(cls = 'w-3 h-3') {
   return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg>`;
 }
 
-const CURRENT_APP_VERSION = '67.88';
+const CURRENT_APP_VERSION = '67.89';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -27519,7 +27520,7 @@ function renderHRDocumentContent() {
             <p class="text-[10px]">នាយកដ្ឋានធនធានមនុស្ស & ប្រតិបត្តិការ (HR)</p>
           </div>
           <div class="text-right font-mono text-[10.5px]">
-            <p>លេខ៖ BST-HR-${memberId.replace(/[^0-9]/g, '') || '001'}/2026</p>
+            <p>លេខ៖ BST-HR-${memberId.replace(/[^0-9]/g, '') || '001'}/${new Date().getFullYear()}</p>
             <p>កាលបរិច្ឆេទ៖ ${dateStr}</p>
           </div>
         </div>
@@ -34139,7 +34140,7 @@ function computePagesReportMetrics() {
   const buyFollowB = entries.reduce((sum, e) => sum + (e.buyFollowB || 0), 0);
 
   const isoParts = (targetIso || '').split('-');
-  const yyyy = isoParts[0] || '2026';
+  const yyyy = isoParts[0] || String(new Date().getFullYear());
   const mm = isoParts[1] || '11';
   const dd = isoParts[2] || '08';
   const targetDate = new Date(parseInt(yyyy, 10), parseInt(mm, 10) - 1, parseInt(dd, 10));
@@ -35225,7 +35226,31 @@ function getSafeWebhookSheetId(candidateId = null, allowBostarTrack = false) {
   return raw;
 }
 
-const COMPANY_GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSd_hP30dqB-F5gCV44AuxcftgmoDjo5zzkN-NSMiK-1rDEqPQ/formResponse';
+const COMPANY_GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdrg4KpDe8kVJnP0E9mOjdJwzAwprgtRcZD9C6mxLXJ_xQXKw/formResponse';
+
+// VST 2027 Form Seller Name Mapping (Silent Form-only mapping — preserves App & Sheet member names 100%)
+const VST2027_FORM_SELLER_ALIASES = {
+  'ហ៊ួរ យ៉ារិទ្ធ': 'ហួរ យ៉ារិទ្ធ',
+  'ម៉ិច ច័ន្ទសុជាតា': 'មុិច ច័ន្ទសុជាតា'
+};
+
+const VST2027_FORM_MISSING_SELLERS = new Set([
+  'ហែម ចន្ធី',
+  'ប៊ិច ឧត្តម',
+  'ស្រឿន លាងហាក់',
+  'អែម រ៉ានុត',
+  'ស្រឿន ហ៊ុនថា'
+]);
+
+function mapSellerNameToVst2027FormOption(rawName) {
+  const cleaned = String(rawName || '')
+    .replace(/^(លោកស្រី|អ្នកគ្រូ|លោកគ្រូ|កញ្ញា|លោក|បង)\s*/u, '')
+    .trim();
+  if (!cleaned) return '(អ្នកលក់ថ្មី) Bech Nora';
+  if (VST2027_FORM_SELLER_ALIASES[cleaned]) return VST2027_FORM_SELLER_ALIASES[cleaned];
+  if (VST2027_FORM_MISSING_SELLERS.has(cleaned)) return '(អ្នកលក់ថ្មី) Bech Nora';
+  return cleaned;
+}
 
 function onSellerNameChange(val) {
   const latinBadge = document.getElementById('order-seller-latin-disp');
@@ -35371,33 +35396,10 @@ function isPureEmmiOrder(orderData) {
  * to 'Bech_Nora_Emmi' when the order is pure Emmi, and restores the previous leader otherwise.
  */
 function syncTeamFieldForEmmi() {
+  // VST 2027 Form uses unified 'Bech Nora' team for all products (including Emmi)
   const teamInput = document.getElementById('order-field-team');
-  if (!teamInput) return;
-  const pureEmmi = isPureEmmiOrder({
-    qtyEmmi: currentOrderProducts.emmi || 0,
-    qtyYL: currentOrderProducts.yl || 0,
-    qtyYLP: currentOrderProducts.ylp || 0,
-    qtyKN: currentOrderProducts.kn || 0,
-    qtyPDO: currentOrderProducts.pdo || 0,
-    qtySGP: currentOrderProducts.sgp || 0,
-    bonusKN: currentOrderBonusProducts?.kn || 0,
-    bonusPDO: currentOrderBonusProducts?.pdo || 0,
-    bonusYL: currentOrderBonusProducts?.yl || 0,
-    bonusYLP: currentOrderBonusProducts?.ylp || 0,
-    bonusSGP: currentOrderBonusProducts?.sgp || 0
-  });
-  const curVal = (teamInput.value || '').trim();
-  if (pureEmmi) {
-    if (curVal && curVal !== 'Bech_Nora_Emmi') {
-      window.__preEmmiTeamValue = curVal;
-    }
-    teamInput.value = 'Bech_Nora_Emmi';
-  } else if (curVal === 'Bech_Nora_Emmi') {
-    const sellerVal = (document.getElementById('order-field-seller')?.value || '').trim();
-    const fallbackTeam = window.__preEmmiTeamValue ||
-      (currentOrderEntryMode === 'telegram' && typeof getManagerLatinCode === 'function' ? getManagerLatinCode(sellerVal, 'Bech_Nora') : 'Bech_Nora') ||
-      'Bech_Nora';
-    teamInput.value = fallbackTeam;
+  if (teamInput && (teamInput.value || '').trim() === 'Bech_Nora_Emmi') {
+    teamInput.value = window.__preEmmiTeamValue || 'Bech_Nora';
     window.__preEmmiTeamValue = null;
   }
 }
@@ -35405,9 +35407,13 @@ function syncTeamFieldForEmmi() {
 async function submitToCompanyGoogleForm(orderData) {
   try {
     const params = new URLSearchParams();
-    
-    // 1. Date: Year, Month, Day
-    let y = '2026', m = '10', d = '19';
+    params.append('fvv', '1');
+
+    // 1. Date: Year, Month, Day (entry.588604852)
+    const nowDate = new Date();
+    let y = String(nowDate.getFullYear());
+    let m = String(nowDate.getMonth() + 1);
+    let d = String(nowDate.getDate());
     if (orderData.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(orderData.isoDate)) {
       const parts = orderData.isoDate.split('-');
       y = parts[0];
@@ -35418,69 +35424,57 @@ async function submitToCompanyGoogleForm(orderData) {
       d = String(parseInt(parts[0], 10));
       m = String(parseInt(parts[1], 10));
       y = parts[2];
-    } else {
-      const now = new Date();
-      y = String(now.getFullYear());
-      m = String(now.getMonth() + 1);
-      d = String(now.getDate());
     }
-    params.append('entry.1581364351_year', y);
-    params.append('entry.1581364351_month', m);
-    params.append('entry.1581364351_day', d);
+    params.append('entry.588604852_year', y);
+    params.append('entry.588604852_month', m);
+    params.append('entry.588604852_day', d);
 
-    // 2. Team: Bech_Nora_Emmi when pure Emmi order, otherwise Bech_Nora
-    const companyFormTeam = isPureEmmiOrder(orderData) ? 'Bech_Nora_Emmi' : 'Bech_Nora';
-    params.append('entry.2053044994', companyFormTeam);
+    // 2. Team Leader (entry.295978591): Exact VST 2027 dropdown value 'Bech Nora'
+    params.append('entry.295978591', 'Bech Nora');
 
-    // 3. Seller Name (Khmer)
-    params.append('entry.193760049', orderData.seller || '');
+    // 3. Seller Name Khmer (entry.831619814): Silent Form Name Mapping
+    params.append('entry.831619814', mapSellerNameToVst2027FormOption(orderData.seller));
 
-    // 4. Seller Phone / No
-    params.append('entry.1250998064', orderData.sellerPhone || '');
+    // 4. Seller's Name English (entry.638963646): English regex ^[A-Za-z][A-Za-z .'-]+$
+    const rawLatin = orderData.sellerLatin || (typeof getSellerLatinName === 'function' ? getSellerLatinName(orderData.seller) : '');
+    const cleanLatin = String(rawLatin || '').replace(/[^A-Za-z .'-]/g, '').replace(/\s+/g, ' ').trim();
+    params.append('entry.638963646', /^[A-Za-z][A-Za-z .'-]+$/.test(cleanLatin) ? cleanLatin : 'Bech Nora');
 
-    // 5. Products (quantity 1 to 10)
-    if (orderData.qtyYLP > 0) params.append('entry.404230430', String(orderData.qtyYLP));
-    if (orderData.qtyYL > 0) params.append('entry.2028258738', String(orderData.qtyYL));
-    if (orderData.qtyKN > 0) params.append('entry.1166279805', String(orderData.qtyKN));
-    if (orderData.qtyPDO > 0) params.append('entry.1229436075', String(orderData.qtyPDO));
-    if (orderData.qtyEmmi > 0) params.append('entry.1958386252', String(orderData.qtyEmmi));
-    if (orderData.qtySGP > 0) params.append('entry.629009419', String(orderData.qtySGP));
+    // 5. Products Grid (VST 2027 accepts '1'..'5' per product; use rawProducts so ថ្នាំចាស់ still sends real qty)
+    const rp = orderData.rawProducts || {};
+    const clampFormQty = (n) => {
+      const v = Number(n) || 0;
+      if (v <= 0) return 0;
+      return Math.min(5, Math.round(v));
+    };
+    const qEmmi = clampFormQty(rp.emmi !== undefined ? rp.emmi : orderData.qtyEmmi);
+    const qKN = clampFormQty(rp.kn !== undefined ? rp.kn : orderData.qtyKN);
+    const qPDO = clampFormQty(rp.pdo !== undefined ? rp.pdo : orderData.qtyPDO);
+    const qYL = clampFormQty(rp.yl !== undefined ? rp.yl : orderData.qtyYL);
+    const qYLP = clampFormQty(rp.ylp !== undefined ? rp.ylp : orderData.qtyYLP);
+    const qSGP = clampFormQty(rp.sgp !== undefined ? rp.sgp : orderData.qtySGP);
 
-    // 6. Bonus Products (Question 6: 1 to 5)
-    const bKN = orderData.bonusKN || currentOrderBonusProducts?.kn || 0;
-    const bPDO = orderData.bonusPDO || currentOrderBonusProducts?.pdo || 0;
-    const bYL = orderData.bonusYL || currentOrderBonusProducts?.yl || 0;
-    const bYLP = orderData.bonusYLP || currentOrderBonusProducts?.ylp || 0;
-    const bSGP = orderData.bonusSGP || currentOrderBonusProducts?.sgp || 0;
-    if (bKN > 0) params.append('entry.1353799287', String(bKN));
-    if (bPDO > 0) params.append('entry.2029441742', String(bPDO));
-    if (bYL > 0) params.append('entry.1815013043', String(bYL));
-    if (bYLP > 0) params.append('entry.1526819650', String(bYLP));
-    if (bSGP > 0) params.append('entry.1318429125', String(bSGP));
+    if (qEmmi > 0) params.append('entry.1455175413', String(qEmmi));
+    if (qKN > 0) params.append('entry.764530041', String(qKN));
+    if (qPDO > 0) params.append('entry.844622946', String(qPDO));
+    if (qYL > 0) params.append('entry.1358668783', String(qYL));
+    if (qYLP > 0) params.append('entry.1393062089', String(qYLP));
+    if (qSGP > 0) params.append('entry.1319131288', String(qSGP));
 
-    // 7. Price (clean number string: គោរពតម្លៃអ្នកលក់ មិនលុបតម្លៃចោលឡើយ)
-    let companyFormPrice = '';
-    const isThai = (orderData.deliveryMethod && (orderData.deliveryMethod.toLowerCase().includes('thai') || orderData.deliveryMethod.includes('ថៃ'))) || (orderData.currency === 'THB') || Boolean(orderData.thaiBaht);
-    if (isThai) {
-      companyFormPrice = orderData.thaiBaht || orderData.price || orderData.priceRaw || '';
-    } else {
-      companyFormPrice = (orderData.totalAmount !== undefined && orderData.totalAmount !== null && orderData.totalAmount !== '')
-        ? String(orderData.totalAmount)
-        : (orderData.price || orderData.priceRaw || '');
-    }
-    params.append('entry.615821671', String(companyFormPrice));
+    // 6. Receiver Phone (entry.1912376975)
+    params.append('entry.1912376975', String(orderData.phone || '').trim());
 
-    // 8. Receiver No (Phone)
-    params.append('entry.1618786820', orderData.phone || '');
+    // 7. Recipient Name (entry.1629787088)
+    params.append('entry.1629787088', String(orderData.customer || '').trim());
 
-    // 9. Customer (Recipient Name)
-    params.append('entry.485783433', orderData.customer || '');
-
-    // 10. Address (Required field with fallback dash to prevent 400 rejection)
+    // 8. Address (entry.1585538135)
     const locClean = (orderData.location || '').trim();
-    params.append('entry.1844490282', locClean || '-');
+    params.append('entry.1585538135', locClean || '-');
 
-    // 11. Delivery (exact enum value)
+    // 9. Note (entry.607971371)
+    params.append('entry.607971371', String(orderData.note || '').trim());
+
+    // 10. Delivery Method (entry.1997426589) -> exact 7 VST 2027 options
     let delivVal = 'VET(COD)';
     const dStr = (orderData.deliveryMethod || '').toLowerCase();
     if (dStr.includes('thai') || dStr.includes('ថៃ')) {
@@ -35496,14 +35490,31 @@ async function submitToCompanyGoogleForm(orderData) {
     } else if (dStr.includes('vet')) {
       delivVal = 'VET';
     }
-    params.append('entry.77621526', delivVal);
+    params.append('entry.1997426589', delivVal);
 
-    // 12. Note
-    params.append('entry.1529022117', orderData.note || '');
-
-    // 13. Seller's Latin Name
-    const latinName = orderData.sellerLatin || getSellerLatinName(orderData.seller);
-    params.append('entry.1608045144', latinName);
+    // 11. Multi-Page Branching (Page 1 = Thailand, Page 2 = Cambodia)
+    const isThaiBranch = (delivVal === 'Thai ✅COD' || delivVal === 'Thai ❌COD');
+    if (isThaiBranch) {
+      params.append('pageHistory', '0,1');
+      const bahtPrice = Math.round(cleanNumber(orderData.thaiBaht || orderData.price || orderData.priceRaw) || 0);
+      params.append('entry.596530186', bahtPrice > 0 ? String(bahtPrice) : '');
+      const medType = (orderData.thaiMedicineType === 'ថ្នាំចាស់' || orderData.isReturn) ? 'ថ្នាំចាស់' : 'ថ្នាំធម្មតា';
+      params.append('entry.568374901', medType);
+    } else {
+      params.append('pageHistory', '0,2');
+      const isKhr = (orderData.currency === 'KHR');
+      let khPrice = '';
+      if (isKhr) {
+        const rawVal = cleanNumber(orderData.priceRaw) || 0;
+        const fullRiel = (rawVal === 18 || rawVal === 36) ? (rawVal * 10000) : (rawVal > 0 && rawVal < 1000 ? rawVal * 10000 : rawVal);
+        khPrice = fullRiel > 0 ? String(Math.round(fullRiel)) : '';
+      } else {
+        const usdVal = cleanNumber(orderData.totalAmount) || cleanNumber(orderData.priceRaw) || 0;
+        khPrice = usdVal > 0 ? String(Number(usdVal.toFixed(2))) : '';
+      }
+      params.append('entry.1527814457', khPrice);
+      params.append('entry.2126676787', isKhr ? '៛ រៀល' : '$ ដុល្លារ');
+    }
 
     // Submit to Company Google Form
     await fetch(COMPANY_GOOGLE_FORM_URL, {
@@ -35520,6 +35531,8 @@ async function submitToCompanyGoogleForm(orderData) {
     return false;
   }
 }
+
+let currentThaiMedicineType = 'ថ្នាំធម្មតា';
 
 let currentOrderMode = 'paste';
 let currentOrderType = 'standard';
@@ -35549,7 +35562,7 @@ function cleanNumber(val) {
   return isNaN(num) ? 0 : num;
 }
 
-let miniCalYear = 2026;
+let miniCalYear = new Date().getFullYear();
 let miniCalMonth = 9; // 0-indexed (9 = October)
 let miniCalSelectedDay = 15;
 
@@ -35789,8 +35802,68 @@ function openOrderDatePicker() {
   toggleOrderMiniCalendar();
 }
 
+function isCurrentOrderThaiDelivery() {
+  const deliv = (document.getElementById('order-field-delivery')?.value || '').trim().toLowerCase();
+  return deliv.includes('thai') || deliv.includes('ថៃ');
+}
+
+function syncOrderCurrencyLock() {
+  const isThai = isCurrentOrderThaiDelivery();
+  const btnKhr = document.getElementById('curr-btn-khr');
+  const btnThb = document.getElementById('curr-btn-thb');
+  const btnUsd = document.getElementById('curr-btn-usd');
+
+  const setBtnDisabled = (btn, disabled) => {
+    if (!btn) return;
+    btn.disabled = disabled;
+    if (disabled) {
+      btn.classList.add('opacity-25', 'pointer-events-none');
+    } else {
+      btn.classList.remove('opacity-25', 'pointer-events-none');
+    }
+  };
+
+  if (isThai) {
+    setBtnDisabled(btnKhr, true);
+    setBtnDisabled(btnUsd, true);
+    setBtnDisabled(btnThb, false);
+  } else {
+    setBtnDisabled(btnKhr, false);
+    setBtnDisabled(btnUsd, false);
+    setBtnDisabled(btnThb, true);
+  }
+}
+
+function setThaiMedicineType(type) {
+  currentThaiMedicineType = (type === 'ថ្នាំចាស់') ? 'ថ្នាំចាស់' : 'ថ្នាំធម្មតា';
+  const hiddenInput = document.getElementById('order-field-thai-medicine');
+  if (hiddenInput) hiddenInput.value = currentThaiMedicineType;
+
+  const btnNormal = document.getElementById('btn-thai-med-normal');
+  const btnOld = document.getElementById('btn-thai-med-old');
+
+  const activeNormal = 'px-2 py-0.5 rounded-md text-[10px] font-bold transition bg-orange-500/25 text-orange-300 border border-orange-500/50 active:scale-95 whitespace-nowrap';
+  const activeOld = 'px-2 py-0.5 rounded-md text-[10px] font-bold transition bg-sky-500/25 text-sky-300 border border-sky-500/50 active:scale-95 whitespace-nowrap';
+  const inactiveCls = 'px-2 py-0.5 rounded-md text-[10px] font-bold transition text-slate-400 hover:text-white border border-transparent active:scale-95 whitespace-nowrap';
+
+  if (btnNormal) btnNormal.className = (currentThaiMedicineType === 'ថ្នាំធម្មតា') ? activeNormal : inactiveCls;
+  if (btnOld) btnOld.className = (currentThaiMedicineType === 'ថ្នាំចាស់') ? activeOld : inactiveCls;
+
+  if (typeof updateAutoOrderNote === 'function') updateAutoOrderNote();
+  if (typeof calculateOrderFinancials === 'function') calculateOrderFinancials();
+  if (typeof checkOrderSubmitValidation === 'function') checkOrderSubmitValidation();
+}
+window.setThaiMedicineType = setThaiMedicineType;
+
 function setOrderCurrency(curr) {
-  currentOrderCurrency = curr || 'USD';
+  const isThai = isCurrentOrderThaiDelivery();
+  let safeCurr = curr || 'USD';
+  if (isThai) {
+    safeCurr = 'THB';
+  } else if (safeCurr === 'THB') {
+    safeCurr = 'USD';
+  }
+  currentOrderCurrency = safeCurr;
   const btnKhr = document.getElementById('curr-btn-khr');
   const btnThb = document.getElementById('curr-btn-thb');
   const btnUsd = document.getElementById('curr-btn-usd');
@@ -35802,13 +35875,77 @@ function setOrderCurrency(curr) {
   if (btnThb) btnThb.className = (currentOrderCurrency === 'THB' ? activeCls : inactiveCls);
   if (btnUsd) btnUsd.className = (currentOrderCurrency === 'USD' ? activeCls : inactiveCls);
 
+  syncOrderCurrencyLock();
   onPriceRawInput(false);
 }
+
+let isOrderPriceManuallyEdited = false;
+let lastOrderDeliveryWasThai = false;
+
+// Smart Auto-Pricing Table (derived from Master Data real orders — always editable by member)
+const SMART_ORDER_PRICING = {
+  thai: {
+    std: { 1: 1800, 2: 3000, 3: 4500, 4: 5700, 5: 6400 },
+    emmi: { 1: 1500, 2: 2500, 3: 3600, 4: 4600, 5: 5500 }
+  },
+  kh: {
+    std: { 1: 45, 2: 80, 3: 120, 4: 150, 5: 180 },
+    emmi: { 1: 35, 2: 60, 3: 90, 4: 120, 5: 150 }
+  }
+};
+
+function computeSmartTierPrice(qty, table, extraPerBox) {
+  if (!qty || qty <= 0) return 0;
+  if (table[qty] !== undefined) return table[qty];
+  return (table[5] || 0) + ((qty - 5) * extraPerBox);
+}
+
+function getSmartOrderSellingPrice(isThai, currency) {
+  const stdBoxes = (currentOrderProducts.yl || 0) + (currentOrderProducts.ylp || 0) +
+                   (currentOrderProducts.kn || 0) + (currentOrderProducts.pdo || 0) +
+                   (currentOrderProducts.sgp || 0);
+  const emmiBoxes = (currentOrderProducts.emmi || 0);
+  if (stdBoxes + emmiBoxes <= 0) return 0;
+
+  if (isThai) {
+    const stdBaht = computeSmartTierPrice(stdBoxes, SMART_ORDER_PRICING.thai.std, 1200);
+    const emmiBaht = computeSmartTierPrice(emmiBoxes, SMART_ORDER_PRICING.thai.emmi, 1100);
+    return stdBaht + emmiBaht;
+  }
+
+  const stdUsd = computeSmartTierPrice(stdBoxes, SMART_ORDER_PRICING.kh.std, 35);
+  const emmiUsd = computeSmartTierPrice(emmiBoxes, SMART_ORDER_PRICING.kh.emmi, 30);
+  const totalUsd = stdUsd + emmiUsd;
+  return (currency === 'KHR') ? (totalUsd * 4000) : totalUsd;
+}
+
+function applySmartOrderPrice(force = false) {
+  const priceRawInput = document.getElementById('order-field-price-raw');
+  if (!priceRawInput) return;
+  if (!force && isOrderPriceManuallyEdited) return;
+
+  const isThai = isCurrentOrderThaiDelivery();
+  const smartPrice = getSmartOrderSellingPrice(isThai, currentOrderCurrency);
+
+  if (smartPrice > 0) {
+    priceRawInput.value = String(smartPrice);
+    isOrderPriceManuallyEdited = false;
+    onPriceRawInput(false);
+  } else if (!isOrderPriceManuallyEdited) {
+    priceRawInput.value = '';
+    onPriceRawInput(false);
+  }
+}
+window.applySmartOrderPrice = applySmartOrderPrice;
 
 function onPriceRawInput(isTyping = false) {
   const priceRawInput = document.getElementById('order-field-price-raw');
   const totalUsdInput = document.getElementById('order-field-total-usd');
   const raw = cleanNumber(priceRawInput?.value);
+
+  if (isTyping) {
+    isOrderPriceManuallyEdited = true;
+  }
 
   if (!raw || raw <= 0) {
     if (totalUsdInput) totalUsdInput.value = '';
@@ -35816,8 +35953,9 @@ function onPriceRawInput(isTyping = false) {
     return;
   }
 
-  // ពេលវាយបញ្ចូល Auto-Switch ឆ្លាតវៃតាមទំហំលេខ៖
-  if (isTyping) {
+  // ពេលវាយបញ្ចូល Auto-Switch ឆ្លាតវៃតាមទំហំលេខ (គោរពការចាក់សោរូបិយប័ណ្ណតាមប្រទេស)៖
+  const isThai = isCurrentOrderThaiDelivery();
+  if (isTyping && !isThai) {
     if (raw >= 10000 && currentOrderCurrency !== 'KHR') {
       // លេខពេញរៀល ដូចជា 180000, 360000, 600000 ➔ ប្តូរទៅ ៛ (KHR)
       setOrderCurrency('KHR');
@@ -35825,10 +35963,6 @@ function onPriceRawInput(isTyping = false) {
     } else if ((raw === 18 || raw === 36) && currentOrderCurrency !== 'KHR') {
       // លេខកាត់រៀល 18 (180,000៛) ឬ 36 (360,000៛) ➔ ប្តូរទៅ ៛ (KHR)
       setOrderCurrency('KHR');
-      return;
-    } else if (raw >= 1000 && raw < 10000 && currentOrderCurrency !== 'THB') {
-      // លេខបាតថៃ 3000, 3400, 6400, 7500... ➔ ប្តូរទៅ ฿ (THB)
-      setOrderCurrency('THB');
       return;
     } else if (raw > 0 && raw < 1000 && raw !== 18 && raw !== 36 && currentOrderCurrency === 'KHR') {
       // បើវាយលេខដុល្លារដូចជា 50, 90, 135, 150 ក្នុងពេលកំពុងជាប់ ៛ ➔ Auto-Switch ទៅ $ (USD) ភ្លាម!
@@ -36170,20 +36304,31 @@ function generateBilingualTelegramOrderText(recordOrForm = null, leaderOverride 
   const totalBonusBoxes = bKN + bPDO + bYL + bYLP + bSGP + (bKN === 0 && bPDO === 0 && bYL === 0 && bYLP === 0 && bSGP === 0 && free > 0 ? free : 0);
   const totalBoxesAll = saleBoxes + totalBonusBoxes;
 
+  const isThaiDeliveryTg = cleanDelivery.toLowerCase().includes('thai') || cleanDelivery.includes('ថៃ');
+  const thaiMedTypeTg = (recordOrForm && recordOrForm.thaiMedicineType)
+    ? recordOrForm.thaiMedicineType
+    : (typeof currentThaiMedicineType !== 'undefined' ? currentThaiMedicineType : 'ថ្នាំធម្មតា');
+
   const lines = [
     '🔔 មានការកុម្មង់ទំនិញថ្មីចូល 🔔',
     '',
     `🆔 Order Row: ${orderRowText}`,
-    `📦 ចំនួនទិញ (Sale): ${saleBoxes} ប្រអប់`,
-    `🎁 ប្រអប់ថែម (Bonus): ${totalBonusBoxes} ប្រអប់`,
+    `📦 ចំនួនទិញ (Sale): ${saleBoxes} ប្រអប់`
+  ];
+
+  if (totalBonusBoxes > 0) {
+    lines.push(`🎁 ប្រអប់ថែម (Bonus): ${totalBonusBoxes} ប្រអប់`);
+  }
+
+  lines.push(
     `🚚 សរុប(Total): ${totalBoxesAll} ប្រអប់`,
     '',
     `▪️ កាលបរិច្ឆេទ(Date): ${formattedDate}`,
     `▪️ ថ្នាក់ដឹកនាំ(Team): ${managerCode || 'Bech_Nora'}`,
     `▪️ ឈ្មោះអ្នកលក់: ${seller}`
-  ];
+  );
 
-  if (sellerPhone && !cleanDelivery.toLowerCase().includes('thai')) {
+  if (sellerPhone && !isThaiDeliveryTg) {
     lines.push(`▪️ លេខអ្នកលក់(Seller No): ${sellerPhone}`);
   }
 
@@ -36197,6 +36342,10 @@ function generateBilingualTelegramOrderText(recordOrForm = null, leaderOverride 
 
   lines.push(`▪️ អាសយដ្ឋាន(Address): ${location || 'ភ្នំពេញ'}`);
   lines.push(`▪️ ដឹកជញ្ជូនតាម(Delivery): ${cleanDelivery}`);
+
+  if (isThaiDeliveryTg) {
+    lines.push(`▪️ ប្រភេទថ្នាំ: ${thaiMedTypeTg || 'ថ្នាំធម្មតា'}`);
+  }
 
   if (note && note.trim()) {
     lines.push(`▪️ ចំណាំ(Note): ${note.trim()}`);
@@ -36950,6 +37099,8 @@ function openNewOrderModal(mode = 'dock') {
   // Reset products: 0 by default (គ្មានទិន្នន័យស្រាប់ឡើយ)
   currentOrderProducts = { yl: 0, ylp: 0, kn: 0, pdo: 0, emmi: 0, sgp: 0 };
   currentOrderBonusProducts = { kn: 0, pdo: 0, yl: 0, ylp: 0, sgp: 0 };
+  isOrderPriceManuallyEdited = false;
+  if (typeof setThaiMedicineType === 'function') setThaiMedicineType('ថ្នាំធម្មតា');
   hasCopiedOrderTelegram = false;
   hasSlidSubmittedDockOrder = false;
   lastSubmittedDockOrderRecord = null;
@@ -36984,7 +37135,8 @@ function openNewOrderModal(mode = 'dock') {
   // Initialize swipe gestures on product cards
   setTimeout(initProductSwipeGestures, 50);
 
-  if (typeof updateDeliveryShippingDefault === 'function') updateDeliveryShippingDefault();
+  isOrderPriceManuallyEdited = true;
+  if (typeof updateDeliveryShippingDefault === 'function') updateDeliveryShippingDefault(true);
   const calPopup = document.getElementById('expense-mini-calendar-popup');
   if (calPopup) calPopup.classList.add('hidden');
   document.removeEventListener('pointerdown', closeExpenseMiniCalendarOnClickOutside, { capture: true });
@@ -37711,6 +37863,8 @@ function clearOrderInput() {
 
   currentOrderProducts = { yl: 0, ylp: 0, kn: 0, pdo: 0, emmi: 0, sgp: 0 };
   currentOrderBonusProducts = { kn: 0, pdo: 0, yl: 0, ylp: 0, sgp: 0 };
+  isOrderPriceManuallyEdited = false;
+  if (typeof setThaiMedicineType === 'function') setThaiMedicineType('ថ្នាំធម្មតា');
   hasCopiedOrderTelegram = false;
   hasSlidSubmittedDockOrder = false;
   lastSubmittedDockOrderRecord = null;
@@ -37763,10 +37917,16 @@ function updateAutoOrderNote() {
   const cleanedVal = currentVal
     .replace(/^លក់រង្វាន់\s*(\(\d+\s*ប្រអប់\))?\s*[-:\s]?\s*/i, '')
     .replace(/^លក់អីវ៉ាន់ត្រឡប់\s*(\(\d+\s*ប្រអប់\))?\s*[-:\s]?\s*/i, '')
+    .replace(/^ថ្នាំចាស់\s*(\(\d+\s*ប្រអប់\))?\s*[-:\s]?\s*/i, '')
     .trim();
+
+  const isThaiOldMed = isCurrentOrderThaiDelivery() && currentThaiMedicineType === 'ថ្នាំចាស់';
 
   if (currentOrderType === 'reward') {
     const prefix = totalBoxes > 0 ? `លក់រង្វាន់ (${totalBoxes} ប្រអប់)` : 'លក់រង្វាន់';
+    noteInput.value = cleanedVal ? `${prefix} - ${cleanedVal}` : prefix;
+  } else if (isThaiOldMed) {
+    const prefix = totalBoxes > 0 ? `ថ្នាំចាស់ (${totalBoxes} ប្រអប់)` : 'ថ្នាំចាស់';
     noteInput.value = cleanedVal ? `${prefix} - ${cleanedVal}` : prefix;
   } else if (currentOrderType === 'return') {
     const prefix = totalBoxes > 0 ? `លក់អីវ៉ាន់ត្រឡប់ (${totalBoxes} ប្រអប់)` : 'លក់អីវ៉ាន់ត្រឡប់';
@@ -37849,7 +38009,8 @@ function setOrderType(type) {
       idInput.placeholder = (currentOrderEntryMode === 'dock') ? '#B001' : '#';
       idInput.readOnly = (currentOrderEntryMode === 'dock');
     }
-    if (typeof updateDeliveryShippingDefault === 'function') updateDeliveryShippingDefault();
+    isOrderPriceManuallyEdited = true;
+  if (typeof updateDeliveryShippingDefault === 'function') updateDeliveryShippingDefault(true);
   }
 
   if (currentOrderEntryMode === 'dock' && capsuleBtn) {
@@ -37866,8 +38027,13 @@ function setOrderType(type) {
 
 function adjustProductQty(prod, delta) {
   if (currentOrderProducts[prod] !== undefined) {
-    currentOrderProducts[prod] = Math.max(0, (currentOrderProducts[prod] || 0) + delta);
+    const nextQty = Math.max(0, (currentOrderProducts[prod] || 0) + delta);
+    currentOrderProducts[prod] = nextQty;
+    if (delta > 0 && nextQty > 5 && typeof showToastNotification === 'function') {
+      showToastNotification('ℹ️ Form ក្រុមហ៊ុនកំណត់ត្រឹម ៥ ប្រអប់/មុខ (សូមសាកសួរព័ត៌មានពី អ្នកគ្រូ ណាត)');
+    }
     updateProductQtyDisplay();
+    applySmartOrderPrice(true);
     updateAutoOrderNote();
     calculateOrderFinancials();
     checkOrderSubmitValidation();
@@ -37983,7 +38149,7 @@ function updateBonusCardState() {
     if (grid) grid.classList.add('hidden');
     const needed = 4 - (eligible % 4);
     if (hintText) {
-      hintText.innerText = `ទិញគ្រប់ ៤ ប្រអប់នៃផលិតផលចូលរួម ថែមបាន ១ ប្រអប់ (ខ្វះ ${needed} ប្រអប់ទៀត)`;
+      hintText.innerText = `ទិញ\u200Bគ្រប់ ៤ ប្រអប់នៃផលិតផលចូលរួម ថែមបាន ១ ប្រអប់ (ខ្វះ ${needed} ប្រអប់ទៀត)`;
     }
     if (badge) {
       badge.className = 'px-2 py-0.5 rounded-lg bg-white/5 text-slate-400 border border-white/10 font-bold font-mono text-[10px] transition-all';
@@ -38081,11 +38247,12 @@ function calculateOrderFinancials() {
   const totalUsd = cleanNumber(totalUsdInput?.value) || 0;
   const shipFee = cleanNumber(shipInput?.value) || 0;
 
+  const isThaiOldMed = isCurrentOrderThaiDelivery() && currentThaiMedicineType === 'ថ្នាំចាស់';
   let stockCost = 0;
   if (currentOrderType === 'reward') {
     stockCost = totalBoxes * 5.00; // $5 / ឯកតា តាមលក្ខខណ្ឌលក់រង្វាន់
-  } else if (currentOrderType === 'return') {
-    stockCost = 0.00; // ថ្លៃដើម $0 ព្រោះបានទូទាត់រួច
+  } else if (currentOrderType === 'return' || isThaiOldMed) {
+    stockCost = 0.00; // ថ្លៃដើម $0 ព្រោះបានទូទាត់រួច (ត្រឡប់ / ថ្នាំចាស់)
   } else {
     // ស្តុកក្រុមហ៊ុនធម្មតា: Emmi $19, ផ្សេងទៀត $24
     stockCost = (stdBoxes * 24.00) + (emmiBoxes * 19.00);
@@ -38099,6 +38266,8 @@ function calculateOrderFinancials() {
   if (stockDisp) {
     if (currentOrderType === 'reward') {
       stockDisp.innerText = `$${stockCost.toFixed(2)} ($5/កំប៉ុង)`;
+    } else if (isThaiOldMed) {
+      stockDisp.innerText = `$0.00 (ថ្នាំចាស់)`;
     } else if (currentOrderType === 'return') {
       stockDisp.innerText = `$0.00 (ត្រឡប់)`;
     } else {
@@ -38209,7 +38378,7 @@ function parsePastedOrderText(silent = false) {
   const orderId = extract(/(?:Order Row|Order ID|Order|ID)[:\s]*([#\w\d-]+)/i);
   const dateRaw = extract(/(?:កាលបរិច្ឆេទ\(Date\)|Date|កាលបរិច្ឆេទ)[:\s]*([^\n\r]+)/i);
   const seller = extract(/(?:ឈ្មោះអ្នកលក់|Seller(?:'s)? Name)[:\s]*([^\n\r]+)/i);
-  const sellerNo = extract(/(?:លេខអ្នកលក់\(Seller No\)|Seller No|លេខអ្នកលក់)[:\s]*([^\n\r]+)/i);
+  const sellerNo = extract(/(?:លេខ(?:ទូរសព្ទ|ទូរស័ព្ទ)?អ្នកលក់\s*\([^)]*\)|Seller(?:'s)?\s*(?:Phone|No)|លេខ(?:ទូរសព្ទ|ទូរស័ព្ទ)?អ្នកលក់)[:\s]*([^\n\r]+)/i);
 
   // Extract bonus lines first (Company Bonus Question 6)
   const bKnQty = extract(/(?:ប្រអប់ថែម|Bonus).*?\[(?:Kidney Pro|KN)\].*?[:\s]+(\d+)/i);
@@ -38288,6 +38457,10 @@ function parsePastedOrderText(silent = false) {
       sField.value = seller;
       onSellerNameChange(seller);
     }
+  }
+  if (sellerNo) {
+    const spField = document.getElementById('order-field-seller-phone');
+    if (spField) spField.value = formatKhmerPhone(sellerNo);
   }
   if (receiverNo) {
     const rField = document.getElementById('order-field-phone');
@@ -38414,7 +38587,8 @@ function parsePastedOrderText(silent = false) {
     }
   }
 
-  if (typeof updateDeliveryShippingDefault === 'function') updateDeliveryShippingDefault();
+  isOrderPriceManuallyEdited = true;
+  if (typeof updateDeliveryShippingDefault === 'function') updateDeliveryShippingDefault(true);
 
   const currentDeliv = document.getElementById('order-field-delivery')?.value || '';
   if (sellerNo && currentDeliv !== 'VET (COD)') {
@@ -38649,11 +38823,13 @@ async function submitNewOrder() {
   // គណនាថ្លៃដើមតាមប្រភេទការលក់៖
   // - ស្តុកក្រុមហ៊ុន: stdBoxes * $24 + emmiBoxes * $19
   // - លក់រង្វាន់ = totalBoxes * $5
-  // - លក់អីវ៉ាន់ត្រឡប់ = $0.00
+  // - លក់អីវ៉ាន់ត្រឡប់ ឬ ថ្នាំចាស់ (ថៃ) = $0.00
+  const isThaiOldMedSubmit = isThaiOrder && (currentThaiMedicineType === 'ថ្នាំចាស់');
+  const effectiveIsReturn = isReturn || isThaiOldMedSubmit;
   let stockCost = 0;
   if (isReward) {
     stockCost = totalBoxes * 5.00;
-  } else if (isReturn) {
+  } else if (effectiveIsReturn) {
     stockCost = 0.00;
   } else {
     stockCost = (stdBoxes * 24.00) + (emmiBoxes * 19.00);
@@ -38661,7 +38837,7 @@ async function submitNewOrder() {
   const profit = Math.max(0, totalUsd - stockCost - shipFee);
 
   const rawNote = getVal('order-field-note');
-  const autoPrefix = isReward ? `លក់រង្វាន់ (${totalBoxes} ប្រអប់)` : (isReturn ? `លក់អីវ៉ាន់ត្រឡប់ (${totalBoxes} ប្រអប់)` : '');
+  const autoPrefix = isReward ? `លក់រង្វាន់ (${totalBoxes} ប្រអប់)` : (isThaiOldMedSubmit ? `ថ្នាំចាស់ (${totalBoxes} ប្រអប់)` : (isReturn ? `លក់អីវ៉ាន់ត្រឡប់ (${totalBoxes} ប្រអប់)` : ''));
   const note = rawNote || autoPrefix;
 
   const totalBonusQty = (currentOrderBonusProducts.kn || 0) + (currentOrderBonusProducts.pdo || 0) + 
@@ -38697,17 +38873,26 @@ async function submitNewOrder() {
     team: (currentOrderEntryMode === 'dock') ? ((typeof getManagerLatinCode === 'function' ? getManagerLatinCode(seller, team) : team) || team) : team,
     location: location,
     phone: phone,
-    orderType: currentOrderType, // 'standard', 'reward', 'return'
+    orderType: effectiveIsReturn ? 'return' : currentOrderType, // 'standard', 'reward', 'return'
+    thaiMedicineType: isThaiOrder ? (currentThaiMedicineType || 'ថ្នាំធម្មតា') : '',
+    rawProducts: {
+      yl: currentOrderProducts.yl || 0,
+      ylp: currentOrderProducts.ylp || 0,
+      kn: currentOrderProducts.kn || 0,
+      pdo: currentOrderProducts.pdo || 0,
+      emmi: currentOrderProducts.emmi || 0,
+      sgp: currentOrderProducts.sgp || 0
+    },
     rewardQty: isReward ? totalBoxes : 0,
     isReward: isReward,
-    isReturn: isReturn,
-    qtyYL: (isReward || isReturn) ? 0 : (currentOrderProducts.yl || 0),
-    qtyYLP: (isReward || isReturn) ? 0 : (currentOrderProducts.ylp || 0),
-    qtyKN: (isReward || isReturn) ? 0 : (currentOrderProducts.kn || 0),
-    qtyPDO: (isReward || isReturn) ? 0 : (currentOrderProducts.pdo || 0),
-    qtyEmmi: (isReward || isReturn) ? 0 : (currentOrderProducts.emmi || 0),
-    qtySGP: (isReward || isReturn) ? 0 : (currentOrderProducts.sgp || 0),
-    freeQty: (isReward || isReturn) ? 0 : (totalBonusQty > 0 ? totalBonusQty : (currentOrderProducts.free || 0)),
+    isReturn: effectiveIsReturn,
+    qtyYL: (isReward || effectiveIsReturn) ? 0 : (currentOrderProducts.yl || 0),
+    qtyYLP: (isReward || effectiveIsReturn) ? 0 : (currentOrderProducts.ylp || 0),
+    qtyKN: (isReward || effectiveIsReturn) ? 0 : (currentOrderProducts.kn || 0),
+    qtyPDO: (isReward || effectiveIsReturn) ? 0 : (currentOrderProducts.pdo || 0),
+    qtyEmmi: (isReward || effectiveIsReturn) ? 0 : (currentOrderProducts.emmi || 0),
+    qtySGP: (isReward || effectiveIsReturn) ? 0 : (currentOrderProducts.sgp || 0),
+    freeQty: (isReward || effectiveIsReturn) ? 0 : (totalBonusQty > 0 ? totalBonusQty : (currentOrderProducts.free || 0)),
     bonusKN: currentOrderBonusProducts.kn || 0,
     bonusPDO: currentOrderBonusProducts.pdo || 0,
     bonusYL: currentOrderBonusProducts.yl || 0,
@@ -38982,7 +39167,7 @@ async function handleOriginalFormClick(event) {
     event.stopPropagation();
   }
 
-  const companyFormUrl = 'https://docs.google.com/forms/d/e/1FAIpQLSd_hP30dqB-F5gCV44AuxcftgmoDjo5zzkN-NSMiK-1rDEqPQ/viewform?usp=header';
+  const companyFormUrl = 'https://docs.google.com/forms/d/e/1FAIpQLSdrg4KpDe8kVJnP0E9mOjdJwzAwprgtRcZD9C6mxLXJ_xQXKw/viewform';
 
   // Check if member has entered order details in the form
   const totalBoxes = (currentOrderProducts.yl || 0) + (currentOrderProducts.ylp || 0) + 
@@ -39061,7 +39246,7 @@ window.isAccountingTelegramAutoShare = isAccountingTelegramAutoShare;
 // Quick Expense Modal Logic (In-App Entry) & Mini Calendar
 // ==========================================
 let currentExpenseCurrency = 'USD';
-let expenseMiniCalYear = 2026;
+let expenseMiniCalYear = new Date().getFullYear();
 let expenseMiniCalMonth = 9; // Oct (0-indexed)
 let expenseMiniCalSelectedDay = 16;
 
@@ -39976,14 +40161,17 @@ function clearOrderSellerPhone() {
 window.syncOrderSellerPhoneUI = syncOrderSellerPhoneUI;
 window.clearOrderSellerPhone = clearOrderSellerPhone;
 
-function updateDeliveryShippingDefault() {
+function updateDeliveryShippingDefault(skipAutoPrice = false) {
   const sel = document.getElementById('order-field-delivery');
   const shipInput = document.getElementById('order-field-ship');
   const sellerPhoneInput = document.getElementById('order-field-seller-phone');
   if (!sel || !shipInput) return;
   const val = sel.value || '';
+  const isThai = val.toLowerCase().includes('thai') || val.includes('ថៃ');
+  const countryChanged = (isThai !== lastOrderDeliveryWasThai);
+  lastOrderDeliveryWasThai = isThai;
 
-  if (val.includes('Thai')) {
+  if (isThai) {
     shipInput.value = '5.50';
     setOrderCurrency('THB');
     if (sellerPhoneInput) {
@@ -39993,23 +40181,26 @@ function updateDeliveryShippingDefault() {
   } else {
     if (val === 'VET (COD)') {
       shipInput.value = '3.00';
-      setOrderCurrency('USD');
+      setOrderCurrency(currentOrderCurrency === 'KHR' ? 'KHR' : 'USD');
     } else if (val === 'J&T (COD)') {
       shipInput.value = '3.00';
-      setOrderCurrency('USD');
+      setOrderCurrency(currentOrderCurrency === 'KHR' ? 'KHR' : 'USD');
     } else if (val === 'VET Express') {
       shipInput.value = '2.50';
-      setOrderCurrency('USD');
+      setOrderCurrency(currentOrderCurrency === 'KHR' ? 'KHR' : 'USD');
     } else if (val === 'J&T Cambodia') {
       shipInput.value = '2.50';
-      setOrderCurrency('USD');
+      setOrderCurrency(currentOrderCurrency === 'KHR' ? 'KHR' : 'USD');
     } else if (val === 'Motor ក្រុមហ៊ុន') {
       shipInput.value = '2.00';
-      setOrderCurrency('USD');
+      setOrderCurrency(currentOrderCurrency === 'KHR' ? 'KHR' : 'USD');
     }
     if (sellerPhoneInput && !sellerPhoneInput.value) {
       sellerPhoneInput.placeholder = '0** *** ***';
     }
+  }
+  if (!skipAutoPrice && typeof applySmartOrderPrice === 'function') {
+    applySmartOrderPrice(countryChanged);
   }
   if (typeof syncOrderSellerPhoneUI === 'function') syncOrderSellerPhoneUI();
   calculateOrderFinancials();
@@ -40143,6 +40334,16 @@ function syncOrderCarrierUI() {
   if (thaiCodNoteEl) {
     thaiCodNoteEl.classList.toggle('hidden', val !== 'Thai ✅COD');
   }
+
+  const isThaiCarrier = val.toLowerCase().includes('thai') || val.includes('ថៃ');
+  const thaiMedRow = document.getElementById('order-thai-medicine-row');
+  if (thaiMedRow) {
+    thaiMedRow.classList.toggle('hidden', !isThaiCarrier);
+  }
+  if (!isThaiCarrier && typeof currentThaiMedicineType !== 'undefined' && currentThaiMedicineType !== 'ថ្នាំធម្មតា') {
+    if (typeof setThaiMedicineType === 'function') setThaiMedicineType('ថ្នាំធម្មតា');
+  }
+  if (typeof syncOrderCurrencyLock === 'function') syncOrderCurrencyLock();
 
   const map = {
     'VET (COD)': 'order-deliv-check-vet-cod',
@@ -43113,14 +43314,17 @@ const STOCK_2027_DEFAULT_SHEET_ID = '1yTLq_EepGZfxv_lR8cmTeWWVULgP6ADUkB6uZX2eNA
 const STOCK_2027_COST_PER_BOX = 24;
 const STOCK_2027_EMMI_COST = 19;
 
+const _stock2027InitNow = new Date();
+const _stock2027InitIso = `${_stock2027InitNow.getFullYear()}-${String(_stock2027InitNow.getMonth() + 1).padStart(2, '0')}-${String(_stock2027InitNow.getDate()).padStart(2, '0')}`;
+
 const stock2027State = {
   mode: 'cycle',        // 'daily' | 'cycle' | 'monthly'
   scope: 'leader',      // 'leader' (direct members) | 'manager' (all subordinate members)
   selectedLeader: '',
-  year: 2026,
-  month: 12,
+  year: _stock2027InitNow.getFullYear(),
+  month: _stock2027InitNow.getMonth() + 1,
   cycle: 1,
-  dateIso: '2026-12-04',
+  dateIso: _stock2027InitIso,
   expandedMembers: new Set(),
   showAllDaily: false,
   team27Payments: [],   // Parsed rows from personal Google Sheet "Team 27"
@@ -43759,7 +43963,7 @@ function renderStock2027Dashboard() {
   const listEl = document.getElementById('stock-2027-member-list');
   if (!listEl) return;
 
-  const year = Number(document.getElementById('stock-2027-year-select')?.value || 2026);
+  const year = Number(document.getElementById('stock-2027-year-select')?.value || new Date().getFullYear());
   const month = Number(document.getElementById('stock-2027-month-select')?.value || 12);
   const cycleIdx = Number(document.getElementById('stock-2027-cycle-select')?.value || 1);
   const dateIso = document.getElementById('stock-2027-date-input')?.value || stock2027State.dateIso;

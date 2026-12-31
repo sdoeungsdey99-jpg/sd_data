@@ -119,7 +119,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="bostar-icon-512.png">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="shortcut icon" href="bostar-touch-icon-180.png">
-  <link rel="manifest" href="manifest.json?v=67.88">
+  <link rel="manifest" href="manifest.json?v=67.89">
   <meta name="screen-orientation" content="portrait">
   <meta name="x5-orientation" content="portrait">
 
@@ -134,7 +134,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Hanuman:wght@400;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Compiled Tailwind CSS (Zero CDN Runtime Overhead) -->
-  <link rel="stylesheet" href="styles.tailwind.css?v=67.88">
+  <link rel="stylesheet" href="styles.tailwind.css?v=67.89">
 
   <!-- Lucide Icons (Offline-first local bundle with multi-CDN fallbacks) -->
   <script src="lucide.min.js?v=0.469.0"></script>
@@ -9623,7 +9623,7 @@
                 <option value="ម៉ន សីហាក់">Morn Seyhak</option>
               </datalist>
             </div>
-            <div>
+            <div id="order-seller-phone-wrapper">
               <div class="flex items-center justify-between mb-1">
                 <label id="order-label-seller-phone" class="block text-[11px] text-slate-400 font-semibold truncate">
                   <span id="order-label-seller-phone-text">លេខអ្នកលក់:</span> <span id="order-seller-phone-required-badge" class="text-orange-400 text-[10px] font-bold">* (ទាមទារ)</span>
@@ -9768,8 +9768,8 @@
           </div>
         </div>
 
-        <!-- Bonus Products Card (Settings / Profile Drawer Surface Standard) -->
-        <div id="order-bonus-card" class="settings-list-card p-3 rounded-2xl bg-[#0F1B2E] border border-white/10 shadow-lg space-y-2 text-xs transition-all duration-300 font-kantumruy">
+        <!-- Bonus Products Card (Hidden for VST 2027 Form — promotion ended 31/12/2026) -->
+        <div id="order-bonus-card" class="hidden settings-list-card p-3 rounded-2xl bg-[#0F1B2E] border border-white/10 shadow-lg space-y-2 text-xs transition-all duration-300 font-kantumruy">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-white flex items-center gap-1.5">
               <i data-lucide="gift" class="w-3.5 h-3.5 text-amber-400"></i>
@@ -9787,7 +9787,7 @@
             </div>
             <div class="min-w-0 flex-1 leading-tight">
               <p class="text-[10.5px] font-semibold text-amber-300/90 truncate">ប្រូម៉ូសិន 01/11 ដល់ 31/12/2026</p>
-              <p id="order-bonus-hint-text" class="text-[10px] text-slate-400 mt-0.5">ទិញគ្រប់ ៤ ប្រអប់នៃផលិតផលចូលរួម ថែមបាន ១ ប្រអប់ (ខ្វះ ៤ ប្រអប់ទៀត)</p>
+              <p id="order-bonus-hint-text" class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">ទិញ&#8203;គ្រប់ ៤ ប្រអប់នៃផលិតផលចូលរួម ថែមបាន ១ ប្រអប់ (ខ្វះ ៤ ប្រអប់ទៀត)</p>
             </div>
           </div>
 
@@ -9847,10 +9847,24 @@
 
         <!-- Delivery Method & Payment (Settings / Profile Drawer Surface Standard + 1-line Auto-Expand Note) -->
         <div class="settings-list-card p-3 rounded-2xl bg-[#0F1B2E] border border-white/10 shadow-lg space-y-2 text-xs">
-          <span id="order-label-delivery-section" class="text-[11px] font-bold text-white flex items-center gap-1.5">
-            <i data-lucide="truck" class="w-3.5 h-3.5 text-orange-400"></i>
-            <span>សេវាដឹកជញ្ជូន & ទឹកប្រាក់:</span>
-          </span>
+          <div class="flex items-center justify-between gap-2 min-h-[24px]">
+            <span id="order-label-delivery-section" class="text-[11px] font-bold text-white flex items-center gap-1.5 min-w-0 truncate">
+              <i data-lucide="truck" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+              <span class="truncate">សេវាដឹកជញ្ជូន & ទឹកប្រាក់:</span>
+            </span>
+            <!-- Thailand Only: Compact 0px-extra-height Segmented Pill (ថ្នាំធម្មតា | ថ្នាំចាស់) -->
+            <div id="order-thai-medicine-row" class="hidden shrink-0 flex items-center bg-black/45 border border-white/10 rounded-lg p-0.5 gap-0.5">
+              <input type="hidden" id="order-field-thai-medicine" value="ថ្នាំធម្មតា">
+              <button type="button" id="btn-thai-med-normal" onclick="setThaiMedicineType('ថ្នាំធម្មតា')"
+                      class="px-2 py-0.5 rounded-md text-[10px] font-bold transition bg-orange-500/25 text-orange-300 border border-orange-500/50 active:scale-95 whitespace-nowrap">
+                ថ្នាំធម្មតា
+              </button>
+              <button type="button" id="btn-thai-med-old" onclick="setThaiMedicineType('ថ្នាំចាស់')"
+                      class="px-2 py-0.5 rounded-md text-[10px] font-bold transition text-slate-400 hover:text-white border border-transparent active:scale-95 whitespace-nowrap">
+                ថ្នាំចាស់
+              </button>
+            </div>
+          </div>
 
           <div class="grid grid-cols-2 gap-2.5">
             <!-- Row 1: ក្រុមហ៊ុនដឹកជញ្ជូន (Left) | ស្ថានភាព (Right) -->
@@ -10980,12 +10994,12 @@
         <div id="stock-2027-filter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.85fr 0.9fr 1.25fr;">
           <div class="relative min-w-0" data-stock27-dropdown="year">
             <button type="button" id="stock-2027-year-btn" onclick="toggleStock2027Dropdown('year', event)" class="sd-unified-trigger w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
-              <span id="stock-2027-year-label">ឆ្នាំ 2026</span>
+              <span id="stock-2027-year-label">ឆ្នាំ 2027</span>
               <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-year-select" onchange="renderStock2027Dashboard()" class="hidden">
-              <option value="2027">ឆ្នាំ 2027</option>
-              <option value="2026" selected>ឆ្នាំ 2026</option>
+              <option value="2027" selected>ឆ្នាំ 2027</option>
+              <option value="2026">ឆ្នាំ 2026</option>
               <option value="2025">ឆ្នាំ 2025</option>
             </select>
           </div>
@@ -11162,12 +11176,12 @@
         <div id="stock-2027-vfilter-cycle" class="grid gap-1.5" style="grid-template-columns: 0.85fr 0.9fr 1.25fr;">
           <div class="relative min-w-0" data-stock27-dropdown="vyear">
             <button type="button" id="stock-2027-vyear-btn" onclick="toggleStock2027Dropdown('vyear', event)" class="sd-unified-trigger w-full h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-1 whitespace-nowrap">
-              <span id="stock-2027-vyear-label">ឆ្នាំ 2026</span>
+              <span id="stock-2027-vyear-label">ឆ្នាំ 2027</span>
               <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-vyear-select" onchange="onStock2027VerifyPeriodChange()" class="hidden">
-              <option value="2027">ឆ្នាំ 2027</option>
-              <option value="2026" selected>ឆ្នាំ 2026</option>
+              <option value="2027" selected>ឆ្នាំ 2027</option>
+              <option value="2026">ឆ្នាំ 2026</option>
               <option value="2025">ឆ្នាំ 2025</option>
             </select>
           </div>
@@ -11246,7 +11260,7 @@
 
   <script src="shared/bostarCore.js?v=67.86"></script>
   <script src="shared/gynecologyBook.js?v=67.86"></script>
-  <script src="dataService.js?v=67.88"></script>
-  <script src="app.min.js?v=67.88"></script>
+  <script src="dataService.js?v=67.89"></script>
+  <script src="app.min.js?v=67.89"></script>
 </body>
 </html>
