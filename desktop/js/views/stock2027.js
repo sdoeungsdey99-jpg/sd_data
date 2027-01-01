@@ -505,8 +505,18 @@
     setMode: (v) => { s27.mode = v; renderCurrentView(); },
     setDate: (v) => { s27.dateIso = v; renderCurrentView(); },
     refreshData: () => { ensureDataLoaded(true); },
-    setYear: (v) => { s27.year = Number(v); renderCurrentView(); },
-    setMonth: (v) => { s27.month = Number(v); renderCurrentView(); },
+    setYear: (v) => {
+      s27.year = Number(v);
+      const maxCyc = s27.year >= 2027 ? (new Date(s27.year, s27.month, 0).getDate() <= 28 ? 7 : 8) : 6;
+      if (s27.cycle > maxCyc) s27.cycle = maxCyc;
+      renderCurrentView();
+    },
+    setMonth: (v) => {
+      s27.month = Number(v);
+      const maxCyc = s27.year >= 2027 ? (new Date(s27.year, s27.month, 0).getDate() <= 28 ? 7 : 8) : 6;
+      if (s27.cycle > maxCyc) s27.cycle = maxCyc;
+      renderCurrentView();
+    },
     setCycle: (v) => { s27.cycle = Number(v); renderCurrentView(); },
     toggleMember: (m) => { if (s27.expandedMembers.has(m)) s27.expandedMembers.delete(m); else s27.expandedMembers.add(m); renderCurrentView(); },
     configureSheet: () => {
@@ -632,7 +642,11 @@
     setVerifyDate: (val) => { s27.verify.dateIso = val || s27.verify.dateIso; Stock2027Desktop.renderVerifyModal(); },
     setVerifyYear: (val) => { s27.verify.year = Number(val) || s27.verify.year; Stock2027Desktop.renderVerifyModal(); },
     setVerifyMonth: (val) => { s27.verify.month = Number(val) || s27.verify.month; Stock2027Desktop.renderVerifyModal(); },
-    setVerifyCycle: (val) => { s27.verify.cycle = Math.min(6, Number(val) || 1); Stock2027Desktop.renderVerifyModal(); },
+    setVerifyCycle: (val) => {
+      const maxCyc = s27.verify.year >= 2027 ? (new Date(s27.verify.year, s27.verify.month, 0).getDate() <= 28 ? 7 : 8) : 6;
+      s27.verify.cycle = Math.max(1, Math.min(maxCyc, Number(val) || 1));
+      Stock2027Desktop.renderVerifyModal();
+    },
     setVerifyMember: (val) => { s27.verify.member = val || ''; Stock2027Desktop.renderVerifyRowsOnly(); },
     setVerifyQuery: (val) => { s27.verify.query = String(val || ''); Stock2027Desktop.renderVerifyRowsOnly(); },
     refreshVerifyData: async () => {
