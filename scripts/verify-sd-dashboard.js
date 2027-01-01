@@ -131,29 +131,35 @@ let appVmBounds6 = null;
   }
 })();
 
-console.log('\n=== 2. SD Dashboard 5-Day / 6-Cycle Strict Verification ===');
+console.log('\n=== 2. SD Dashboard Smart Year-Aware Cycle Verification (<=2026: 5-Day/6-Cycle, >=2027: 4-Day/8-Cycle) ===');
 const sdCore = loadBostarCore(path.join(SD_DIR, 'shared/bostarCore.js'));
 check(Boolean(sdCore), 'SD Dashboard BostarCore loaded');
 if (sdCore) {
-  const c1 = sdCore.get4DayCycleBoundsMethod1(2026, 12, 1);
-  const c5 = sdCore.get4DayCycleBoundsMethod1(2026, 12, 5);
-  const c6 = sdCore.get4DayCycleBoundsMethod1(2026, 12, 6);
-  const d25 = sdCore.getCurrentCycleDefaults(new Date(2026, 11, 25));
-  const d26 = sdCore.getCurrentCycleDefaults(new Date(2026, 11, 26));
-  const d31 = sdCore.getCurrentCycleDefaults(new Date(2026, 11, 31));
-  check(c1.startDay === 1 && c1.endDay === 5, `BostarCore Cycle 1 = 01-05 (got ${c1.startDay}-${c1.endDay})`);
-  check(c5.startDay === 21 && c5.endDay === 25, `BostarCore Cycle 5 = 21-25 (got ${c5.startDay}-${c5.endDay})`);
-  check(c6.startDay === 26 && c6.endDay === 31, `BostarCore Cycle 6 = 26-31 (got ${c6.startDay}-${c6.endDay})`);
-  check(d25.cycle === 5 && d26.cycle === 6 && d31.cycle === 6, `Days 25/26/31 -> Cycles ${d25.cycle}/${d26.cycle}/${d31.cycle}`);
+  const c1_26 = sdCore.get4DayCycleBoundsMethod1(2026, 12, 1);
+  const c5_26 = sdCore.get4DayCycleBoundsMethod1(2026, 12, 5);
+  const c6_26 = sdCore.get4DayCycleBoundsMethod1(2026, 12, 6);
+  const d25_26 = sdCore.getCurrentCycleDefaults(new Date(2026, 11, 25));
+  const d26_26 = sdCore.getCurrentCycleDefaults(new Date(2026, 11, 26));
+  const d31_26 = sdCore.getCurrentCycleDefaults(new Date(2026, 11, 31));
+  check(c1_26.startDay === 1 && c1_26.endDay === 5, `2026 Cycle 1 = 01-05 (got ${c1_26.startDay}-${c1_26.endDay})`);
+  check(c5_26.startDay === 21 && c5_26.endDay === 25, `2026 Cycle 5 = 21-25 (got ${c5_26.startDay}-${c5_26.endDay})`);
+  check(c6_26.startDay === 26 && c6_26.endDay === 31, `2026 Cycle 6 = 26-31 (got ${c6_26.startDay}-${c6_26.endDay})`);
+  check(d25_26.cycle === 5 && d26_26.cycle === 6 && d31_26.cycle === 6, `2026 Days 25/26/31 -> Cycles ${d25_26.cycle}/${d26_26.cycle}/${d31_26.cycle}`);
+
+  const c1_27 = sdCore.get4DayCycleBoundsMethod1(2027, 1, 1);
+  const c7_27 = sdCore.get4DayCycleBoundsMethod1(2027, 1, 7);
+  const c8_27 = sdCore.get4DayCycleBoundsMethod1(2027, 1, 8);
+  const d30_27 = sdCore.getCurrentCycleDefaults(new Date(2027, 0, 30));
+  check(c1_27.startDay === 1 && c1_27.endDay === 4, `2027 Cycle 1 = 01-04 (got ${c1_27.startDay}-${c1_27.endDay})`);
+  check(c7_27.startDay === 25 && c7_27.endDay === 28, `2027 Cycle 7 = 25-28 (got ${c7_27.startDay}-${c7_27.endDay})`);
+  check(c8_27.startDay === 29 && c8_27.endDay === 31, `2027 Cycle 8 = 29-31 (got ${c8_27.startDay}-${c8_27.endDay})`);
+  check(d30_27.cycle === 8, `2027 Day 30 -> Cycle 8 (got ${d30_27.cycle})`);
 }
-check(Boolean(appVmBounds1 && appVmBounds1.startDay === 1 && appVmBounds1.endDay === 5), 'app.min.js Cycle 1 = 01-05');
-check(Boolean(appVmBounds6 && appVmBounds6.startDay === 26 && appVmBounds6.endDay === 31), 'app.min.js Cycle 6 = 26-31');
-check(html.includes('វគ្គ ៥ ថ្ងៃ') && !html.includes('វគ្គ ៤ ថ្ងៃ'), 'index.html strictly uses វគ្គ ៥ ថ្ងៃ (0 វគ្គ ៤ ថ្ងៃ leaks)');
-check(!html.includes('វគ្គ 7 (25-28)') && !html.includes('វគ្គ 8 (29-31)'), 'index.html has zero Cycle 7/8 options');
+check(Boolean(appVmBounds1 && appVmBounds1.startDay === 1 && appVmBounds1.endDay === 5), 'app.min.js 2026 Cycle 1 = 01-05');
+check(Boolean(appVmBounds6 && appVmBounds6.startDay === 26 && appVmBounds6.endDay === 31), 'app.min.js 2026 Cycle 6 = 26-31');
+check(html.includes('វគ្គ ៤ ថ្ងៃ') && html.includes('វគ្គ 8 (29-31)'), 'index.html supports 2027 4-day / 8-cycle');
 const desktopStock = fs.readFileSync(path.join(SD_DIR, 'desktop/js/views/stock2027.js'), 'utf8');
-check(desktopStock.includes('វគ្គ ៥ ថ្ងៃ') && !desktopStock.includes('វគ្គ ៤ ថ្ងៃ'), 'Desktop stock2027.js strictly uses វគ្គ ៥ ថ្ងៃ');
-const desktopApp = fs.readFileSync(path.join(SD_DIR, 'desktop/js/app.js'), 'utf8');
-check(!desktopApp.includes('វគ្គ ៤ ថ្ងៃ'), 'Desktop app.js has zero វគ្គ ៤ ថ្ងៃ leaks');
+check(desktopStock.includes('វគ្គ ៤ ថ្ងៃ') && desktopStock.includes('វគ្គ ៥ ថ្ងៃ'), 'Desktop stock2027.js supports both 2026 (5-day) & 2027 (4-day)');
 
 console.log('\n=== 3. Server-Side /desktop Password Lock Guard ===');
 for (const lockFile of ['middleware.js', 'login.html', 'api/login.js', 'api/logout.js', 'vercel.json', 'package.json']) {

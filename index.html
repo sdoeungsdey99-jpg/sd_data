@@ -119,7 +119,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="bostar-icon-512.png">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="shortcut icon" href="bostar-touch-icon-180.png">
-  <link rel="manifest" href="manifest.json?v=67.91">
+  <link rel="manifest" href="manifest.json?v=67.92">
   <meta name="screen-orientation" content="portrait">
   <meta name="x5-orientation" content="portrait">
 
@@ -134,7 +134,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Hanuman:wght@400;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Compiled Tailwind CSS (Zero CDN Runtime Overhead) -->
-  <link rel="stylesheet" href="styles.tailwind.css?v=67.91">
+  <link rel="stylesheet" href="styles.tailwind.css?v=67.92">
 
   <!-- Lucide Icons (Offline-first local bundle with multi-CDN fallbacks) -->
   <script src="lucide.min.js?v=0.469.0"></script>
@@ -10970,10 +10970,10 @@
           </button>
         </div>
 
-        <!-- 3 Period Tabs: ប្រចាំថ្ងៃ | វគ្គ ៥ ថ្ងៃ | ប្រចាំខែ -->
+        <!-- 3 Period Tabs: ប្រចាំថ្ងៃ | វគ្គ ៤/៥ ថ្ងៃ | ប្រចាំខែ (Auto by Year: <=2026 5-day, >=2027 4-day) -->
         <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/25 border border-white/10">
           <button type="button" onclick="setStock2027Mode('daily')" id="stock-2027-mode-daily" class="py-2 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំថ្ងៃ</button>
-          <button type="button" onclick="setStock2027Mode('cycle')" id="stock-2027-mode-cycle" class="py-2 rounded-lg text-xs font-bold transition bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow">វគ្គ ៥ ថ្ងៃ</button>
+          <button type="button" onclick="setStock2027Mode('cycle')" id="stock-2027-mode-cycle" class="py-2 rounded-lg text-xs font-bold transition bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow">វគ្គ ៤ ថ្ងៃ</button>
           <button type="button" onclick="setStock2027Mode('monthly')" id="stock-2027-mode-monthly" class="py-2 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំខែ</button>
         </div>
 
@@ -10997,7 +10997,7 @@
               <span id="stock-2027-year-label">ឆ្នាំ 2027</span>
               <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-            <select id="stock-2027-year-select" onchange="renderStock2027Dashboard()" class="hidden">
+            <select id="stock-2027-year-select" onchange="onStock2027MonthChange()" class="hidden">
               <option value="2027" selected>ឆ្នាំ 2027</option>
               <option value="2026">ឆ្នាំ 2026</option>
               <option value="2025">ឆ្នាំ 2025</option>
@@ -11017,16 +11017,18 @@
           </div>
           <div class="relative min-w-0" data-stock27-dropdown="cycle" id="stock-2027-cycle-wrap">
             <button type="button" id="stock-2027-cycle-btn" onclick="toggleStock2027Dropdown('cycle', event)" class="w-full h-9 px-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-0.5 whitespace-nowrap">
-              <span id="stock-2027-cycle-label" class="truncate">វគ្គ 1 (01-05)</span>
+              <span id="stock-2027-cycle-label" class="truncate">វគ្គ 1 (01-04)</span>
               <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-cycle-select" onchange="renderStock2027Dashboard()" class="hidden">
-              <option value="1">វគ្គ 1 (01-05)</option>
-              <option value="2">វគ្គ 2 (06-10)</option>
-              <option value="3">វគ្គ 3 (11-15)</option>
-              <option value="4">វគ្គ 4 (16-20)</option>
-              <option value="5">វគ្គ 5 (21-25)</option>
-              <option value="6">វគ្គ 6 (26-31)</option>
+              <option value="1">វគ្គ 1 (01-04)</option>
+              <option value="2">វគ្គ 2 (05-08)</option>
+              <option value="3">វគ្គ 3 (09-12)</option>
+              <option value="4">វគ្គ 4 (13-16)</option>
+              <option value="5">វគ្គ 5 (17-20)</option>
+              <option value="6">វគ្គ 6 (21-24)</option>
+              <option value="7">វគ្គ 7 (25-28)</option>
+              <option value="8">វគ្គ 8 (29-31)</option>
             </select>
           </div>
         </div>
@@ -11151,10 +11153,10 @@
     <!-- Period Controls + Member Dropdown + Search Bar (Tap empty static area to Scroll Top) -->
     <div onclick="handleHeaderScrollToTop(event, 'stock-2027-verify-body')" class="shrink-0 bg-[#0B1528]/80 border-b border-white/10 px-3.5 py-2.5 cursor-pointer">
       <div class="max-w-2xl mx-auto space-y-2">
-        <!-- 3 Period Tabs matching SD Dashboard Stock Modal: ប្រចាំថ្ងៃ | វគ្គ ៥ ថ្ងៃ | ប្រចាំខែ -->
+        <!-- 3 Period Tabs matching SD Dashboard Stock Modal: ប្រចាំថ្ងៃ | វគ្គ ៤/៥ ថ្ងៃ | ប្រចាំខែ -->
         <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/25 border border-white/10">
           <button type="button" onclick="setStock2027VerifyMode('daily')" id="stock-2027-vmode-daily" class="py-1.5 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំថ្ងៃ</button>
-          <button type="button" onclick="setStock2027VerifyMode('cycle')" id="stock-2027-vmode-cycle" class="py-1.5 rounded-lg text-xs font-bold transition bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow">វគ្គ ៥ ថ្ងៃ</button>
+          <button type="button" onclick="setStock2027VerifyMode('cycle')" id="stock-2027-vmode-cycle" class="py-1.5 rounded-lg text-xs font-bold transition bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow">វគ្គ ៤ ថ្ងៃ</button>
           <button type="button" onclick="setStock2027VerifyMode('monthly')" id="stock-2027-vmode-monthly" class="py-1.5 rounded-lg text-xs font-bold transition text-slate-300">ប្រចាំខែ</button>
         </div>
 
@@ -11179,7 +11181,7 @@
               <span id="stock-2027-vyear-label">ឆ្នាំ 2027</span>
               <svg class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-            <select id="stock-2027-vyear-select" onchange="onStock2027VerifyPeriodChange()" class="hidden">
+            <select id="stock-2027-vyear-select" onchange="onStock2027VerifyMonthChange()" class="hidden">
               <option value="2027" selected>ឆ្នាំ 2027</option>
               <option value="2026">ឆ្នាំ 2026</option>
               <option value="2025">ឆ្នាំ 2025</option>
@@ -11199,16 +11201,18 @@
           </div>
           <div class="relative min-w-0" data-stock27-dropdown="vcycle" id="stock-2027-vcycle-wrap">
             <button type="button" id="stock-2027-vcycle-btn" onclick="toggleStock2027Dropdown('vcycle', event)" class="w-full h-9 px-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white flex items-center justify-center gap-0.5 whitespace-nowrap">
-              <span id="stock-2027-vcycle-label" class="truncate">វគ្គ 1 (01-05)</span>
+              <span id="stock-2027-vcycle-label" class="truncate">វគ្គ 1 (01-04)</span>
               <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <select id="stock-2027-vcycle-select" onchange="onStock2027VerifyPeriodChange()" class="hidden">
-              <option value="1">វគ្គ 1 (01-05)</option>
-              <option value="2">វគ្គ 2 (06-10)</option>
-              <option value="3">វគ្គ 3 (11-15)</option>
-              <option value="4">វគ្គ 4 (16-20)</option>
-              <option value="5">វគ្គ 5 (21-25)</option>
-              <option value="6">វគ្គ 6 (26-31)</option>
+              <option value="1">វគ្គ 1 (01-04)</option>
+              <option value="2">វគ្គ 2 (05-08)</option>
+              <option value="3">វគ្គ 3 (09-12)</option>
+              <option value="4">វគ្គ 4 (13-16)</option>
+              <option value="5">វគ្គ 5 (17-20)</option>
+              <option value="6">វគ្គ 6 (21-24)</option>
+              <option value="7">វគ្គ 7 (25-28)</option>
+              <option value="8">វគ្គ 8 (29-31)</option>
             </select>
           </div>
         </div>
@@ -11260,7 +11264,7 @@
 
   <script src="shared/bostarCore.js?v=67.86"></script>
   <script src="shared/gynecologyBook.js?v=67.86"></script>
-  <script src="dataService.js?v=67.91"></script>
-  <script src="app.min.js?v=67.91"></script>
+  <script src="dataService.js?v=67.92"></script>
+  <script src="app.min.js?v=67.92"></script>
 </body>
 </html>

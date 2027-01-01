@@ -3143,7 +3143,7 @@ function handleGlobalSearch(query) {
   const homeExtraFeatures = [
     { id: 'home_new_order', title: 'បញ្ចូលការកុម្ម៉ង់ថ្មី', subtitle: 'ទំព័រដើម > កត់ត្រាការកុម្ម៉ង់ថ្មី', keywords: 'order new កុម្ម៉ង់ លក់ ថ្មី', run: () => openNewOrderModal('dock') },
     { id: 'home_tg_order', title: 'ពិនិត្យតេលេក្រាម', subtitle: 'ទំព័រដើម > កត់ត្រាការកុម្ម៉ង់ពី Telegram', keywords: 'telegram paste ពិនិត្យ តេលេក្រាម កត់ត្រា', run: () => openNewOrderModal('telegram') },
-    { id: 'home_stock_2027', title: 'គ្រប់គ្រងស្តុក', subtitle: 'ទំព័រដើម > គ្រប់គ្រងស្តុក (វគ្គ ៥ ថ្ងៃ & ពិនិត្យ)', keywords: 'stock verify ពិនិត្យ ស្តុក វគ្គ row id', run: () => openStock2027Modal() },
+    { id: 'home_stock_2027', title: 'គ្រប់គ្រងស្តុក', subtitle: 'ទំព័រដើម > គ្រប់គ្រងស្តុក (វគ្គ ៤ ថ្ងៃ & ពិនិត្យ)', keywords: 'stock verify ពិនិត្យ ស្តុក វគ្គ row id', run: () => openStock2027Modal() },
     { id: 'home_daily_9pm', title: 'របាយការណ៍លក់ប្រចាំថ្ងៃ 9PM', subtitle: 'ទំព័រដើម > របាយការណ៍លក់ប្រចាំថ្ងៃ', keywords: 'report 9pm daily របាយការណ៍ ប្រចាំថ្ងៃ', run: () => openDailyReportModal() },
     { id: 'home_cod_thai', title: 'លុយនៅអតិថិជន & COD Thai', subtitle: 'ទំព័រដើម > បញ្ជី COD មិនទាន់ទូទាត់', keywords: 'cod thai ថៃ លុយភ្ញៀវ មិនទាន់ទូទាត់', run: () => openCodModal() },
     { id: 'home_customers', title: 'បញ្ជីអតិថិជនទាំងអស់', subtitle: 'ទំព័រដើម > បញ្ជីអតិថិជន & ប្រវត្តិកុម្ម៉ង់', keywords: 'customer អតិថិជន លេខទូរស័ព្ទ', run: () => openAllCustomersModal() }
@@ -24515,7 +24515,7 @@ function renderMetaAdsIconSvg(cls = 'w-3 h-3') {
   return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg>`;
 }
 
-const CURRENT_APP_VERSION = '67.91';
+const CURRENT_APP_VERSION = '67.92';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -43587,22 +43587,55 @@ async function fetchTeam27PaymentsFromSheet() {
 }
 
 function get4DayCycleBoundsMethod1(year, month, cycleIdx) {
-  const lastDay = new Date(year, month, 0).getDate();
-  const safeIdx = Math.max(1, Math.min(6, Number(cycleIdx) || 1));
-  let startDay = 1, endDay = 5;
-  if (safeIdx <= 5) {
-    startDay = (safeIdx - 1) * 5 + 1;
-    endDay = Math.min(safeIdx * 5, lastDay);
-  } else {
-    startDay = 26;
-    endDay = lastDay;
+  if (window.BostarCore && typeof window.BostarCore.get4DayCycleBoundsMethod1 === 'function') {
+    return window.BostarCore.get4DayCycleBoundsMethod1(year, month, cycleIdx);
   }
-  const mm = String(month).padStart(2, '0');
+  const y = Number(year) || new Date().getFullYear();
+  const m = Number(month) || 1;
+  const lastDay = new Date(y, m, 0).getDate();
+  const mm = String(m).padStart(2, '0');
+  if (y >= 2027) {
+    const safeIdx = Math.max(1, Math.min(8, Number(cycleIdx) || 1));
+    const startDay = safeIdx <= 7 ? (safeIdx - 1) * 4 + 1 : 29;
+    const endDay = safeIdx <= 7 ? Math.min(safeIdx * 4, lastDay) : lastDay;
+    return {
+      startDay,
+      endDay,
+      label: `${String(startDay).padStart(2, '0')}-${String(endDay).padStart(2, '0')}/${mm}/${y} (វគ្គ ${safeIdx})`
+    };
+  }
+  const safeIdx = Math.max(1, Math.min(6, Number(cycleIdx) || 1));
+  const startDay = safeIdx <= 5 ? (safeIdx - 1) * 5 + 1 : 26;
+  const endDay = safeIdx <= 5 ? Math.min(safeIdx * 5, lastDay) : lastDay;
   return {
     startDay,
     endDay,
-    label: `${String(startDay).padStart(2, '0')}-${String(endDay).padStart(2, '0')}/${mm}/${year} (វគ្គ ${safeIdx})`
+    label: `${String(startDay).padStart(2, '0')}-${String(endDay).padStart(2, '0')}/${mm}/${y} (វគ្គ ${safeIdx})`
   };
+}
+
+function syncStock2027CycleOptionsForSelect(selectId, modeBtnId, year, month) {
+  const y = Number(year) || new Date().getFullYear();
+  const m = Number(month) || (new Date().getMonth() + 1);
+  const is4Day = y >= 2027;
+  const lastDay = new Date(y, m, 0).getDate();
+  const maxCyc = is4Day ? (lastDay <= 28 ? 7 : 8) : 6;
+
+  const modeBtn = document.getElementById(modeBtnId);
+  if (modeBtn) modeBtn.textContent = is4Day ? 'វគ្គ ៤ ថ្ងៃ' : 'វគ្គ ៥ ថ្ងៃ';
+
+  const sel = document.getElementById(selectId);
+  if (!sel) return maxCyc;
+  const prevVal = Math.max(1, Math.min(maxCyc, Number(sel.value) || 1));
+  let optsHtml = '';
+  for (let c = 1; c <= maxCyc; c++) {
+    const b = get4DayCycleBoundsMethod1(y, m, c);
+    const rng = `${String(b.startDay).padStart(2, '0')}-${String(b.endDay).padStart(2, '0')}`;
+    optsHtml += `<option value="${c}"${c === prevVal ? ' selected' : ''}>វគ្គ ${c} (${rng})</option>`;
+  }
+  sel.innerHTML = optsHtml;
+  sel.value = String(prevVal);
+  return maxCyc;
 }
 
 function cleanKhmerTitlePrefix(name) {
@@ -43829,13 +43862,9 @@ function populateStock2027Controls(forceDefaultOwnLeader = false) {
   if (monthSel) monthSel.value = String(stock2027State.month);
   const cycleSel = document.getElementById('stock-2027-cycle-select');
   if (cycleSel) {
+    const maxCyc = syncStock2027CycleOptionsForSelect('stock-2027-cycle-select', 'stock-2027-mode-cycle', stock2027State.year, stock2027State.month);
+    stock2027State.cycle = Math.max(1, Math.min(maxCyc, Number(stock2027State.cycle) || 1));
     cycleSel.value = String(stock2027State.cycle);
-    const lastDay = new Date(Number(stock2027State.year || 2026), Number(stock2027State.month || 12), 0).getDate();
-    const c6Opt = cycleSel.querySelector('option[value="6"]');
-    if (c6Opt) {
-      c6Opt.classList.remove('hidden');
-      c6Opt.textContent = `វគ្គ 6 (26-${lastDay})`;
-    }
   }
   if (typeof syncStock2027DropdownLabels === 'function') syncStock2027DropdownLabels();
 }
@@ -43997,14 +44026,10 @@ function onStock2027FilterChange() {
 }
 
 function onStock2027MonthChange() {
-  const y = Number(document.getElementById('stock-2027-year-select')?.value || 2026);
-  const m = Number(document.getElementById('stock-2027-month-select')?.value || 12);
-  const lastDay = new Date(y, m, 0).getDate();
-  const c6Opt = document.querySelector('#stock-2027-cycle-select option[value="6"]');
-  if (c6Opt) {
-    c6Opt.classList.remove('hidden');
-    c6Opt.textContent = `វគ្គ 6 (26-${lastDay})`;
-  }
+  const y = Number(document.getElementById('stock-2027-year-select')?.value || new Date().getFullYear());
+  const m = Number(document.getElementById('stock-2027-month-select')?.value || (new Date().getMonth() + 1));
+  const maxCyc = syncStock2027CycleOptionsForSelect('stock-2027-cycle-select', 'stock-2027-mode-cycle', y, m);
+  if (stock2027State.cycle > maxCyc) stock2027State.cycle = maxCyc;
   syncStock2027DropdownLabels();
   renderStock2027Dashboard();
 }
@@ -44431,14 +44456,10 @@ const stock2027VerifyState = {
 };
 
 function syncStock2027VerifyCycle6Option() {
-  const y = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year || 2026);
-  const m = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month || 12);
-  const lastDay = new Date(y, m, 0).getDate();
-  const c6Opt = document.querySelector('#stock-2027-vcycle-select option[value="6"]');
-  if (c6Opt) {
-    c6Opt.classList.remove('hidden');
-    c6Opt.textContent = `វគ្គ 6 (26-${lastDay})`;
-  }
+  const y = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year || new Date().getFullYear());
+  const m = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month || (new Date().getMonth() + 1));
+  const maxCyc = syncStock2027CycleOptionsForSelect('stock-2027-vcycle-select', 'stock-2027-vmode-cycle', y, m);
+  if (stock2027VerifyState.cycle > maxCyc) stock2027VerifyState.cycle = maxCyc;
 }
 
 function getStock2027VerifyManagerMembers() {
@@ -44473,7 +44494,8 @@ function openStock2027VerifyModal() {
   stock2027VerifyState.dateIso = document.getElementById('stock-2027-date-input')?.value || stock2027State.dateIso || getLocalIsoDate(new Date());
   stock2027VerifyState.year = Number(document.getElementById('stock-2027-year-select')?.value || stock2027State.year || new Date().getFullYear());
   stock2027VerifyState.month = Number(document.getElementById('stock-2027-month-select')?.value || stock2027State.month || (new Date().getMonth() + 1));
-  stock2027VerifyState.cycle = Math.min(6, Number(document.getElementById('stock-2027-cycle-select')?.value || stock2027State.cycle || 1));
+  const vMaxOpen = stock2027VerifyState.year >= 2027 ? 8 : 6;
+  stock2027VerifyState.cycle = Math.min(vMaxOpen, Number(document.getElementById('stock-2027-cycle-select')?.value || stock2027State.cycle || 1));
 
   const dInp = document.getElementById('stock-2027-vdate-input');
   if (dInp) dInp.value = stock2027VerifyState.dateIso;
@@ -44559,7 +44581,8 @@ function onStock2027VerifyPeriodChange() {
   stock2027VerifyState.dateIso = document.getElementById('stock-2027-vdate-input')?.value || stock2027VerifyState.dateIso;
   stock2027VerifyState.year = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year);
   stock2027VerifyState.month = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month);
-  stock2027VerifyState.cycle = Math.min(6, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle || 1));
+  const vMaxPer = stock2027VerifyState.year >= 2027 ? 8 : 6;
+  stock2027VerifyState.cycle = Math.min(vMaxPer, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle || 1));
   syncStock2027DropdownLabels();
   renderStock2027VerifyList();
 }
@@ -44661,7 +44684,8 @@ function renderStock2027VerifyList() {
   } else {
     const y = Number(document.getElementById('stock-2027-vyear-select')?.value || stock2027VerifyState.year);
     const m = Number(document.getElementById('stock-2027-vmonth-select')?.value || stock2027VerifyState.month);
-    const c = Math.min(6, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle || 1));
+    const cMaxR = y >= 2027 ? 8 : 6;
+    const c = Math.min(cMaxR, Number(document.getElementById('stock-2027-vcycle-select')?.value || stock2027VerifyState.cycle || 1));
     const b = get4DayCycleBoundsMethod1(y, m, c);
     startIso = `${y}-${String(m).padStart(2, '0')}-${String(b.startDay).padStart(2, '0')}`;
     endIso = `${y}-${String(m).padStart(2, '0')}-${String(b.endDay).padStart(2, '0')}`;
