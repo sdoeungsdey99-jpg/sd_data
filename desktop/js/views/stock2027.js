@@ -17,7 +17,7 @@
     : (() => {
         const d = new Date();
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        return { year: d.getFullYear(), month: d.getMonth() + 1, cycle: Math.min(6, Math.ceil(d.getDate() / 5)), dateIso: iso };
+        return { year: d.getFullYear(), month: d.getMonth() + 1, cycle: Math.min(8, Math.ceil(d.getDate() / 4)), dateIso: iso };
       })();
 
   const FALLBACK_LEADERS = [
@@ -120,14 +120,13 @@
 
   function getCycleBounds(year, month, cycleIdx) {
     const lastDay = new Date(year, month, 0).getDate();
-    const safeIdx = Math.max(1, Math.min(6, Number(cycleIdx) || 1));
-    const startDay = safeIdx <= 5 ? (safeIdx - 1) * 5 + 1 : 26;
-    const endDay = safeIdx <= 5 ? Math.min(safeIdx * 5, lastDay) : lastDay;
+    const startDay = cycleIdx <= 7 ? (cycleIdx - 1) * 4 + 1 : 29;
+    const endDay = cycleIdx <= 7 ? Math.min(cycleIdx * 4, lastDay) : lastDay;
     const mm = String(month).padStart(2, '0');
     return {
       startDay,
       endDay,
-      label: `${String(startDay).padStart(2, '0')}-${String(endDay).padStart(2, '0')}/${mm}/${year} (វគ្គ ${safeIdx})`
+      label: `${String(startDay).padStart(2, '0')}-${String(endDay).padStart(2, '0')}/${mm}/${year} (វគ្គ ${cycleIdx})`
     };
   }
 
@@ -414,32 +413,55 @@
       <div class="view-wrap">
       <div class="erp-section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
         <div>
-          <h2 style="font-size:1.25rem; font-weight:800;">${isPersonalOnly ? 'ថ្លៃដើមត្រូវទូទាត់' : 'គ្រប់គ្រងស្តុក & ទូទាត់'}</h2>
-          <p style="font-size:0.8rem; opacity:0.75;">ថ្លៃដើមតាមវគ្គ · BostarApps</p>
+          <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <h2 style="font-size:1.25rem; font-weight:800;">${isPersonalOnly ? 'ថ្លៃដើមត្រូវទូទាត់' : 'គ្រប់គ្រងស្តុក & ទូទាត់'}</h2>
+            <span class="badge orange mono" style="font-size:0.76rem; padding:4px 10px;">
+              <i data-lucide="calendar" style="width:13px;height:13px;"></i> ${periodLabel}
+            </span>
+          </div>
+          <p style="font-size:0.8rem; opacity:0.75; margin-top:2px;">ថ្លៃដើមតាមវគ្គ · BostarApps</p>
         </div>
-        <div style="display:flex; gap:0.5rem; align-items:center;">
-          <button class="erp-btn" onclick="Stock2027Desktop.refreshData()" title="ទាញទិន្នន័យថ្មី"><i data-lucide="refresh-cw"></i> ទាញថ្មី</button>
+        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+          ${isPersonalOnly ? '' : `
+            <select class="erp-input" ${lockLeaderSelect ? 'disabled style="opacity:0.75; cursor:not-allowed;"' : ''} onchange="Stock2027Desktop.setLeader(this.value)">
+              ${leaders.map(l => `<option value="${l}" ${l === s27.selectedLeader ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+            <button class="erp-btn" style="color:var(--emerald-text); border-color:var(--emerald-border); background:var(--emerald-soft); font-weight:700;" onclick="Stock2027Desktop.openVerifyModal()" title="ពិនិត្យកុម្ម៉ង់ក្នុង BostarApps"><i data-lucide="search-check"></i> ពិនិត្យ</button>
+            <button class="erp-btn erp-btn-primary" onclick="Stock2027Desktop.openInvoice(null)"><i data-lucide="file-text"></i> វិក្កយបត្រ PDF</button>
+          `}
         </div>
       </div>
 
-      <div class="erp-card" style="padding:1rem; display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; justify-content:space-between;">
-        ${isPersonalOnly ? '' : `<div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-          <select class="erp-input" ${lockLeaderSelect ? 'disabled style="opacity:0.75; cursor:not-allowed;"' : ''} onchange="Stock2027Desktop.setLeader(this.value)">
-            ${leaders.map(l => `<option value="${l}" ${l === s27.selectedLeader ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
-          <button class="erp-btn" style="color:#059669; border-color:rgba(16,185,129,0.4); background:rgba(16,185,129,0.1); font-weight:700;" onclick="Stock2027Desktop.openVerifyModal()" title="ពិនិត្យកុម្ម៉ង់ក្នុង BostarApps"><i data-lucide="search-check"></i> ពិនិត្យ</button>
-          <button class="erp-btn erp-btn-primary" onclick="Stock2027Desktop.openInvoice(null)"><i data-lucide="file-text"></i> វិក្កយបត្រ PDF</button>
-        </div>`}
-        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-          <button class="erp-btn ${s27.mode === 'daily' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setMode('daily')">ប្រចាំថ្ងៃ</button>
-          <button class="erp-btn ${s27.mode === 'cycle' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setMode('cycle')">${s27.year >= 2027 ? 'វគ្គ ៤ ថ្ងៃ' : 'វគ្គ ៥ ថ្ងៃ'}</button>
-          <button class="erp-btn ${s27.mode === 'monthly' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setMode('monthly')">ប្រចាំខែ</button>
+      <!-- Zone 2: Liquid Glass Date Bar (Mode Capsule + Natural Order តូច → ធំ + ‹ › Steppers) -->
+      <div class="erp-card" style="padding:0.8rem 1rem; display:flex; flex-wrap:wrap; gap:0.85rem; align-items:center; justify-content:space-between;">
+        <div class="tab-bar" role="tablist" aria-label="របៀបមើលកាលបរិច្ឆេទ">
+          <button type="button" class="tab-btn ${s27.mode === 'daily' ? 'active' : ''}" onclick="Stock2027Desktop.setMode('daily')">
+            <i data-lucide="calendar-days"></i> ប្រចាំថ្ងៃ
+          </button>
+          <button type="button" class="tab-btn ${s27.mode === 'cycle' ? 'active' : ''}" onclick="Stock2027Desktop.setMode('cycle')">
+            <i data-lucide="repeat"></i> ${s27.year >= 2027 ? 'វគ្គ ៤ ថ្ងៃ' : 'វគ្គ ៥ ថ្ងៃ'}
+          </button>
+          <button type="button" class="tab-btn ${s27.mode === 'monthly' ? 'active' : ''}" onclick="Stock2027Desktop.setMode('monthly')">
+            <i data-lucide="calendar-range"></i> ប្រចាំខែ
+          </button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+          <button type="button" class="erp-btn" style="width:36px; padding:0;" onclick="Stock2027Desktop.stepPeriod(-1)" title="រយៈពេលមុន">
+            <i data-lucide="chevron-left"></i>
+          </button>
           ${s27.mode === 'daily'
-            ? `<input type="date" class="erp-input" style="width:140px;" value="${s27.dateIso}" onchange="Stock2027Desktop.setDate(this.value)">`
-            : `<select class="erp-input" style="width:104px; text-align:center;" onchange="Stock2027Desktop.setYear(this.value)"><option value="2027" ${s27.year===2027?'selected':''}>ឆ្នាំ 2027</option><option value="2026" ${s27.year===2026?'selected':''}>ឆ្នាំ 2026</option><option value="2025" ${s27.year===2025?'selected':''}>ឆ្នាំ 2025</option></select>
-               <select class="erp-input" style="width:92px;" onchange="Stock2027Desktop.setMonth(this.value)">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${s27.month===i+1?'selected':''}>ខែ ${String(i+1).padStart(2,'0')}</option>`).join('')}</select>
-               ${s27.mode === 'cycle' ? `<select class="erp-input" style="width:124px;" onchange="Stock2027Desktop.setCycle(this.value)">${Array.from({length: (s27.year >= 2027 ? (new Date(s27.year, s27.month, 0).getDate() <= 28 ? 7 : 8) : 6)}, (_, i) => i + 1).map(c=>{ const b = window.BostarCore ? window.BostarCore.get4DayCycleBoundsMethod1(s27.year, s27.month, c) : null; const rng = b ? ` (${String(b.startDay).padStart(2,'0')}-${String(b.endDay).padStart(2,'0')})` : ''; return `<option value="${c}" ${s27.cycle===c?'selected':''}>វគ្គ ${c}${rng}</option>`; }).join('')}</select>` : ''}`
+            ? `<input type="date" class="erp-input mono" style="width:148px;" value="${s27.dateIso}" onchange="Stock2027Desktop.setDate(this.value)">`
+            : `${s27.mode === 'cycle' ? `<select class="erp-input" style="width:136px;" onchange="Stock2027Desktop.setCycle(this.value)">${Array.from({length: (s27.year >= 2027 ? (new Date(s27.year, s27.month, 0).getDate() <= 28 ? 7 : 8) : 6)}, (_, i) => i + 1).map(c=>{ const b = window.BostarCore ? window.BostarCore.get4DayCycleBoundsMethod1(s27.year, s27.month, c) : null; const rng = b ? ` (${String(b.startDay).padStart(2,'0')}-${String(b.endDay).padStart(2,'0')})` : ''; return `<option value="${c}" ${s27.cycle===c?'selected':''}>វគ្គ ${c}${rng}</option>`; }).join('')}</select>` : ''}
+               <select class="erp-input" style="width:98px;" onchange="Stock2027Desktop.setMonth(this.value)">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${s27.month===i+1?'selected':''}>ខែ ${String(i+1).padStart(2,'0')}</option>`).join('')}</select>
+               <select class="erp-input mono" style="width:86px; text-align:center;" onchange="Stock2027Desktop.setYear(this.value)"><option value="2026" ${s27.year===2026?'selected':''}>2026</option><option value="2027" ${s27.year===2027?'selected':''}>2027</option></select>`
           }
+          <button type="button" class="erp-btn" style="width:36px; padding:0;" onclick="Stock2027Desktop.stepPeriod(1)" title="រយៈពេលបន្ទាប់">
+            <i data-lucide="chevron-right"></i>
+          </button>
+          <button type="button" class="erp-btn" style="font-size:0.76rem; padding:0 11px;" onclick="Stock2027Desktop.jumpToday()" title="ត្រឡប់មកថ្ងៃនេះ">
+            ថ្ងៃនេះ
+          </button>
         </div>
       </div>
 
@@ -518,6 +540,40 @@
       renderCurrentView();
     },
     setCycle: (v) => { s27.cycle = Number(v); renderCurrentView(); },
+    stepPeriod: (delta) => {
+      if (s27.mode === 'daily') {
+        const d = new Date(`${s27.dateIso}T00:00:00`);
+        if (!isNaN(d.getTime())) {
+          d.setDate(d.getDate() + delta);
+          s27.dateIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          s27.year = d.getFullYear();
+          s27.month = d.getMonth() + 1;
+          s27.cycle = Math.min(8, Math.ceil(d.getDate() / 4));
+        }
+      } else if (s27.mode === 'cycle') {
+        let c = s27.cycle + delta;
+        let m = s27.month;
+        let y = s27.year;
+        if (c < 1) { c = 8; m -= 1; if (m < 1) { m = 12; y = Math.max(2026, y - 1); } }
+        else if (c > 8) { c = 1; m += 1; if (m > 12) { m = 1; y = Math.min(2027, y + 1); } }
+        s27.cycle = c; s27.month = m; s27.year = y;
+      } else {
+        let m = s27.month + delta;
+        let y = s27.year;
+        if (m < 1) { m = 12; y = Math.max(2026, y - 1); }
+        else if (m > 12) { m = 1; y = Math.min(2027, y + 1); }
+        s27.month = m; s27.year = y;
+      }
+      renderCurrentView();
+    },
+    jumpToday: () => {
+      const now = new Date();
+      s27.year = now.getFullYear();
+      s27.month = now.getMonth() + 1;
+      s27.cycle = Math.min(8, Math.ceil(now.getDate() / 4));
+      s27.dateIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      renderCurrentView();
+    },
     toggleMember: (m) => { if (s27.expandedMembers.has(m)) s27.expandedMembers.delete(m); else s27.expandedMembers.add(m); renderCurrentView(); },
     configureSheet: () => {
       const cur = getSheetId();
@@ -598,7 +654,7 @@
     },
 
     // =========================================================
-    // 🔍 ពិនិត្យកុម្ម៉ង់ BostarApps (Manager+ Verification Modal — 5-Day Cycles)
+    // 🔍 ពិនិត្យកុម្ម៉ង់ BostarApps (Manager+ Verification Modal)
     // =========================================================
     openVerifyModal: async () => {
       const modal = document.getElementById('erp-modal');
@@ -611,7 +667,7 @@
       s27.verify.mode = s27.mode || 'cycle';
       s27.verify.year = s27.year;
       s27.verify.month = s27.month;
-      s27.verify.cycle = Math.min(6, Number(s27.cycle) || 1);
+      s27.verify.cycle = s27.cycle;
       s27.verify.dateIso = s27.dateIso;
       s27.verify.member = '';
       s27.verify.query = '';
@@ -642,11 +698,7 @@
     setVerifyDate: (val) => { s27.verify.dateIso = val || s27.verify.dateIso; Stock2027Desktop.renderVerifyModal(); },
     setVerifyYear: (val) => { s27.verify.year = Number(val) || s27.verify.year; Stock2027Desktop.renderVerifyModal(); },
     setVerifyMonth: (val) => { s27.verify.month = Number(val) || s27.verify.month; Stock2027Desktop.renderVerifyModal(); },
-    setVerifyCycle: (val) => {
-      const maxCyc = s27.verify.year >= 2027 ? (new Date(s27.verify.year, s27.verify.month, 0).getDate() <= 28 ? 7 : 8) : 6;
-      s27.verify.cycle = Math.max(1, Math.min(maxCyc, Number(val) || 1));
-      Stock2027Desktop.renderVerifyModal();
-    },
+    setVerifyCycle: (val) => { s27.verify.cycle = Number(val) || 1; Stock2027Desktop.renderVerifyModal(); },
     setVerifyMember: (val) => { s27.verify.member = val || ''; Stock2027Desktop.renderVerifyRowsOnly(); },
     setVerifyQuery: (val) => { s27.verify.query = String(val || ''); Stock2027Desktop.renderVerifyRowsOnly(); },
     refreshVerifyData: async () => {
@@ -661,14 +713,14 @@
       const bodyEl = document.getElementById('erp-modal-body');
       if (!bodyEl) return;
       const v = s27.verify;
-      const vMaxCyc = v.year >= 2027 ? (new Date(v.year, v.month, 0).getDate() <= 28 ? 7 : 8) : 6;
-      if (v.cycle > vMaxCyc) v.cycle = vMaxCyc;
       const vRefIso = v.mode === 'daily'
         ? v.dateIso
-        : `${v.year}-${String(v.month).padStart(2, '0')}-${v.mode === 'cycle' ? String(getCycleBounds(v.year, v.month, Math.min(vMaxCyc, Number(v.cycle) || 1)).startDay).padStart(2, '0') : '01'}`;
+        : `${v.year}-${String(v.month).padStart(2, '0')}-${v.mode === 'cycle' ? String(getCycleBounds(v.year, v.month, v.cycle).startDay).padStart(2, '0') : '01'}`;
       const hierarchy = (DataService.data && DataService.data.teamHierarchy) ? DataService.data.teamHierarchy : { leaders: [], members: [] };
       const scopedSet = getScopedMembers(s27.selectedLeader, 'manager', hierarchy, vRefIso);
       const scopedMembers = Array.from(scopedSet).sort((a, b) => a.localeCompare(b, 'km'));
+      const vMaxCyc = v.year >= 2027 ? (new Date(v.year, v.month, 0).getDate() <= 28 ? 7 : 8) : 6;
+      if (v.cycle > vMaxCyc) v.cycle = vMaxCyc;
       const cycleOptions = Array.from({length: vMaxCyc}, (_, i) => i + 1).map(c => {
         const b = getCycleBounds(v.year, v.month, c);
         const rng = ` (${String(b.startDay).padStart(2, '0')}-${String(b.endDay).padStart(2, '0')})`;
@@ -684,7 +736,7 @@
               <button class="erp-btn ${v.mode === 'monthly' ? 'erp-btn-primary' : ''}" onclick="Stock2027Desktop.setVerifyMode('monthly')">ប្រចាំខែ</button>
               ${v.mode === 'daily'
                 ? `<input type="date" class="erp-input" style="width:142px;" value="${v.dateIso}" onchange="Stock2027Desktop.setVerifyDate(this.value)">`
-                : `<select class="erp-input" style="width:104px;" onchange="Stock2027Desktop.setVerifyYear(this.value)"><option value="2027" ${v.year === 2027 ? 'selected' : ''}>ឆ្នាំ 2027</option><option value="2026" ${v.year === 2026 ? 'selected' : ''}>ឆ្នាំ 2026</option><option value="2025" ${v.year === 2025 ? 'selected' : ''}>ឆ្នាំ 2025</option></select>
+                : `<select class="erp-input" style="width:82px;" onchange="Stock2027Desktop.setVerifyYear(this.value)"><option value="2026" ${v.year === 2026 ? 'selected' : ''}>2026</option><option value="2027" ${v.year === 2027 ? 'selected' : ''}>2027</option></select>
                    <select class="erp-input" style="width:90px;" onchange="Stock2027Desktop.setVerifyMonth(this.value)">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${v.month === i + 1 ? 'selected' : ''}>ខែ ${String(i + 1).padStart(2, '0')}</option>`).join('')}</select>
                    ${v.mode === 'cycle' ? `<select class="erp-input" style="width:130px;" onchange="Stock2027Desktop.setVerifyCycle(this.value)">${cycleOptions}</select>` : ''}`
               }
@@ -747,8 +799,7 @@
         endIso = `${v.year}-${String(v.month).padStart(2, '0')}-${String(lastD).padStart(2, '0')}`;
         periodDesc = `ខែ ${String(v.month).padStart(2, '0')}/${v.year}`;
       } else {
-        const vMaxR = v.year >= 2027 ? 8 : 6;
-        const b = getCycleBounds(v.year, v.month, Math.min(vMaxR, Number(v.cycle) || 1));
+        const b = getCycleBounds(v.year, v.month, v.cycle);
         startIso = `${v.year}-${String(v.month).padStart(2, '0')}-${String(b.startDay).padStart(2, '0')}`;
         endIso = `${v.year}-${String(v.month).padStart(2, '0')}-${String(b.endDay).padStart(2, '0')}`;
         periodDesc = b.label;
@@ -796,6 +847,7 @@
         if (rowStr.toLowerCase().includes(qLower) || String(o.sheetRow || '').includes(qLower)) return true;
         if (String(o.orderId || '').toLowerCase().includes(qLower)) return true;
         if (String(o.date || '').toLowerCase().includes(qLower) || String(o.isoDate || '').toLowerCase().includes(qLower)) return true;
+        // Match product names / codes (KN, PDO, YL, YL+, Emmi, SG, Free)
         const prodTokens = [];
         if (Number(o.qtyKN) > 0) prodTokens.push('kn');
         if (Number(o.qtyPDO) > 0) prodTokens.push('pdo');
