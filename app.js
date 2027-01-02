@@ -9132,20 +9132,23 @@ function getDashboardViewHTML() {
         </button>
       </div>
 
-      <!-- Expenses List (Sorted latest 31 ➔ 01 / Month 12 ➔ 01) -->
-      <div class="space-y-1.5 max-h-52 overflow-y-auto no-scrollbar">
-        ${sortedFilteredExpenses.slice(0, 15).map((e, idx) => `
+      <!-- Expenses List (Exact 3 full visible rows max-h-[186px], scrollable inside when 4+ items so card height stays fixed) -->
+      <div class="space-y-1.5 max-h-[186px] overflow-y-auto no-scrollbar">
+        ${sortedFilteredExpenses.slice(0, 15).map((e, idx) => {
+          const dotColor = typeof getExpenseCategoryDotColor === 'function' ? getExpenseCategoryDotColor(e.category) : '#6366F1';
+          const catDisp = e.category ? (typeof formatExpenseCategoryLabel === 'function' ? formatExpenseCategoryLabel(e.category, isEn) : e.category) : '';
+          return `
           <div class="p-2.5 rounded-2xl bg-black/25 border border-white/5 flex items-center justify-between text-xs transition select-none">
             <div class="flex items-center gap-2.5 min-w-0 pr-2">
               <span class="w-5 h-5 rounded-lg bg-white/5 text-slate-400 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
                 ${idx + 1}
               </span>
               <div class="min-w-0">
-                <p class="text-white font-medium text-xs truncate leading-tight">${e.description || e.category || 'ចំណាយទូទៅ'}</p>
-                <div class="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5 font-mono">
+                <p class="text-white font-medium text-xs truncate leading-tight">${e.description || catDisp || (isEn ? 'General Expense' : 'ចំណាយទូទៅ')}</p>
+                <div class="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5 font-mono">
                   <span>${e.date}</span>
                   ${e.time ? `<span class="text-amber-300">${e.time}</span>` : ''}
-                  ${e.category ? `<span class="px-1.5 py-0.2 rounded bg-white/5 text-slate-300 font-sans">${e.category}</span>` : ''}
+                  ${catDisp ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-white/5 text-slate-300 font-sans"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="display:inline-block;background:${dotColor};"></span><span>${catDisp}</span></span>` : ''}
                 </div>
               </div>
             </div>
@@ -9153,7 +9156,8 @@ function getDashboardViewHTML() {
               <span class="font-mono text-rose-400 font-bold text-xs whitespace-nowrap">${formatUSD(e.amount)}</span>
             </div>
           </div>
-        `).join('') || `<p class="text-xs text-slate-400 py-6 text-center">${t('noData')}</p>`}
+        `;
+        }).join('') || `<p class="text-xs text-slate-400 py-6 text-center">${t('noData')}</p>`}
       </div>
 
       <!-- Expenses Footer Summary -->
@@ -24456,7 +24460,7 @@ function renderMetaAdsIconSvg(cls = 'w-3 h-3') {
   return `<svg class="${cls} shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M24 9.5L36.2 35.8C37.0 37.5 35.0 39.2 33.3 38.2L24 32.6L14.7 38.2C13.0 39.2 11.0 37.5 11.8 35.8L24 9.5Z" fill="#FFFFFF"/></svg>`;
 }
 
-const CURRENT_APP_VERSION = '67.97';
+const CURRENT_APP_VERSION = '67.98';
 let isUpdateToastShown = false;
 
 function isVersionNewer(remoteVer, currentVer) {
@@ -35190,7 +35194,9 @@ const VST2027_FORM_SELLER_ALIASES = {
   'ម៉ិច ច័ន្ទសុជាតា': 'មុិច ច័ន្ទសុជាតា',
   'ស្តី ស្តើង': 'ស្ដី ស្ដើង',
   'ស៊ីម វត្តី': 'សុីម វត្តី',
-  'ជុំ ចាន់រិទ្ធ': 'ជុំ ចាន់ រិទ្ធ'
+  'ជុំ ចាន់រិទ្ធ': 'ជុំ ចាន់ រិទ្ធ',
+  'នឿន សុីវលី': 'នឿន ស៊ីវលី',
+  'ឃឿន ខេម៉ា': 'ឃឿន ខេមា'
 };
 
 const VST2027_FORM_VALID_SELLERS = new Set([
@@ -35199,14 +35205,14 @@ const VST2027_FORM_VALID_SELLERS = new Set([
   '(អ្នកលក់ថ្មី) Nhem Somrith', '(អ្នកលក់ថ្មី) Sarun Chhayhor', '(អ្នកលក់ថ្មី) Sovannary',
   '(អ្នកលក់ថ្មី) Teng Toeun', '(អ្នកលក់ថ្មី) Vann Sitha', '(អ្នកលក់ថ្មី) Vann Theary',
   '(អ្នកលក់ថ្មី) Vann Thida', '(អ្នកលក់ថ្មី) Vireak & Moeuk', 'CEO',
-  'កន សុធារ៉ា', 'ខឹម ស្រីលាប', 'ខែច តូរីតា', 'គិន សុធី', 'គីម ឡាង', 'គឿន រក្សា',
-  'ឃឿន ខេម៉ា', 'ឃឿន ម៉ានោ', 'ឃឿន ស្រីនិ', 'ងី សុខណា', 'ងឿន គន្ធា', 'ងេន សុខា', 'ចាន់ ស្រីនាង',
+  'កន សុធារ៉ា', 'ខឹម ស្រីលាប', 'ខែច តូរីតា', 'គិន សុធារស', 'គិន សុធី', 'គីម ឡាង', 'គឿន រក្សា',
+  'ឃឿន ខេមា', 'ឃឿន ម៉ានោ', 'ឃឿន ស្រីនិ', 'ងី សុខណា', 'ងឿន គន្ធា', 'ងេន សុខា', 'ចាន់ ស្រីនាង',
   'ចាន់ ស្រីពៅ', 'ឆាំ ភឿន', 'ឆេង ចិន្តា', 'ឆេង រ៉ាស៊ុង', 'ឆេង សម្ផស្ស', 'ឆេង សុធី',
   'ជន់ ច័ន្ទវិច្ឆិកា', 'ជា វឌ្ឍនា', 'ជា ស្រីណាត់', 'ជាន ស្រីនិច', 'ជុន ថាវី', 'ជុំ ចាន់ រិទ្ធ',
-  'ជៃ កាន', 'ឈន តារា', 'ឈាន ឆវី', 'ឈួន រតនា', 'ឈួន រស្មី', 'ឈួន វីរះ', 'ញែក សុគន្ធ',
+  'ជៃ កាន', 'ឈន តារា', 'ឈាន ឆវី', 'ឈួន រតនា', 'ឈួន រស្មី', 'ឈួន វីរៈ', 'ឈួន វីរះ', 'ញែក សុគន្ធ',
   'ដារីយ៉ា', 'ដៀម ស្រីមុំ', 'ណាក់ ចំរើន', 'តេង តុង', 'តេង តឿន', 'ថា លីហ៊ាង', 'ទន ស្រីនិច',
   'ទូច ស្រីណែត', 'ធឿ សាវន', 'ធឿ សាវឿត', 'ធឿវ៉ាន់ធិន', 'នន់ ចាន់នោ', 'នន់ ស្រីវីន', 'និន ណែត',
-  'នួន ស្រីពៅ', 'ប៉េស សៀង', 'ប៉ែន សុធាវណ្ណ', 'ប៉ែន សុធាវត្តី', 'ប៉ែន សុធាវី', 'ប៊ិច នោរ៉ា', 'ប៊ិច ស្រីមុំ',
+  'នឿន ស៊ីវលី', 'នួន ស្រីពៅ', 'ប៉េស សៀង', 'ប៉ែន សុធាវណ្ណ', 'ប៉ែន សុធាវត្តី', 'ប៉ែន សុធាវី', 'ប៊ិច នោរ៉ា', 'ប៊ិច ស្រីមុំ',
   'ប៊ុន ស្រីភាព', 'ប្រាក់ ស្រីភា', 'ប្រាក់ម៉ៅ', 'ផង់ ម៉ារី', 'ផាត់ ណាវី', 'ផាន សោភា', 'ពុធ ធារ៉ា',
   'ពោជ ស្រីនាត', 'ភឿន កញ្ញា', 'មាស ស្រីភា', 'មុិច ច័ន្ទសុជាតា', 'មុំចាន់នី', 'ម៉ន សីហាក់',
   'ម៉ាន់ សុគន្ធលីហ្សា', 'ម៉ាន់អាន', 'ម៉េត សុខឃី', 'យឹម និតា', 'យឹម សីហា', 'លន ធិ',
@@ -35871,9 +35877,9 @@ function setThaiMedicineType(type) {
   const btnNormal = document.getElementById('btn-thai-med-normal');
   const btnOld = document.getElementById('btn-thai-med-old');
 
-  const activeNormal = 'px-2 py-0.5 rounded-md text-[10px] font-bold transition bg-orange-500/25 text-orange-300 border border-orange-500/50 active:scale-95 whitespace-nowrap';
-  const activeOld = 'px-2 py-0.5 rounded-md text-[10px] font-bold transition bg-sky-500/25 text-sky-300 border border-sky-500/50 active:scale-95 whitespace-nowrap';
-  const inactiveCls = 'px-2 py-0.5 rounded-md text-[10px] font-bold transition text-slate-400 hover:text-white border border-transparent active:scale-95 whitespace-nowrap';
+  const activeNormal = 'thai-med-active-normal px-2 py-0.5 rounded-md text-[10px] font-bold transition bg-orange-500/25 text-orange-300 border border-orange-500/50 active:scale-95 whitespace-nowrap';
+  const activeOld = 'thai-med-active-old px-2 py-0.5 rounded-md text-[10px] font-bold transition bg-sky-500/25 text-sky-300 border border-sky-500/50 active:scale-95 whitespace-nowrap';
+  const inactiveCls = 'thai-med-inactive px-2 py-0.5 rounded-md text-[10px] font-bold transition text-slate-400 hover:text-white border border-transparent active:scale-95 whitespace-nowrap';
 
   if (btnNormal) btnNormal.className = (currentThaiMedicineType === 'ថ្នាំធម្មតា') ? activeNormal : inactiveCls;
   if (btnOld) btnOld.className = (currentThaiMedicineType === 'ថ្នាំចាស់') ? activeOld : inactiveCls;
@@ -39499,36 +39505,88 @@ function onExpenseDateTextInput(val) {
   }
 }
 
+const EXPENSE_SHEET_CATEGORIES = [
+  { key: 'ហូបចុក & ប្រចាំថ្ងៃ', en: 'Food & Daily', color: '#10B981' },
+  { key: 'កម្សាន្ត & ចំណង់', en: 'Lifestyle & Wants', color: '#F59E0B' },
+  { key: 'ចំណាយថេរ', en: 'Fixed Bills', color: '#F43F5E' },
+  { key: 'សុខភាព & ថែទាំ', en: 'Health & Care', color: '#EC4899' },
+  { key: 'សង្គ្រោះបន្ទាន់ & ធម៌ទាន', en: 'Charity & Aid', color: '#14B8A6' },
+  { key: 'វិនិយោគ & អភិវឌ្ឍន៍', en: 'Investment', color: '#06B6D4' },
+  { key: 'ផ្សេងៗ', en: 'Others', color: '#6366F1' }
+];
+let openExpenseCatMenuIdx = -1;
+
+function getExpenseCategoryDotColor(catKey) {
+  const found = EXPENSE_SHEET_CATEGORIES.find(c => c.key === catKey);
+  if (found) return found.color;
+  return (typeof getExpenseCategoryStyle === 'function') ? getExpenseCategoryStyle(catKey, 0).color : '#6366F1';
+}
+
+function closeExpenseCatMenus() {
+  if (openExpenseCatMenuIdx !== -1) {
+    openExpenseCatMenuIdx = -1;
+    document.querySelectorAll('.expense-cat-popover').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.expense-cat-dot-btn .expense-cat-chev').forEach(el => el.classList.remove('rotate-180'));
+  }
+}
+
+function toggleExpenseRowCatMenu(event, idx) {
+  if (event) event.stopPropagation();
+  const isSame = (openExpenseCatMenuIdx === idx);
+  closeExpenseCatMenus();
+  if (!isSame) {
+    openExpenseCatMenuIdx = idx;
+    const pop = document.getElementById(`expense-cat-popover-${idx}`);
+    const chev = document.getElementById(`expense-cat-chev-${idx}`);
+    if (pop) pop.classList.remove('hidden');
+    if (chev) chev.classList.add('rotate-180');
+  }
+}
+window.toggleExpenseRowCatMenu = toggleExpenseRowCatMenu;
+
+function selectExpenseRowCategory(event, idx, catKey) {
+  if (event) event.stopPropagation();
+  if (!expenseItems[idx]) return;
+  expenseItems[idx].category = catKey;
+  expenseItems[idx].manualCat = true;
+  openExpenseCatMenuIdx = -1;
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  renderExpenseItemRows();
+}
+window.selectExpenseRowCategory = selectExpenseRowCategory;
+
+if (typeof document !== 'undefined' && !window._expenseCatMenuOutsideBound) {
+  window._expenseCatMenuOutsideBound = true;
+  document.addEventListener('click', () => closeExpenseCatMenus());
+}
+
 let expenseItems = [
-  { id: 1, desc: '', amount: '', category: 'ហូបចុក & ប្រចាំថ្ងៃ', currency: 'USD' }
+  { id: 1, desc: '', amount: '', category: 'ផ្សេងៗ', currency: 'USD', manualCat: false }
 ];
 let activeExpenseRowFocusIdx = 0;
 
 function detectExpenseCategory(text) {
-  if (!text) return 'ហូបចុក & ប្រចាំថ្ងៃ';
-  const t = text.toLowerCase();
-  if (/បាយ|កាហ្វេ|ទឹក|នំ|ម្ហូប|ផ្សារ|ផ្លែឈើ|សាច់|តែ|អាហារ|គុយទាវ|បបរ|coffee|food|drink|rice|lunch|dinner|breakfast|cafe|snack|bread/.test(t)) {
-    return 'ហូបចុក & ប្រចាំថ្ងៃ';
-  }
-  if (/កុន|ភាពយន្ត|ដើរលេង|កម្សាន្ត|ច្រៀង|ខារ៉ាអូខេ|game|movie|cinema|party|chill|karaoke|travel|trip/.test(t)) {
+  if (!text || !String(text).trim()) return 'ផ្សេងៗ';
+  const t = String(text).toLowerCase();
+  if (/កាហ្វេ|ទឹកក្រូច|តែគុជ|នំ|ចេកអាំង|សាច់អាំង|ត្រីសាល់ម៉ុង|កុន|ភាពយន្ត|ដើរលេង|កម្សាន្ត|ច្រៀង|ខារ៉ាអូខេ|game|movie|cinema|party|chill|karaoke|travel|trip|coffee|cafe|snack/.test(t)) {
     return 'កម្សាន្ត & ចំណង់';
   }
-  if (/ផ្ទះ|ជួល|ថ្លៃជួល|ទឹកភ្លើង|ភ្លើង|ទឹកស្អាត|wifi|វ៉ាយហ្វាយ|អ៊ីនធឺណិត|internet|rent|bill|room/.test(t)) {
-    return 'ចំណាយថេរ';
+  if (/បាយ|ទឹកសុទ្ធ|ម្ហូប|ផ្សារ|ពង|សាច់|មាន់|បន្លែ|ផ្លែឈើ|តែ|អាហារ|គុយទាវ|បបរ|បោកអ៊ុត|បោកខោអាវ|food|drink|rice|lunch|dinner|breakfast|bread|water/.test(t)) {
+    return 'ហូបចុក & ប្រចាំថ្ងៃ';
   }
-  if (/ថ្នាំ|ពេទ្យ|គ្លីនិក|មន្ទីរពេទ្យ|កាត់សក់|ម៉ាស្សា|ហាត់ប្រាណ|gym|spa|doctor|medicine|clinic|pharmacy|fitness|massage/.test(t)) {
+  if (/ស្ទីម|សោណា|ថ្នាំ|ពេទ្យ|គ្លីនិក|មន្ទីរពេទ្យ|កាត់សក់|ម៉ាស្សា|សាប៊ូ|ហាត់ប្រាណ|gym|spa|workout|doctor|medicine|clinic|pharmacy|fitness|massage/.test(t)) {
     return 'សុខភាព & ថែទាំ';
+  }
+  if (/ផ្ទះ|ជួល|បន្ទប់|ថ្លៃជួល|ទឹកភ្លើង|ភ្លើង|ទឹកស្អាត|កាតទូរស័ព្ទ|ជូនអ្នកផ្ទះ|ផ្ញើលុយ|wifi|វ៉ាយហ្វាយ|អ៊ីនធឺណិត|internet|rent|bill|room/.test(t)) {
+    return 'ចំណាយថេរ';
   }
   if (/បុណ្យ|ការ|អាពាហ៍ពិពាហ៍|ចងដៃ|វត្ត|សង្ឃ|ទាន|ជួយ|បរិច្ចាគ|charity|wedding|funeral|donation/.test(t)) {
     return 'សង្គ្រោះបន្ទាន់ & ធម៌ទាន';
   }
-  if (/រៀន|សៀវភៅ|វគ្គសិក្សា|សាលា|course|book|invest|stock|crypto|study|training|school/.test(t)) {
+  if (/រៀន|សៀវភៅ|វគ្គសិក្សា|សាលា|វិនិយោគ|course|book|invest|stock|crypto|study|training|school/.test(t)) {
     return 'វិនិយោគ & អភិវឌ្ឍន៍';
   }
-  if (/សាំង|passapp|grab|តាក់ស៊ី|កង់បី|ជួសជុល|ឡាន|ម៉ូតូ|gas|taxi|parking|wash|repair/.test(t)) {
-    return 'ផ្សេងៗ';
-  }
-  return 'ហូបចុក & ប្រចាំថ្ងៃ';
+  return 'ផ្សេងៗ';
 }
 
 function updateActiveCurrencyButtons() {
@@ -39563,7 +39621,7 @@ function renderExpenseItemRows(highlightIdx = -1) {
   if (!container) return;
 
   if (!Array.isArray(expenseItems) || expenseItems.length === 0) {
-    expenseItems = [{ id: Date.now(), desc: '', amount: '', category: 'ហូបចុក & ប្រចាំថ្ងៃ', currency: 'USD' }];
+    expenseItems = [{ id: Date.now(), desc: '', amount: '', category: 'ផ្សេងៗ', currency: 'USD', manualCat: false }];
   }
 
   if (activeExpenseRowFocusIdx >= expenseItems.length) {
@@ -39578,27 +39636,45 @@ function renderExpenseItemRows(highlightIdx = -1) {
     const placeholderAmt = isKhr ? '10000' : '0.00';
     const stepAmt = isKhr ? '500' : '0.05';
     const safeDesc = typeof escapeHtml === 'function' ? escapeHtml(item.desc || '') : (item.desc || '');
-    const safeCat = typeof escapeHtml === 'function' ? escapeHtml(item.category || 'ហូបចុក & ប្រចាំថ្ងៃ') : (item.category || 'ហូបចុក & ប្រចាំថ្ងៃ');
+    const curCat = item.category || 'ផ្សេងៗ';
+    const safeCat = typeof escapeHtml === 'function' ? escapeHtml(curCat) : curCat;
+    const dotCol = getExpenseCategoryDotColor(curCat);
+    const hasDesc = Boolean((item.desc || '').trim());
+    const isMenuOpen = (openExpenseCatMenuIdx === idx && hasDesc);
 
     return `
       <div class="expense-item-row flex items-center gap-1.5 group rounded-xl transition ${isHighlight ? 'expense-row-flash' : ''}" data-idx="${idx}">
-        <!-- Description input (flex-1) -->
-        <div class="flex-1 relative">
+        <!-- Description input (flex-1, +40px wider) with minimalist [ ● ⌄ ] color-dot category dropdown on right (shown only when desc is non-empty) -->
+        <div class="flex-1 min-w-0 relative">
           <input type="text" 
                  value="${safeDesc}" 
                  placeholder="${appState.language === 'en' ? 'e.g. Coffee, Lunch, Fuel...' : 'ឧ. កាហ្វេ, បាយ, សាំង...'}" 
                  onfocus="activeExpenseRowFocusIdx = ${idx}; updateActiveCurrencyButtons(); if (typeof ensureExpenseInputAboveKeyboard === 'function') ensureExpenseInputAboveKeyboard(this);"
                  oninput="onExpenseItemRowChange(${idx}, 'desc', this.value)"
-                 class="expense-row-desc-input w-full h-9 bg-black/40 border border-white/10 rounded-xl px-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 font-medium text-xs transition">
+                 class="expense-row-desc-input w-full h-9 bg-black/40 border border-white/10 rounded-xl pl-2.5 ${hasDesc ? 'pr-11' : 'pr-2.5'} text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 font-medium text-xs transition">
+          <button type="button"
+                  onclick="toggleExpenseRowCatMenu(event, ${idx})"
+                  title="${safeCat}"
+                  class="expense-cat-dot-btn ${hasDesc ? '' : 'hidden'} absolute right-1.5 top-1/2 -translate-y-1/2 h-6 px-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center gap-1 active:scale-90 transition">
+            <span class="expense-cat-dot w-2 h-2 rounded-full shrink-0" style="background:${dotCol}; box-shadow:0 0 0 1.5px ${dotCol}33;"></span>
+            <svg id="expense-cat-chev-${idx}" class="expense-cat-chev w-2.5 h-2.5 text-slate-400 transition-transform duration-150 ${isMenuOpen ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="expense-cat-popover-${idx}" class="expense-cat-popover ${isMenuOpen ? '' : 'hidden'} sd-unified-popover absolute left-0 top-full mt-1.5 w-56 p-1.5 rounded-2xl bg-[#0F1B2E]/98 border border-white/15 shadow-2xl backdrop-blur-xl z-[80]">
+            ${EXPENSE_SHEET_CATEGORIES.map(c => {
+              const sel = (c.key === curCat);
+              const dispLabel = (appState.language === 'en') ? c.en : c.key;
+              return `<button type="button" onclick="selectExpenseRowCategory(event, ${idx}, '${c.key}')" class="w-full px-2.5 py-2 rounded-xl text-left text-[11.5px] flex items-center justify-between gap-2 transition ${sel ? 'exp-cat-selected bg-rose-500/20 text-rose-300 font-bold' : 'text-slate-200 hover:bg-white/10 font-medium'}"><span class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="display:inline-block;background:${c.color};"></span><span class="truncate">${dispLabel}</span></span>${sel ? '<span class="text-rose-400 font-bold shrink-0">✓</span>' : ''}</button>`;
+            }).join('')}
+          </div>
           <input type="hidden" class="expense-row-cat-input" value="${safeCat}">
         </div>
 
-        <!-- Amount input with clickable currency switcher symbol (w-32 sm:w-36) -->
-        <div class="relative w-32 sm:w-36 shrink-0">
+        <!-- Amount input with clickable currency switcher symbol (compact w-24 sm:w-28 so description gets +40px) -->
+        <div class="relative w-24 sm:w-28 shrink-0">
           <button type="button" 
                   onclick="toggleRowCurrency(${idx})" 
                   title="ចុចដើម្បីប្តូរ ($ ឬ ៛)"
-                  class="expense-curr-inline-btn absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 hover:text-white active:scale-90 font-bold font-mono text-xs transition flex items-center justify-center shadow-sm">
+                  class="expense-curr-inline-btn absolute left-1 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 hover:text-white active:scale-90 font-bold font-mono text-xs transition flex items-center justify-center shadow-sm">
             ${sym}
           </button>
           <input type="number" 
@@ -39610,15 +39686,15 @@ function renderExpenseItemRows(highlightIdx = -1) {
                  onfocus="showExpenseQuickAmount(${idx}); if (typeof ensureExpenseInputAboveKeyboard === 'function') ensureExpenseInputAboveKeyboard(this);"
                  onclick="showExpenseQuickAmount(${idx})"
                  oninput="onExpenseItemRowChange(${idx}, 'amount', this.value)"
-                 class="expense-row-amt-input w-full h-9 bg-black/40 border border-white/10 rounded-xl pl-8 pr-2 text-white font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-rose-500 transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                 class="expense-row-amt-input w-full h-9 bg-black/40 border border-white/10 rounded-xl pl-8 pr-1.5 text-white font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-rose-500 transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
         </div>
 
-        <!-- Delete / Clear Button (X) -->
+        <!-- Delete / Clear Button (compact w-7) -->
         <button type="button" 
                 onclick="removeExpenseItemRow(${idx})" 
-                class="w-9 h-9 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-white/10 hover:border-rose-500/30 flex items-center justify-center shrink-0 active:scale-95 transition" 
+                class="w-7 h-9 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-white/10 hover:border-rose-500/30 flex items-center justify-center shrink-0 active:scale-95 transition" 
                 title="${expenseItems.length > 1 ? 'លុបមុខនេះ' : 'សម្អាតទិន្នន័យ'}">
-          <i data-lucide="x" class="w-4 h-4"></i>
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     `;
@@ -39641,13 +39717,14 @@ function renderExpenseItemRows(highlightIdx = -1) {
 }
 
 function addExpenseItemRow(desc = '', amount = '', category = '', currency = 'USD') {
-  const cat = category || (desc ? detectExpenseCategory(desc) : 'ហូបចុក & ប្រចាំថ្ងៃ');
+  const cat = category || (desc ? detectExpenseCategory(desc) : 'ផ្សេងៗ');
   expenseItems.push({
     id: Date.now() + Math.random(),
     desc: desc,
     amount: amount,
     category: cat,
-    currency: currency || 'USD'
+    currency: currency || 'USD',
+    manualCat: Boolean(category)
   });
 
   const newIdx = expenseItems.length - 1;
@@ -39681,8 +39758,9 @@ function removeExpenseItemRow(idx) {
       id: Date.now(),
       desc: '',
       amount: '',
-      category: 'ហូបចុក & ប្រចាំថ្ងៃ',
-      currency: 'USD'
+      category: 'ផ្សេងៗ',
+      currency: 'USD',
+      manualCat: false
     };
     renderExpenseItemRows();
   }
@@ -39693,12 +39771,42 @@ function onExpenseItemRowChange(idx, field, value) {
 
   if (field === 'desc') {
     expenseItems[idx].desc = value;
-    expenseItems[idx].category = detectExpenseCategory(value);
+    const hasDesc = Boolean((value || '').trim());
+    if (!hasDesc) {
+      expenseItems[idx].manualCat = false;
+      expenseItems[idx].category = 'ផ្សេងៗ';
+      if (openExpenseCatMenuIdx === idx) openExpenseCatMenuIdx = -1;
+    } else if (!expenseItems[idx].manualCat) {
+      expenseItems[idx].category = detectExpenseCategory(value);
+    }
     const rowEl = document.querySelector(`.expense-item-row[data-idx="${idx}"]`);
     if (rowEl) {
+      const descInp = rowEl.querySelector('.expense-row-desc-input');
+      if (descInp) {
+        descInp.classList.toggle('pr-11', hasDesc);
+        descInp.classList.toggle('pr-2.5', !hasDesc);
+      }
       const catInp = rowEl.querySelector('.expense-row-cat-input');
       if (catInp) catInp.value = expenseItems[idx].category;
+      const dotEl = rowEl.querySelector('.expense-cat-dot');
+      const dotBtn = rowEl.querySelector('.expense-cat-dot-btn');
+      const popEl = rowEl.querySelector('.expense-cat-popover');
+      const chevEl = rowEl.querySelector('.expense-cat-chev');
+      const dotCol = getExpenseCategoryDotColor(expenseItems[idx].category);
+      if (dotEl) {
+        dotEl.style.background = dotCol;
+        dotEl.style.boxShadow = `0 0 0 1.5px ${dotCol}33`;
+      }
+      if (dotBtn) {
+        dotBtn.title = expenseItems[idx].category;
+        dotBtn.classList.toggle('hidden', !hasDesc);
+      }
+      if (!hasDesc) {
+        if (popEl) popEl.classList.add('hidden');
+        if (chevEl) chevEl.classList.remove('rotate-180');
+      }
     }
+    updateExpenseSubmitButtonState();
   } else if (field === 'amount') {
     const rawVal = parseFloat(value || '0');
     // If user enters 10000+ while in USD, auto-switch THIS ROW only to KHR
@@ -39803,6 +39911,25 @@ function updateExpenseTotalDisplay() {
 
   const hintEl = document.getElementById('expense-khr-convert-hint');
   if (hintEl) hintEl.classList.add('hidden');
+
+  updateExpenseSubmitButtonState();
+}
+
+function updateExpenseSubmitButtonState() {
+  const btn = document.getElementById('btn-submit-expense');
+  if (!btn || btn.dataset.submitting === '1') return;
+  const hasValidRow = Array.isArray(expenseItems) && expenseItems.some(item => {
+    const d = (item.desc || '').trim();
+    const a = parseFloat(item.amount || '0');
+    return d.length > 0 && !isNaN(a) && a > 0;
+  });
+  btn.disabled = !hasValidRow;
+  btn.classList.toggle('opacity-40', !hasValidRow);
+  btn.classList.toggle('cursor-not-allowed', !hasValidRow);
+  btn.classList.toggle('pointer-events-none', !hasValidRow);
+  btn.classList.toggle('shadow-none', !hasValidRow);
+  btn.classList.toggle('shadow-lg', hasValidRow);
+  btn.classList.toggle('shadow-rose-500/25', hasValidRow);
 }
 
 function setExpenseCurrency(curr) {
@@ -39838,6 +39965,235 @@ function setExpenseCurrency(curr) {
 function onExpenseAmountInput() {
   updateExpenseTotalDisplay();
 }
+
+const DEFAULT_EXPENSE_PRESETS = [
+  { icon: '🍚', name: 'បាយព្រឹក', cat: 'ហូបចុក & ប្រចាំថ្ងៃ', price: 1.25 },
+  { icon: '🍛', name: 'បាយថ្ងៃត្រង់', cat: 'ហូបចុក & ប្រចាំថ្ងៃ', price: 1.50 },
+  { icon: '🥤', name: 'ទឹកសុទ្ធ / ភេសជ្ជៈ', label: 'ទឹកសុទ្ធ', cat: 'ហូបចុក & ប្រចាំថ្ងៃ', price: 0.75 },
+  { icon: '☕', name: 'កាហ្វេ', cat: 'កម្សាន្ត & ចំណង់', price: 1.25 },
+  { icon: '🍲', name: 'បាយល្ងាច', cat: 'ហូបចុក & ប្រចាំថ្ងៃ', price: 1.50 },
+  { icon: '🧖', name: 'ស្ទីម សោណា', cat: 'សុខភាព & ថែទាំ', price: 6.00 },
+  { icon: '🥣', name: 'បបរ', cat: 'ហូបចុក & ប្រចាំថ្ងៃ', price: 1.00 },
+  { icon: '🤖', name: 'គណនី Gemini Pro', label: 'Gemini Pro', cat: 'វិនិយោគ & អភិវឌ្ឍន៍', price: 12.49 }
+];
+const EXPENSE_PRESETS_STORAGE_KEY = 'sd_custom_expense_presets_v1';
+let isExpensePresetEditMode = false;
+let editingExpensePresetIdx = -1;
+let newCustomPresetCat = 'ផ្សេងៗ';
+
+function getSavedExpensePresets() {
+  try {
+    const raw = localStorage.getItem(EXPENSE_PRESETS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (_) {}
+  return DEFAULT_EXPENSE_PRESETS.map(p => ({ ...p }));
+}
+
+function saveExpensePresetsList(list) {
+  try { localStorage.setItem(EXPENSE_PRESETS_STORAGE_KEY, JSON.stringify(list)); } catch (_) {}
+}
+
+function renderExpensePresetsGrid() {
+  const grid = document.getElementById('expense-presets-grid');
+  if (!grid) return;
+  const list = getSavedExpensePresets();
+  const isEn = appState && appState.language === 'en';
+  const editBtn = document.getElementById('btn-toggle-expense-preset-edit');
+  const resetBtn = document.getElementById('btn-reset-expense-presets');
+  if (editBtn) {
+    editBtn.textContent = isExpensePresetEditMode ? (isEn ? '✓ Done' : '✓ រួចរាល់') : (isEn ? '⚙️ Edit' : '⚙️ កែ');
+    editBtn.classList.toggle('preset-edit-active', isExpensePresetEditMode);
+    editBtn.classList.toggle('bg-rose-500/20', isExpensePresetEditMode);
+    editBtn.classList.toggle('text-rose-300', isExpensePresetEditMode);
+    editBtn.classList.toggle('border-rose-500/40', isExpensePresetEditMode);
+  }
+  if (resetBtn) {
+    resetBtn.textContent = isEn ? '↺ Reset' : '↺ ដើម';
+    resetBtn.classList.toggle('hidden', !isExpensePresetEditMode);
+  }
+  const drawerNameInp = document.getElementById('expense-new-preset-name');
+  if (drawerNameInp) drawerNameInp.placeholder = isEn ? 'e.g. Family support, Fuel...' : 'ឧ. ជូនអ្នកផ្ទះ, សាំង...';
+  const drawerCancelBtn = document.getElementById('btn-expense-preset-cancel');
+  if (drawerCancelBtn) drawerCancelBtn.textContent = isEn ? 'Cancel' : 'បោះបង់';
+  const drawerSaveBtn = document.getElementById('btn-expense-preset-save');
+  if (drawerSaveBtn) drawerSaveBtn.textContent = isEn ? '✓ Save' : '✓ រក្សាទុក';
+
+  grid.innerHTML = list.map((p, idx) => {
+    const col = getExpenseCategoryDotColor(p.cat);
+    const disp = typeof escapeHtml === 'function' ? escapeHtml(p.label || p.name) : (p.label || p.name);
+    const safeName = String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const safeCat = String(p.cat || 'ផ្សេងៗ').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const priceNum = Number(p.price) || 0;
+    const isEditingThis = isExpensePresetEditMode && editingExpensePresetIdx === idx;
+    return `
+      <div onclick="${isExpensePresetEditMode ? `openEditExpensePreset(${idx})` : `applyExpensePreset('${safeName}', '${safeCat}', ${priceNum})`}"
+           role="button"
+           class="expense-preset-tile relative py-1.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border ${isEditingThis ? 'border-rose-400 ring-1 ring-rose-400/50' : 'border-white/10'} text-left active:scale-95 transition flex flex-col gap-0.5 cursor-pointer select-none">
+        ${isExpensePresetEditMode
+          ? `<button type="button" onclick="event.stopPropagation(); deleteCustomExpensePreset(${idx})" title="${isEn ? 'Delete' : 'លុប'}" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-[9px] font-black flex items-center justify-center shadow active:scale-90">✕</button>`
+          : `<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" style="background:${col};"></span>`}
+        <span class="exp-preset-name font-semibold text-slate-200 truncate pr-2">${p.icon ? p.icon + ' ' : ''}${disp}</span>
+        <span class="exp-preset-price text-[10px] text-amber-400 font-mono font-bold">$${priceNum.toFixed(2)}</span>
+      </div>`;
+  }).join('') + `
+    <button type="button" onclick="toggleExpensePresetAddDrawer(true)"
+            class="expense-preset-add py-1.5 px-2 rounded-xl border border-dashed border-rose-500/45 bg-rose-500/10 hover:bg-rose-500/15 text-rose-400 active:scale-95 transition flex flex-col items-center justify-center gap-0.5">
+      <span class="text-sm font-bold leading-none">＋</span>
+      <span class="text-[10px] font-bold">${isEn ? 'Add' : 'បន្ថែម'}</span>
+    </button>
+  `;
+
+  const dotsWrap = document.getElementById('expense-new-preset-dots');
+  const catLbl = document.getElementById('expense-new-preset-cat-label');
+  if (dotsWrap) {
+    dotsWrap.innerHTML = EXPENSE_SHEET_CATEGORIES.map(c => {
+      const active = c.key === newCustomPresetCat;
+      return `<button type="button" onclick="pickNewCustomPresetCat('${c.key}')" title="${isEn ? c.en : c.key}" class="w-5 h-5 rounded-full transition ${active ? 'ring-2 ring-rose-400 scale-110' : 'opacity-75 hover:opacity-100'}" style="background:${c.color};"></button>`;
+    }).join('');
+  }
+  if (catLbl) {
+    const found = EXPENSE_SHEET_CATEGORIES.find(c => c.key === newCustomPresetCat);
+    catLbl.textContent = (isEn && found) ? found.en : newCustomPresetCat;
+  }
+}
+window.renderExpensePresetsGrid = renderExpensePresetsGrid;
+
+function toggleExpensePresetEditMode() {
+  isExpensePresetEditMode = !isExpensePresetEditMode;
+  if (!isExpensePresetEditMode) {
+    editingExpensePresetIdx = -1;
+    toggleExpensePresetAddDrawer(false);
+  }
+  renderExpensePresetsGrid();
+}
+window.toggleExpensePresetEditMode = toggleExpensePresetEditMode;
+
+function openEditExpensePreset(idx) {
+  const list = getSavedExpensePresets();
+  const p = list[idx];
+  if (!p) return;
+  const isEn = appState && appState.language === 'en';
+  editingExpensePresetIdx = idx;
+  newCustomPresetCat = p.cat || 'ផ្សេងៗ';
+  const drawer = document.getElementById('expense-preset-add-drawer');
+  const titleEl = document.getElementById('expense-preset-drawer-title');
+  const nameInp = document.getElementById('expense-new-preset-name');
+  const priceInp = document.getElementById('expense-new-preset-price');
+  if (titleEl) titleEl.textContent = isEn ? '✏️ Edit Preset' : '✏️ កែសម្រួលចំណាយញឹកញាប់';
+  if (nameInp) nameInp.value = p.name || '';
+  if (priceInp) priceInp.value = Number(p.price || 0).toFixed(2);
+  if (drawer) drawer.classList.remove('hidden');
+  renderExpensePresetsGrid();
+  setTimeout(() => { nameInp?.focus(); }, 60);
+}
+window.openEditExpensePreset = openEditExpensePreset;
+
+function moveCustomExpensePreset(idx, delta) {
+  const list = getSavedExpensePresets();
+  const target = idx + delta;
+  if (target < 0 || target >= list.length) return;
+  const tmp = list[idx];
+  list[idx] = list[target];
+  list[target] = tmp;
+  if (editingExpensePresetIdx === idx) editingExpensePresetIdx = target;
+  else if (editingExpensePresetIdx === target) editingExpensePresetIdx = idx;
+  saveExpensePresetsList(list);
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+  renderExpensePresetsGrid();
+}
+window.moveCustomExpensePreset = moveCustomExpensePreset;
+
+function deleteCustomExpensePreset(idx) {
+  const list = getSavedExpensePresets();
+  list.splice(idx, 1);
+  if (editingExpensePresetIdx === idx) {
+    editingExpensePresetIdx = -1;
+    toggleExpensePresetAddDrawer(false);
+  } else if (editingExpensePresetIdx > idx) {
+    editingExpensePresetIdx--;
+  }
+  saveExpensePresetsList(list);
+  renderExpensePresetsGrid();
+}
+window.deleteCustomExpensePreset = deleteCustomExpensePreset;
+
+function resetExpensePresetsToDefault() {
+  const isEn = appState && appState.language === 'en';
+  try { localStorage.removeItem(EXPENSE_PRESETS_STORAGE_KEY); } catch (_) {}
+  isExpensePresetEditMode = false;
+  editingExpensePresetIdx = -1;
+  toggleExpensePresetAddDrawer(false);
+  renderExpensePresetsGrid();
+  if (typeof showToastNotification === 'function') showToastNotification(isEn ? 'Default presets restored ✓' : 'បានស្ដារចំណាយរហ័សដើមវិញ ✓');
+}
+window.resetExpensePresetsToDefault = resetExpensePresetsToDefault;
+
+function pickNewCustomPresetCat(catKey) {
+  newCustomPresetCat = catKey;
+  renderExpensePresetsGrid();
+}
+window.pickNewCustomPresetCat = pickNewCustomPresetCat;
+
+function toggleExpensePresetAddDrawer(show) {
+  const drawer = document.getElementById('expense-preset-add-drawer');
+  if (!drawer) return;
+  const isEn = appState && appState.language === 'en';
+  if (show) {
+    editingExpensePresetIdx = -1;
+    const titleEl = document.getElementById('expense-preset-drawer-title');
+    const nameInp = document.getElementById('expense-new-preset-name');
+    const priceInp = document.getElementById('expense-new-preset-price');
+    if (titleEl) titleEl.textContent = isEn ? '➕ Add Custom Preset' : '➕ បន្ថែមចំណាយញឹកញាប់ផ្ទាល់ខ្លួន';
+    if (nameInp) nameInp.value = '';
+    if (priceInp) priceInp.value = '';
+    drawer.classList.remove('hidden');
+    renderExpensePresetsGrid();
+    setTimeout(() => { nameInp?.focus(); }, 60);
+  } else {
+    editingExpensePresetIdx = -1;
+    drawer.classList.add('hidden');
+  }
+}
+window.toggleExpensePresetAddDrawer = toggleExpensePresetAddDrawer;
+
+function saveCustomExpensePreset() {
+  const isEn = appState && appState.language === 'en';
+  const nameInp = document.getElementById('expense-new-preset-name');
+  const priceInp = document.getElementById('expense-new-preset-price');
+  const name = (nameInp?.value || '').trim();
+  const price = Math.max(0, parseFloat(priceInp?.value || '0') || 0);
+  if (!name) {
+    if (typeof showToastNotification === 'function') showToastNotification(isEn ? 'Please enter expense name!' : 'សូមបញ្ចូលឈ្មោះចំណាយ!');
+    return;
+  }
+  const list = getSavedExpensePresets();
+  const cat = newCustomPresetCat || detectExpenseCategory(name);
+  if (editingExpensePresetIdx >= 0 && list[editingExpensePresetIdx]) {
+    const old = list[editingExpensePresetIdx];
+    list[editingExpensePresetIdx] = {
+      icon: old.icon || '✨',
+      name,
+      cat,
+      price
+    };
+    saveExpensePresetsList(list);
+    toggleExpensePresetAddDrawer(false);
+    renderExpensePresetsGrid();
+    if (typeof showToastNotification === 'function') showToastNotification(isEn ? 'Quick preset updated ✓' : 'បានកែចំណាយរហ័សរួចរាល់ ✓');
+    return;
+  }
+  list.push({ icon: '✨', name, cat, price });
+  saveExpensePresetsList(list);
+  if (nameInp) nameInp.value = '';
+  if (priceInp) priceInp.value = '';
+  toggleExpensePresetAddDrawer(false);
+  renderExpensePresetsGrid();
+  if (typeof showToastNotification === 'function') showToastNotification(isEn ? 'Quick preset added ✓' : 'បានបន្ថែមចំណាយរហ័ស ✓');
+}
+window.saveCustomExpensePreset = saveCustomExpensePreset;
 
 function openNewExpenseModal() {
   const modal = document.getElementById('new-expense-modal');
@@ -39882,9 +40238,12 @@ function openNewExpenseModal() {
   expenseMiniCalYear = yr;
 
   expenseItems = [
-    { id: Date.now(), desc: '', amount: '', category: 'ហូបចុក & ប្រចាំថ្ងៃ', currency: 'USD' }
+    { id: Date.now(), desc: '', amount: '', category: 'ផ្សេងៗ', currency: 'USD', manualCat: false }
   ];
   activeExpenseRowFocusIdx = 0;
+  isExpensePresetEditMode = false;
+  toggleExpensePresetAddDrawer(false);
+  renderExpensePresetsGrid();
 
   hideExpenseQuickAmount();
   renderExpenseItemRows();
@@ -39925,6 +40284,7 @@ function applyExpensePreset(desc, category, amount) {
     expenseItems[0].desc = desc;
     expenseItems[0].amount = finalAmount;
     expenseItems[0].category = category || detectExpenseCategory(desc);
+    expenseItems[0].manualCat = Boolean(category);
     targetIdx = 0;
   } else {
     // Append new row with USD currency by default
@@ -39933,7 +40293,8 @@ function applyExpensePreset(desc, category, amount) {
       desc: desc,
       amount: Number(amount).toFixed(2),
       category: category || detectExpenseCategory(desc),
-      currency: 'USD'
+      currency: 'USD',
+      manualCat: Boolean(category)
     });
     targetIdx = expenseItems.length - 1;
   }
